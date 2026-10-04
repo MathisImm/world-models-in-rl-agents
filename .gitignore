@@ -1,0 +1,39 @@
+.venv/
+.venv2/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Local and generated experiment state
+runs/
+activations/
+trajectories/
+maps/
+checkpoints/
+replays/
+wandb/
+wandb_cache/
+plots/
+publication_plots/
+results/
+screenshots/
+*.csv
+!artifacts/episode_length_metrics.csv
+summary_results.txt
+
+# Credentials
+wandb_key.txt
+wandb_probe.txt
+.env
+
+# Local editor state
+.idea/
+.vscode/
+.codex/
+.agents/
+

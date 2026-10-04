@@ -1,0 +1,18 @@
+# Submissions as run
+
+Scripts that submitted the TinyFat analysis and intervention jobs recorded in the planning handoff, kept so every job's
+arguments can be traced. Run from a frontend with `MT2_REPO` (the cluster checkout) and `MT2_WORK` (the mt2 work
+directory) set; each pulls the checkout first and prints the commit it submits from. Job ids are in the handoff rows of
+the same date.
+
+- `2026-09-17_home.sh` - home-water steering battery and crossed-need place control (11 pilots), swap8 with drinking sites
+- `2026-09-17_foliage.sh` - foliage-state steering, eaten-foliage behaviour and probe (11 pilots)
+- `2026-09-17_exc.sh` - excursion trips and choices (11 pilots)
+- `2026-09-17_fd.sh` - fictive displacement (position edits on trips); this is the resubmission after the maps-dir fix, which cancelled the first four rollout jobs and reused the read-outs 1524143 / 1524146 fitted by the first version
+- `2026-09-17_oasis.sh` - rotated oasis memory at departure, after home-water read-outs
+- `2026-09-17_smoke.sh` - smoke tests of cross-need swaps, observation patch, interchange and replay
+- `2026-09-17_targeted.sh` - observation patch, swaps within and across needs, subspace interchange, all with replay (obs_patch and interchange failed at start; see the resubmission)
+- `2026-09-17_targeted_resubmit.sh` - obs_patch after the dead-agent fix, interchange with the dependency flag in the right place
+- `2026-09-17_held_edits_rerun.sh` - held position (fictive displacement) and held oasis edits after the held-target fix, with replay
+- `2026-09-17_scheme2_smoke.sh` - smoke tests of the prev_h_and_c edit scheme (held position edit, water interchange)
+- `2026-09-17_dynamics.sh` - linearised dynamics on six pilots on Woody, after c and h read-outs

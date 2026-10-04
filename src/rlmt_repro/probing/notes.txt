@@ -1,0 +1,99 @@
+action targets, entities, tiles
+
+Entity observations: (for each of the up to 100 entities, 0th entity is agent himself)
+
+Basic Properties:
+0 id
+1 npc_type (1 - passive, 2 - neutral, 3 - aggressive) # was included in earlier experiments
+2 row #
+3 col # was taken to make probe location approach reasonable...
+
+Status Information:
+4 damage
+5 time_alive
+6 freeze
+7 item_level# was included in the earlier experiments
+8 attacker_id
+9 latest_combat_tick
+10 message#
+
+Resources:
+11 gold#
+12 health
+13 food
+14 water
+
+Combat Skills:
+15 melee_level
+16 melee_exp
+17 range_level
+18 range_exp
+19 mage_level
+20 mage_exp
+
+Harvest Skills:# not included
+fishing_level
+fishing_exp
+herbalism_level
+herbalism_exp
+prospecting_level
+prospecting_exp
+carving_level
+carving_exp
+alchemy_level
+alchemy_exp
+
+Tiles:
+
+Position:
+row # needs to be left out as well for the location probes
+col
+
+Properties:
+material_id
+
+Items:
+
+Basic Properties:
+id
+type_id
+owner_id
+level
+capacity
+quantity
+melee_attack
+range_attack
+mage_attack
+melee_defense
+range_defense
+mage_defense
+health_restore
+resource_restore
+equipped
+
+Market:
+listed_price
+
+Tiles:
+void 0
+water 1
+grass 2
+#scrub 3 # does not exist in new map
+foilage 4
+stone 5
+ore 7
+tree 9
+crystal 11
+herb 13
+fish 15
+
+# in probe
+water 0
+grass 1
+foilage 2
+stone 3
+ore 4
+tree 5
+crystal 6
+herb 7
+fish 8

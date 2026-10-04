@@ -1,0 +1,46 @@
+#!/bin/bash -l
+#SBATCH --job-name=mt2_probe
+#SBATCH --time=24:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=32
+#SBATCH --output=<CLUSTER_HOME>/logs/mt2/probe_%x_%j.log
+#SBATCH --export=NONE
+#
+# Run a probe module on TinyFat, CPU only: episode_probes (position, body state, tile-type queries) or memory_probes
+# (map patches, food state, remembered resources). The first argument names the module, every further argument is
+# passed through; device and threads are set here. Submit from the TinyGPU/TinyFat frontend with sbatch.tinyfat, e.g.
+#
+#   sbatch.tinyfat --job-name=probe_273 scripts/cluster/mt2_probe_tinyfat.slurm episode_probes \
+#       --episodes-dir <root>/activations/episodes/chain_job_273_010000/pool \
+#       --config-path artifacts/configs/chain_job_273_config.yaml --run-id chain_job_273 --ckp 10000 \
+#       --record-set sampled --targets position,hp,food,water,tile_type --inputs c,h,obs,enc_obs,tile_obs,enc_tiles,none \
+#       --models ridge_coord,mlp --split-seed 0 --refits 3 --queries-per-class 3 --query-dim 16 \
+#       --mlp-max-epochs 100 --mlp-patience 10 --rff-dim 2048 --out-dir <root>/probes/chain_job_273_010000
+#
+# Relative paths are relative to the repository checkout.
+set -euo pipefail
+unset SLURM_EXPORT_ENV
+
+MODULE=${1:?probe module: episode_probes, memory_probes, behaviour, linear_readout, steer_logits or verify_outputs}
+shift
+case "$MODULE" in
+    episode_probes|memory_probes) DEVICE_ARGS=(--device cpu --threads "$SLURM_CPUS_PER_TASK") ;;
+    behaviour|linear_readout|steer_logits|verify_outputs) DEVICE_ARGS=() ;;  # numpy only
+    *) echo "ERROR: unknown probe module $MODULE" >&2; exit 2 ;;
+esac
+for arg in "$@"; do
+    case "$arg" in
+        --device|--device=*|--threads|--threads=*) echo "ERROR: $arg is set by this script" >&2; exit 2 ;;
+    esac
+done
+
+REPO=<CLUSTER_HOME>/rl-mt-repro-mt2
+source <WORK>/venvs/mt2/bin/activate
+export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
+cd "$REPO"
+TIMER=()  # resource report where GNU time exists (Woody work nodes have none)
+[[ -x /usr/bin/time ]] && TIMER=(/usr/bin/time -v)
+echo "host=$(hostname) cpus=$SLURM_CPUS_PER_TASK commit=$(git describe --always --dirty) start=$(date -Iseconds)"
+"${TIMER[@]}" python -m "rlmt_repro.probing.$MODULE" "$@" "${DEVICE_ARGS[@]}"
+echo "end=$(date -Iseconds)"

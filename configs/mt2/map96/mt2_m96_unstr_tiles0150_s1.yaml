@@ -1,0 +1,165 @@
+wandb:
+  project: "NMMO"
+  mode: "online"
+  entity: "<WANDB_ENTITY>"
+  group: "mt2_map96"
+
+
+debug:
+  train:
+    num_envs: 1
+    envs_per_batch: 1
+    envs_per_worker: 1
+    batch_size: 1024 #1024
+    total_timesteps: 10000
+    batch_rows: 4
+    bptt_horizon: 8
+    pool_kernel: [0, 1]
+    checkpoint_interval: 3
+    verbose: True
+
+basic:
+  policy:
+    no_item: True
+    no_npcs: True
+    crop: 3 # 7 bigger vision radius does not seem to improve the learning
+    input_size: 64
+    hidden_size: 64 # 256
+    task_size: 0  # must match env task_size
+
+  recurrent:
+    input_size: 64
+    hidden_size: 64 #256
+    num_layers: 1 #2 # two layered seems smarter
+
+  env:
+    reset_from_fractal: False
+    terrain_flip_seed: False
+    death_fog_tick: ~
+    task_size: 0
+    spawn_immunity: 20
+    maps_path: 'maps/train_newgen_'
+    num_maps: 4_000  #3_000 # 4_000 # 2_000 #5_000
+    map_seed: 10000000
+    map_force_generation: False # False
+    map_generate_previews: False # False
+    new_generator: "unstructured"  # False, "random", "structured", "structured_new" new does not seem better yet
+    structured_shape: [1,1]
+    tiles: 150  #20 #30 #20  # 50
+    tries: 200
+#    resilient_population: 1
+    map_size: 96  #44 # too small? or big? # 32 is minimal map size
+    map_center: 48  #22 # has to be an even number for new generators
+    max_episode_length: 2048 # 1024
+#    map_border: 16
+    num_agents: 10 #10 #160 # 40 #80 #40 # 20, 10  # increase n_obs with a safety margin for multiple agents on a tile
+    num_npcs: 0 #5
+    player_n_obs: 10 #30 #there is a chance that more agents appear in the 9 tiles and then the code produces errors..., but there should not be more than agents + npcs
+    npc_level_max: 3
+    # agent
+    player_vision_radius: 1 # 3
+    combat_melee_reach: 1 # 3
+    combat_range_reach: 1 # 3
+    combat_mage_reach: 1 # 3
+    task_embed_dim: 2048  # is not allowed to be changed, but creates unnecessary overhead...
+
+    resource_base: 100
+    resource_depletion_rate: 4 #4 #5 #10
+    resource_starvation_rate: 5 #5 #4 #10
+    resource_dehydration_rate: 5 #5 #4 #10
+    resource_resilient_population: 0 #1
+    resource_damage_reduction: 0.5
+    resource_foliage_capacity: 1
+    resource_foliage_respawn: 0.1  #0.02 # 0.1 is to high as the agents just stay or run back and forth without exploring
+    resource_harvest_restore_fraction: 0.33 # 1
+    resource_health_regen_threshold: 0.5
+    resource_health_restore_fraction: 0.1
+
+#    resource_base: 100
+#    resource_depletion_rate: 4
+#    resource_starvation_rate: 4
+#    resource_dehydration_rate: 4
+#    resource_resilient_population: 0
+#    resource_damage_reduction: 0.5
+#    resource_foliage_capacity: 1
+#    resource_foliage_respawn: 0.0125
+#    resource_harvest_restore_fraction: 0.5
+#    resource_health_regen_threshold: 0.5
+#    resource_health_restore_fraction: 0.1
+
+
+#    # foilage capacy and respawn might need to be adapted; keep track of resource use
+#    resource_foilage_capacity: 1
+#    resource_foilage_respawn: 0.0125 # 0.025
+    #maybe increase capacity and respawn?
+    terrain_scatter_extra_resources: False # True
+    terrain_foilage: 0.99999 # 0.85
+    terrain_water: 0.1 # 0.30 #0.000000000001
+    terrain_grass: 0.9 #0.7
+
+    terrain_frequency: -3 #-3
+    terrain_frequency_offset: 7 # 7
+    terrain_tiles_per_octave: 8 # 8
+    #
+    progression_spawn_clusters: 20 #40
+    progression_spawn_uniforms: 40 #80
+
+    #leave these activated?
+    terrain_system_enabled: True
+    combat_system_enabled: True
+    progression_system_enabled: True
+    item_system_enabled: False # adapt observations!
+    equipment_system_enabled: False
+    profession_system_enabled: False
+    exchange_system_enabled: False
+    communication_system_enabled: False
+
+  reward_wrapper:
+    eval_mode: False
+    no_item: True
+    no_npcs: True
+    early_stop_agent_num: 0
+    use_custom_reward: True
+    health_weight: 0.01
+    reward_function: "diff"  #"diff" , "keep_healthy"
+    base_health: 100
+    exploration_weight: 0.0
+    exploration_type: None  #"count", None "keep_moving"
+    exploration_memory: 5
+
+  train:
+    seed: 1  #1
+    torch_deterministic: True
+    device: cuda #cuda
+    anneal_lr: True
+    gamma: 0.99 #0.99
+    gae_lambda: 0.95
+    norm_adv: True
+    clip_coef: 0.1
+    clip_vloss: True
+    ent_coef: 0.02
+    vf_coef: 0.5
+    max_grad_norm: 0.5
+    target_kl: ~
+
+    total_timesteps: 3_000_000_000 # 2_000_000_000 #200_000_000 #1_000_000_000 #10_000_000
+    stop_update: 5000
+    lstm_reset: true
+    learning_rate: 1.5e-4 #1.5e-4
+    update_epochs: 2
+
+    num_envs: 15 # 15
+    envs_per_worker: 1 #1
+    envs_per_batch: 6 #6
+    env_pool: True
+    verbose: False
+    data_dir: "runs"
+    checkpoint_interval: 100  #200
+    pool_kernel: [0] # 1] # the samples are split by #policies and all the policies are trained? or are is just the learner trained and the others run around and are compared? that makes more sense
+    batch_size: 65536 #128000 #25600 # 64000 #32768
+    batch_rows: 128
+    bptt_horizon: 8 #16 #20 # seems to work best
+    vf_clip_coef: 0.1
+    compile: False
+    compile_mode: reduce-overhead
+

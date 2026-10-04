@@ -1,0 +1,463 @@
+set,run,config,map_size,gen,manip,tiles,regrowth,seed,hidden,map_seed,stop_update,checkpoint_interval,total_timesteps,base,note
+pilot,pilot_m64_unstr_tiles0016_s1,configs/mt2/pilot/pilot_m64_unstr_tiles0016_s1.yaml,64,unstr,tiles,16,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+pilot,pilot_m64_struct_tiles0016_s1,configs/mt2/pilot/pilot_m64_struct_tiles0016_s1.yaml,64,struct,tiles,16,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+pilot,pilot_m64_unstr_tiles0063_s1,configs/mt2/pilot/pilot_m64_unstr_tiles0063_s1.yaml,64,unstr,tiles,63,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+pilot,pilot_m64_struct_tiles0063_s1,configs/mt2/pilot/pilot_m64_struct_tiles0063_s1.yaml,64,struct,tiles,63,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+pilot,pilot_m96_unstr_tiles0024_s1,configs/mt2/pilot/pilot_m96_unstr_tiles0024_s1.yaml,96,unstr,tiles,24,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+pilot,pilot_m96_struct_tiles0024_s1,configs/mt2/pilot/pilot_m96_struct_tiles0024_s1.yaml,96,struct,tiles,24,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+pilot,pilot_m96_unstr_tiles0150_s1,configs/mt2/pilot/pilot_m96_unstr_tiles0150_s1.yaml,96,unstr,tiles,150,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+pilot,pilot_m96_struct_tiles0150_s1,configs/mt2/pilot/pilot_m96_struct_tiles0150_s1.yaml,96,struct,tiles,150,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+pilot,pilot_m96_sbig_long_s1,configs/mt2/pilot/pilot_m96_sbig_long_s1.yaml,96,sbig,long,40,0.05,1,256,10000000,4000,50,1000000000,chain_job_5600,Structured Big reference for P0.5
+proto,mt2_proto_m48_unstr_tiles0012_s1,configs/mt2/proto/mt2_proto_m48_unstr_tiles0012_s1.yaml,48,unstr,tiles,12,0.1,1,64,10000000,1000,100,3000000000,chain_job_273,"prototype sweep, 2.1% of the playable area"
+proto,mt2_proto_m48_unstr_tiles0020_s1,configs/mt2/proto/mt2_proto_m48_unstr_tiles0020_s1.yaml,48,unstr,tiles,20,0.1,1,64,10000000,1000,100,3000000000,chain_job_273,"prototype sweep, 3.5% of the playable area"
+proto,mt2_proto_m48_unstr_tiles0040_s1,configs/mt2/proto/mt2_proto_m48_unstr_tiles0040_s1.yaml,48,unstr,tiles,40,0.1,1,64,10000000,1000,100,3000000000,chain_job_273,"prototype sweep, 6.9% of the playable area"
+proto,mt2_proto_m48_unstr_tiles0160_s1,configs/mt2/proto/mt2_proto_m48_unstr_tiles0160_s1.yaml,48,unstr,tiles,160,0.1,1,64,10000000,1000,100,3000000000,chain_job_273,"prototype sweep, 27.8% of the playable area"
+proto,mt2_proto_m48_structd_tiles0012_s1,configs/mt2/proto/mt2_proto_m48_structd_tiles0012_s1.yaml,48,structd,tiles,12,0.1,1,64,10000000,1000,100,3000000000,chain_job_273,"prototype sweep, 2.1% of the playable area"
+proto,mt2_proto_m48_structd_tiles0020_s1,configs/mt2/proto/mt2_proto_m48_structd_tiles0020_s1.yaml,48,structd,tiles,20,0.1,1,64,10000000,1000,100,3000000000,chain_job_273,"prototype sweep, 3.5% of the playable area"
+proto,mt2_proto_m48_structd_tiles0040_s1,configs/mt2/proto/mt2_proto_m48_structd_tiles0040_s1.yaml,48,structd,tiles,40,0.1,1,64,10000000,1000,100,3000000000,chain_job_273,"prototype sweep, 6.9% of the playable area"
+proto,mt2_proto_m48_unstr_regrow001_s1,configs/mt2/proto/mt2_proto_m48_unstr_regrow001_s1.yaml,48,unstr,regrow,20,0.01,1,64,10000000,1000,100,3000000000,chain_job_273,prototype regrowth contrast at the mid abundance level
+map48,mt2_m48_unstr_tiles0016_s1,configs/mt2/map48/mt2_m48_unstr_tiles0016_s1.yaml,48,unstr,tiles,16,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0016_s2,configs/mt2/map48/mt2_m48_unstr_tiles0016_s2.yaml,48,unstr,tiles,16,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0016_s3,configs/mt2/map48/mt2_m48_unstr_tiles0016_s3.yaml,48,unstr,tiles,16,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0016_s4,configs/mt2/map48/mt2_m48_unstr_tiles0016_s4.yaml,48,unstr,tiles,16,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0016_s5,configs/mt2/map48/mt2_m48_unstr_tiles0016_s5.yaml,48,unstr,tiles,16,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0020_s1,configs/mt2/map48/mt2_m48_unstr_tiles0020_s1.yaml,48,unstr,tiles,20,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0020_s2,configs/mt2/map48/mt2_m48_unstr_tiles0020_s2.yaml,48,unstr,tiles,20,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0020_s3,configs/mt2/map48/mt2_m48_unstr_tiles0020_s3.yaml,48,unstr,tiles,20,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0020_s4,configs/mt2/map48/mt2_m48_unstr_tiles0020_s4.yaml,48,unstr,tiles,20,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0020_s5,configs/mt2/map48/mt2_m48_unstr_tiles0020_s5.yaml,48,unstr,tiles,20,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0025_s1,configs/mt2/map48/mt2_m48_unstr_tiles0025_s1.yaml,48,unstr,tiles,25,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0025_s2,configs/mt2/map48/mt2_m48_unstr_tiles0025_s2.yaml,48,unstr,tiles,25,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0025_s3,configs/mt2/map48/mt2_m48_unstr_tiles0025_s3.yaml,48,unstr,tiles,25,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0025_s4,configs/mt2/map48/mt2_m48_unstr_tiles0025_s4.yaml,48,unstr,tiles,25,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0025_s5,configs/mt2/map48/mt2_m48_unstr_tiles0025_s5.yaml,48,unstr,tiles,25,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0030_s1,configs/mt2/map48/mt2_m48_unstr_tiles0030_s1.yaml,48,unstr,tiles,30,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map48,mt2_m48_unstr_tiles0030_s2,configs/mt2/map48/mt2_m48_unstr_tiles0030_s2.yaml,48,unstr,tiles,30,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map48,mt2_m48_unstr_tiles0030_s3,configs/mt2/map48/mt2_m48_unstr_tiles0030_s3.yaml,48,unstr,tiles,30,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map48,mt2_m48_unstr_tiles0030_s4,configs/mt2/map48/mt2_m48_unstr_tiles0030_s4.yaml,48,unstr,tiles,30,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map48,mt2_m48_unstr_tiles0030_s5,configs/mt2/map48/mt2_m48_unstr_tiles0030_s5.yaml,48,unstr,tiles,30,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map48,mt2_m48_unstr_tiles0050_s1,configs/mt2/map48/mt2_m48_unstr_tiles0050_s1.yaml,48,unstr,tiles,50,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0050_s2,configs/mt2/map48/mt2_m48_unstr_tiles0050_s2.yaml,48,unstr,tiles,50,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0050_s3,configs/mt2/map48/mt2_m48_unstr_tiles0050_s3.yaml,48,unstr,tiles,50,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0050_s4,configs/mt2/map48/mt2_m48_unstr_tiles0050_s4.yaml,48,unstr,tiles,50,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0050_s5,configs/mt2/map48/mt2_m48_unstr_tiles0050_s5.yaml,48,unstr,tiles,50,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0080_s1,configs/mt2/map48/mt2_m48_unstr_tiles0080_s1.yaml,48,unstr,tiles,80,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0080_s2,configs/mt2/map48/mt2_m48_unstr_tiles0080_s2.yaml,48,unstr,tiles,80,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0080_s3,configs/mt2/map48/mt2_m48_unstr_tiles0080_s3.yaml,48,unstr,tiles,80,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0080_s4,configs/mt2/map48/mt2_m48_unstr_tiles0080_s4.yaml,48,unstr,tiles,80,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0080_s5,configs/mt2/map48/mt2_m48_unstr_tiles0080_s5.yaml,48,unstr,tiles,80,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0160_s1,configs/mt2/map48/mt2_m48_unstr_tiles0160_s1.yaml,48,unstr,tiles,160,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0160_s2,configs/mt2/map48/mt2_m48_unstr_tiles0160_s2.yaml,48,unstr,tiles,160,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0160_s3,configs/mt2/map48/mt2_m48_unstr_tiles0160_s3.yaml,48,unstr,tiles,160,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0160_s4,configs/mt2/map48/mt2_m48_unstr_tiles0160_s4.yaml,48,unstr,tiles,160,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_tiles0160_s5,configs/mt2/map48/mt2_m48_unstr_tiles0160_s5.yaml,48,unstr,tiles,160,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow001_s1,configs/mt2/map48/mt2_m48_unstr_regrow001_s1.yaml,48,unstr,regrow,30,0.01,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow001_s2,configs/mt2/map48/mt2_m48_unstr_regrow001_s2.yaml,48,unstr,regrow,30,0.01,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow001_s3,configs/mt2/map48/mt2_m48_unstr_regrow001_s3.yaml,48,unstr,regrow,30,0.01,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow001_s4,configs/mt2/map48/mt2_m48_unstr_regrow001_s4.yaml,48,unstr,regrow,30,0.01,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow001_s5,configs/mt2/map48/mt2_m48_unstr_regrow001_s5.yaml,48,unstr,regrow,30,0.01,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow005_s1,configs/mt2/map48/mt2_m48_unstr_regrow005_s1.yaml,48,unstr,regrow,30,0.05,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow005_s2,configs/mt2/map48/mt2_m48_unstr_regrow005_s2.yaml,48,unstr,regrow,30,0.05,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow005_s3,configs/mt2/map48/mt2_m48_unstr_regrow005_s3.yaml,48,unstr,regrow,30,0.05,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow005_s4,configs/mt2/map48/mt2_m48_unstr_regrow005_s4.yaml,48,unstr,regrow,30,0.05,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow005_s5,configs/mt2/map48/mt2_m48_unstr_regrow005_s5.yaml,48,unstr,regrow,30,0.05,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow015_s1,configs/mt2/map48/mt2_m48_unstr_regrow015_s1.yaml,48,unstr,regrow,30,0.15,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow015_s2,configs/mt2/map48/mt2_m48_unstr_regrow015_s2.yaml,48,unstr,regrow,30,0.15,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow015_s3,configs/mt2/map48/mt2_m48_unstr_regrow015_s3.yaml,48,unstr,regrow,30,0.15,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow015_s4,configs/mt2/map48/mt2_m48_unstr_regrow015_s4.yaml,48,unstr,regrow,30,0.15,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow015_s5,configs/mt2/map48/mt2_m48_unstr_regrow015_s5.yaml,48,unstr,regrow,30,0.15,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow020_s1,configs/mt2/map48/mt2_m48_unstr_regrow020_s1.yaml,48,unstr,regrow,30,0.2,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow020_s2,configs/mt2/map48/mt2_m48_unstr_regrow020_s2.yaml,48,unstr,regrow,30,0.2,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow020_s3,configs/mt2/map48/mt2_m48_unstr_regrow020_s3.yaml,48,unstr,regrow,30,0.2,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow020_s4,configs/mt2/map48/mt2_m48_unstr_regrow020_s4.yaml,48,unstr,regrow,30,0.2,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_unstr_regrow020_s5,configs/mt2/map48/mt2_m48_unstr_regrow020_s5.yaml,48,unstr,regrow,30,0.2,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0016_s1,configs/mt2/map48/mt2_m48_struct_tiles0016_s1.yaml,48,struct,tiles,16,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0016_s2,configs/mt2/map48/mt2_m48_struct_tiles0016_s2.yaml,48,struct,tiles,16,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0016_s3,configs/mt2/map48/mt2_m48_struct_tiles0016_s3.yaml,48,struct,tiles,16,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0016_s4,configs/mt2/map48/mt2_m48_struct_tiles0016_s4.yaml,48,struct,tiles,16,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0016_s5,configs/mt2/map48/mt2_m48_struct_tiles0016_s5.yaml,48,struct,tiles,16,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0020_s1,configs/mt2/map48/mt2_m48_struct_tiles0020_s1.yaml,48,struct,tiles,20,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0020_s2,configs/mt2/map48/mt2_m48_struct_tiles0020_s2.yaml,48,struct,tiles,20,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0020_s3,configs/mt2/map48/mt2_m48_struct_tiles0020_s3.yaml,48,struct,tiles,20,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0020_s4,configs/mt2/map48/mt2_m48_struct_tiles0020_s4.yaml,48,struct,tiles,20,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0020_s5,configs/mt2/map48/mt2_m48_struct_tiles0020_s5.yaml,48,struct,tiles,20,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0025_s1,configs/mt2/map48/mt2_m48_struct_tiles0025_s1.yaml,48,struct,tiles,25,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0025_s2,configs/mt2/map48/mt2_m48_struct_tiles0025_s2.yaml,48,struct,tiles,25,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0025_s3,configs/mt2/map48/mt2_m48_struct_tiles0025_s3.yaml,48,struct,tiles,25,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0025_s4,configs/mt2/map48/mt2_m48_struct_tiles0025_s4.yaml,48,struct,tiles,25,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0025_s5,configs/mt2/map48/mt2_m48_struct_tiles0025_s5.yaml,48,struct,tiles,25,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_tiles0030_s1,configs/mt2/map48/mt2_m48_struct_tiles0030_s1.yaml,48,struct,tiles,30,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map48,mt2_m48_struct_tiles0030_s2,configs/mt2/map48/mt2_m48_struct_tiles0030_s2.yaml,48,struct,tiles,30,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map48,mt2_m48_struct_tiles0030_s3,configs/mt2/map48/mt2_m48_struct_tiles0030_s3.yaml,48,struct,tiles,30,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map48,mt2_m48_struct_tiles0030_s4,configs/mt2/map48/mt2_m48_struct_tiles0030_s4.yaml,48,struct,tiles,30,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map48,mt2_m48_struct_tiles0030_s5,configs/mt2/map48/mt2_m48_struct_tiles0030_s5.yaml,48,struct,tiles,30,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map48,mt2_m48_struct_regrow001_s1,configs/mt2/map48/mt2_m48_struct_regrow001_s1.yaml,48,struct,regrow,30,0.01,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow001_s2,configs/mt2/map48/mt2_m48_struct_regrow001_s2.yaml,48,struct,regrow,30,0.01,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow001_s3,configs/mt2/map48/mt2_m48_struct_regrow001_s3.yaml,48,struct,regrow,30,0.01,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow001_s4,configs/mt2/map48/mt2_m48_struct_regrow001_s4.yaml,48,struct,regrow,30,0.01,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow001_s5,configs/mt2/map48/mt2_m48_struct_regrow001_s5.yaml,48,struct,regrow,30,0.01,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow005_s1,configs/mt2/map48/mt2_m48_struct_regrow005_s1.yaml,48,struct,regrow,30,0.05,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow005_s2,configs/mt2/map48/mt2_m48_struct_regrow005_s2.yaml,48,struct,regrow,30,0.05,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow005_s3,configs/mt2/map48/mt2_m48_struct_regrow005_s3.yaml,48,struct,regrow,30,0.05,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow005_s4,configs/mt2/map48/mt2_m48_struct_regrow005_s4.yaml,48,struct,regrow,30,0.05,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow005_s5,configs/mt2/map48/mt2_m48_struct_regrow005_s5.yaml,48,struct,regrow,30,0.05,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow015_s1,configs/mt2/map48/mt2_m48_struct_regrow015_s1.yaml,48,struct,regrow,30,0.15,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow015_s2,configs/mt2/map48/mt2_m48_struct_regrow015_s2.yaml,48,struct,regrow,30,0.15,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow015_s3,configs/mt2/map48/mt2_m48_struct_regrow015_s3.yaml,48,struct,regrow,30,0.15,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow015_s4,configs/mt2/map48/mt2_m48_struct_regrow015_s4.yaml,48,struct,regrow,30,0.15,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow015_s5,configs/mt2/map48/mt2_m48_struct_regrow015_s5.yaml,48,struct,regrow,30,0.15,5,64,50000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow020_s1,configs/mt2/map48/mt2_m48_struct_regrow020_s1.yaml,48,struct,regrow,30,0.2,1,64,10000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow020_s2,configs/mt2/map48/mt2_m48_struct_regrow020_s2.yaml,48,struct,regrow,30,0.2,2,64,20000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow020_s3,configs/mt2/map48/mt2_m48_struct_regrow020_s3.yaml,48,struct,regrow,30,0.2,3,64,30000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow020_s4,configs/mt2/map48/mt2_m48_struct_regrow020_s4.yaml,48,struct,regrow,30,0.2,4,64,40000000,5000,100,3000000000,chain_job_273,
+map48,mt2_m48_struct_regrow020_s5,configs/mt2/map48/mt2_m48_struct_regrow020_s5.yaml,48,struct,regrow,30,0.2,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0016_s1,configs/mt2/map64/mt2_m64_unstr_tiles0016_s1.yaml,64,unstr,tiles,16,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0016_s2,configs/mt2/map64/mt2_m64_unstr_tiles0016_s2.yaml,64,unstr,tiles,16,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0016_s3,configs/mt2/map64/mt2_m64_unstr_tiles0016_s3.yaml,64,unstr,tiles,16,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0016_s4,configs/mt2/map64/mt2_m64_unstr_tiles0016_s4.yaml,64,unstr,tiles,16,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0016_s5,configs/mt2/map64/mt2_m64_unstr_tiles0016_s5.yaml,64,unstr,tiles,16,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0025_s1,configs/mt2/map64/mt2_m64_unstr_tiles0025_s1.yaml,64,unstr,tiles,25,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0025_s2,configs/mt2/map64/mt2_m64_unstr_tiles0025_s2.yaml,64,unstr,tiles,25,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0025_s3,configs/mt2/map64/mt2_m64_unstr_tiles0025_s3.yaml,64,unstr,tiles,25,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0025_s4,configs/mt2/map64/mt2_m64_unstr_tiles0025_s4.yaml,64,unstr,tiles,25,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0025_s5,configs/mt2/map64/mt2_m64_unstr_tiles0025_s5.yaml,64,unstr,tiles,25,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0040_s1,configs/mt2/map64/mt2_m64_unstr_tiles0040_s1.yaml,64,unstr,tiles,40,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map64,mt2_m64_unstr_tiles0040_s2,configs/mt2/map64/mt2_m64_unstr_tiles0040_s2.yaml,64,unstr,tiles,40,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map64,mt2_m64_unstr_tiles0040_s3,configs/mt2/map64/mt2_m64_unstr_tiles0040_s3.yaml,64,unstr,tiles,40,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map64,mt2_m64_unstr_tiles0040_s4,configs/mt2/map64/mt2_m64_unstr_tiles0040_s4.yaml,64,unstr,tiles,40,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map64,mt2_m64_unstr_tiles0040_s5,configs/mt2/map64/mt2_m64_unstr_tiles0040_s5.yaml,64,unstr,tiles,40,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map64,mt2_m64_unstr_tiles0063_s1,configs/mt2/map64/mt2_m64_unstr_tiles0063_s1.yaml,64,unstr,tiles,63,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0063_s2,configs/mt2/map64/mt2_m64_unstr_tiles0063_s2.yaml,64,unstr,tiles,63,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0063_s3,configs/mt2/map64/mt2_m64_unstr_tiles0063_s3.yaml,64,unstr,tiles,63,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0063_s4,configs/mt2/map64/mt2_m64_unstr_tiles0063_s4.yaml,64,unstr,tiles,63,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0063_s5,configs/mt2/map64/mt2_m64_unstr_tiles0063_s5.yaml,64,unstr,tiles,63,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0128_s1,configs/mt2/map64/mt2_m64_unstr_tiles0128_s1.yaml,64,unstr,tiles,128,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0128_s2,configs/mt2/map64/mt2_m64_unstr_tiles0128_s2.yaml,64,unstr,tiles,128,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0128_s3,configs/mt2/map64/mt2_m64_unstr_tiles0128_s3.yaml,64,unstr,tiles,128,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0128_s4,configs/mt2/map64/mt2_m64_unstr_tiles0128_s4.yaml,64,unstr,tiles,128,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0128_s5,configs/mt2/map64/mt2_m64_unstr_tiles0128_s5.yaml,64,unstr,tiles,128,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0272_s1,configs/mt2/map64/mt2_m64_unstr_tiles0272_s1.yaml,64,unstr,tiles,272,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0272_s2,configs/mt2/map64/mt2_m64_unstr_tiles0272_s2.yaml,64,unstr,tiles,272,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0272_s3,configs/mt2/map64/mt2_m64_unstr_tiles0272_s3.yaml,64,unstr,tiles,272,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0272_s4,configs/mt2/map64/mt2_m64_unstr_tiles0272_s4.yaml,64,unstr,tiles,272,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_tiles0272_s5,configs/mt2/map64/mt2_m64_unstr_tiles0272_s5.yaml,64,unstr,tiles,272,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow001_s1,configs/mt2/map64/mt2_m64_unstr_regrow001_s1.yaml,64,unstr,regrow,40,0.01,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow001_s2,configs/mt2/map64/mt2_m64_unstr_regrow001_s2.yaml,64,unstr,regrow,40,0.01,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow001_s3,configs/mt2/map64/mt2_m64_unstr_regrow001_s3.yaml,64,unstr,regrow,40,0.01,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow001_s4,configs/mt2/map64/mt2_m64_unstr_regrow001_s4.yaml,64,unstr,regrow,40,0.01,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow001_s5,configs/mt2/map64/mt2_m64_unstr_regrow001_s5.yaml,64,unstr,regrow,40,0.01,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow005_s1,configs/mt2/map64/mt2_m64_unstr_regrow005_s1.yaml,64,unstr,regrow,40,0.05,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow005_s2,configs/mt2/map64/mt2_m64_unstr_regrow005_s2.yaml,64,unstr,regrow,40,0.05,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow005_s3,configs/mt2/map64/mt2_m64_unstr_regrow005_s3.yaml,64,unstr,regrow,40,0.05,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow005_s4,configs/mt2/map64/mt2_m64_unstr_regrow005_s4.yaml,64,unstr,regrow,40,0.05,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow005_s5,configs/mt2/map64/mt2_m64_unstr_regrow005_s5.yaml,64,unstr,regrow,40,0.05,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow015_s1,configs/mt2/map64/mt2_m64_unstr_regrow015_s1.yaml,64,unstr,regrow,40,0.15,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow015_s2,configs/mt2/map64/mt2_m64_unstr_regrow015_s2.yaml,64,unstr,regrow,40,0.15,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow015_s3,configs/mt2/map64/mt2_m64_unstr_regrow015_s3.yaml,64,unstr,regrow,40,0.15,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow015_s4,configs/mt2/map64/mt2_m64_unstr_regrow015_s4.yaml,64,unstr,regrow,40,0.15,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow015_s5,configs/mt2/map64/mt2_m64_unstr_regrow015_s5.yaml,64,unstr,regrow,40,0.15,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow020_s1,configs/mt2/map64/mt2_m64_unstr_regrow020_s1.yaml,64,unstr,regrow,40,0.2,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow020_s2,configs/mt2/map64/mt2_m64_unstr_regrow020_s2.yaml,64,unstr,regrow,40,0.2,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow020_s3,configs/mt2/map64/mt2_m64_unstr_regrow020_s3.yaml,64,unstr,regrow,40,0.2,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow020_s4,configs/mt2/map64/mt2_m64_unstr_regrow020_s4.yaml,64,unstr,regrow,40,0.2,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_unstr_regrow020_s5,configs/mt2/map64/mt2_m64_unstr_regrow020_s5.yaml,64,unstr,regrow,40,0.2,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0016_s1,configs/mt2/map64/mt2_m64_struct_tiles0016_s1.yaml,64,struct,tiles,16,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0016_s2,configs/mt2/map64/mt2_m64_struct_tiles0016_s2.yaml,64,struct,tiles,16,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0016_s3,configs/mt2/map64/mt2_m64_struct_tiles0016_s3.yaml,64,struct,tiles,16,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0016_s4,configs/mt2/map64/mt2_m64_struct_tiles0016_s4.yaml,64,struct,tiles,16,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0016_s5,configs/mt2/map64/mt2_m64_struct_tiles0016_s5.yaml,64,struct,tiles,16,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0025_s1,configs/mt2/map64/mt2_m64_struct_tiles0025_s1.yaml,64,struct,tiles,25,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0025_s2,configs/mt2/map64/mt2_m64_struct_tiles0025_s2.yaml,64,struct,tiles,25,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0025_s3,configs/mt2/map64/mt2_m64_struct_tiles0025_s3.yaml,64,struct,tiles,25,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0025_s4,configs/mt2/map64/mt2_m64_struct_tiles0025_s4.yaml,64,struct,tiles,25,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0025_s5,configs/mt2/map64/mt2_m64_struct_tiles0025_s5.yaml,64,struct,tiles,25,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0040_s1,configs/mt2/map64/mt2_m64_struct_tiles0040_s1.yaml,64,struct,tiles,40,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map64,mt2_m64_struct_tiles0040_s2,configs/mt2/map64/mt2_m64_struct_tiles0040_s2.yaml,64,struct,tiles,40,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map64,mt2_m64_struct_tiles0040_s3,configs/mt2/map64/mt2_m64_struct_tiles0040_s3.yaml,64,struct,tiles,40,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map64,mt2_m64_struct_tiles0040_s4,configs/mt2/map64/mt2_m64_struct_tiles0040_s4.yaml,64,struct,tiles,40,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map64,mt2_m64_struct_tiles0040_s5,configs/mt2/map64/mt2_m64_struct_tiles0040_s5.yaml,64,struct,tiles,40,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map64,mt2_m64_struct_tiles0063_s1,configs/mt2/map64/mt2_m64_struct_tiles0063_s1.yaml,64,struct,tiles,63,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0063_s2,configs/mt2/map64/mt2_m64_struct_tiles0063_s2.yaml,64,struct,tiles,63,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0063_s3,configs/mt2/map64/mt2_m64_struct_tiles0063_s3.yaml,64,struct,tiles,63,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0063_s4,configs/mt2/map64/mt2_m64_struct_tiles0063_s4.yaml,64,struct,tiles,63,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_tiles0063_s5,configs/mt2/map64/mt2_m64_struct_tiles0063_s5.yaml,64,struct,tiles,63,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow001_s1,configs/mt2/map64/mt2_m64_struct_regrow001_s1.yaml,64,struct,regrow,40,0.01,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow001_s2,configs/mt2/map64/mt2_m64_struct_regrow001_s2.yaml,64,struct,regrow,40,0.01,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow001_s3,configs/mt2/map64/mt2_m64_struct_regrow001_s3.yaml,64,struct,regrow,40,0.01,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow001_s4,configs/mt2/map64/mt2_m64_struct_regrow001_s4.yaml,64,struct,regrow,40,0.01,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow001_s5,configs/mt2/map64/mt2_m64_struct_regrow001_s5.yaml,64,struct,regrow,40,0.01,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow005_s1,configs/mt2/map64/mt2_m64_struct_regrow005_s1.yaml,64,struct,regrow,40,0.05,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow005_s2,configs/mt2/map64/mt2_m64_struct_regrow005_s2.yaml,64,struct,regrow,40,0.05,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow005_s3,configs/mt2/map64/mt2_m64_struct_regrow005_s3.yaml,64,struct,regrow,40,0.05,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow005_s4,configs/mt2/map64/mt2_m64_struct_regrow005_s4.yaml,64,struct,regrow,40,0.05,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow005_s5,configs/mt2/map64/mt2_m64_struct_regrow005_s5.yaml,64,struct,regrow,40,0.05,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow015_s1,configs/mt2/map64/mt2_m64_struct_regrow015_s1.yaml,64,struct,regrow,40,0.15,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow015_s2,configs/mt2/map64/mt2_m64_struct_regrow015_s2.yaml,64,struct,regrow,40,0.15,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow015_s3,configs/mt2/map64/mt2_m64_struct_regrow015_s3.yaml,64,struct,regrow,40,0.15,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow015_s4,configs/mt2/map64/mt2_m64_struct_regrow015_s4.yaml,64,struct,regrow,40,0.15,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow015_s5,configs/mt2/map64/mt2_m64_struct_regrow015_s5.yaml,64,struct,regrow,40,0.15,5,64,50000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow020_s1,configs/mt2/map64/mt2_m64_struct_regrow020_s1.yaml,64,struct,regrow,40,0.2,1,64,10000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow020_s2,configs/mt2/map64/mt2_m64_struct_regrow020_s2.yaml,64,struct,regrow,40,0.2,2,64,20000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow020_s3,configs/mt2/map64/mt2_m64_struct_regrow020_s3.yaml,64,struct,regrow,40,0.2,3,64,30000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow020_s4,configs/mt2/map64/mt2_m64_struct_regrow020_s4.yaml,64,struct,regrow,40,0.2,4,64,40000000,5000,100,3000000000,chain_job_273,
+map64,mt2_m64_struct_regrow020_s5,configs/mt2/map64/mt2_m64_struct_regrow020_s5.yaml,64,struct,regrow,40,0.2,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0024_s1,configs/mt2/map96/mt2_m96_unstr_tiles0024_s1.yaml,96,unstr,tiles,24,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0024_s2,configs/mt2/map96/mt2_m96_unstr_tiles0024_s2.yaml,96,unstr,tiles,24,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0024_s3,configs/mt2/map96/mt2_m96_unstr_tiles0024_s3.yaml,96,unstr,tiles,24,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0024_s4,configs/mt2/map96/mt2_m96_unstr_tiles0024_s4.yaml,96,unstr,tiles,24,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0024_s5,configs/mt2/map96/mt2_m96_unstr_tiles0024_s5.yaml,96,unstr,tiles,24,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0040_s1,configs/mt2/map96/mt2_m96_unstr_tiles0040_s1.yaml,96,unstr,tiles,40,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0040_s2,configs/mt2/map96/mt2_m96_unstr_tiles0040_s2.yaml,96,unstr,tiles,40,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0040_s3,configs/mt2/map96/mt2_m96_unstr_tiles0040_s3.yaml,96,unstr,tiles,40,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0040_s4,configs/mt2/map96/mt2_m96_unstr_tiles0040_s4.yaml,96,unstr,tiles,40,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0040_s5,configs/mt2/map96/mt2_m96_unstr_tiles0040_s5.yaml,96,unstr,tiles,40,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0064_s1,configs/mt2/map96/mt2_m96_unstr_tiles0064_s1.yaml,96,unstr,tiles,64,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map96,mt2_m96_unstr_tiles0064_s2,configs/mt2/map96/mt2_m96_unstr_tiles0064_s2.yaml,96,unstr,tiles,64,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map96,mt2_m96_unstr_tiles0064_s3,configs/mt2/map96/mt2_m96_unstr_tiles0064_s3.yaml,96,unstr,tiles,64,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map96,mt2_m96_unstr_tiles0064_s4,configs/mt2/map96/mt2_m96_unstr_tiles0064_s4.yaml,96,unstr,tiles,64,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map96,mt2_m96_unstr_tiles0064_s5,configs/mt2/map96/mt2_m96_unstr_tiles0064_s5.yaml,96,unstr,tiles,64,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map96,mt2_m96_unstr_tiles0100_s1,configs/mt2/map96/mt2_m96_unstr_tiles0100_s1.yaml,96,unstr,tiles,100,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0100_s2,configs/mt2/map96/mt2_m96_unstr_tiles0100_s2.yaml,96,unstr,tiles,100,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0100_s3,configs/mt2/map96/mt2_m96_unstr_tiles0100_s3.yaml,96,unstr,tiles,100,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0100_s4,configs/mt2/map96/mt2_m96_unstr_tiles0100_s4.yaml,96,unstr,tiles,100,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0100_s5,configs/mt2/map96/mt2_m96_unstr_tiles0100_s5.yaml,96,unstr,tiles,100,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0150_s1,configs/mt2/map96/mt2_m96_unstr_tiles0150_s1.yaml,96,unstr,tiles,150,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0150_s2,configs/mt2/map96/mt2_m96_unstr_tiles0150_s2.yaml,96,unstr,tiles,150,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0150_s3,configs/mt2/map96/mt2_m96_unstr_tiles0150_s3.yaml,96,unstr,tiles,150,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0150_s4,configs/mt2/map96/mt2_m96_unstr_tiles0150_s4.yaml,96,unstr,tiles,150,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0150_s5,configs/mt2/map96/mt2_m96_unstr_tiles0150_s5.yaml,96,unstr,tiles,150,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0300_s1,configs/mt2/map96/mt2_m96_unstr_tiles0300_s1.yaml,96,unstr,tiles,300,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0300_s2,configs/mt2/map96/mt2_m96_unstr_tiles0300_s2.yaml,96,unstr,tiles,300,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0300_s3,configs/mt2/map96/mt2_m96_unstr_tiles0300_s3.yaml,96,unstr,tiles,300,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0300_s4,configs/mt2/map96/mt2_m96_unstr_tiles0300_s4.yaml,96,unstr,tiles,300,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0300_s5,configs/mt2/map96/mt2_m96_unstr_tiles0300_s5.yaml,96,unstr,tiles,300,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0600_s1,configs/mt2/map96/mt2_m96_unstr_tiles0600_s1.yaml,96,unstr,tiles,600,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0600_s2,configs/mt2/map96/mt2_m96_unstr_tiles0600_s2.yaml,96,unstr,tiles,600,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0600_s3,configs/mt2/map96/mt2_m96_unstr_tiles0600_s3.yaml,96,unstr,tiles,600,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0600_s4,configs/mt2/map96/mt2_m96_unstr_tiles0600_s4.yaml,96,unstr,tiles,600,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_tiles0600_s5,configs/mt2/map96/mt2_m96_unstr_tiles0600_s5.yaml,96,unstr,tiles,600,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow001_s1,configs/mt2/map96/mt2_m96_unstr_regrow001_s1.yaml,96,unstr,regrow,64,0.01,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow001_s2,configs/mt2/map96/mt2_m96_unstr_regrow001_s2.yaml,96,unstr,regrow,64,0.01,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow001_s3,configs/mt2/map96/mt2_m96_unstr_regrow001_s3.yaml,96,unstr,regrow,64,0.01,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow001_s4,configs/mt2/map96/mt2_m96_unstr_regrow001_s4.yaml,96,unstr,regrow,64,0.01,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow001_s5,configs/mt2/map96/mt2_m96_unstr_regrow001_s5.yaml,96,unstr,regrow,64,0.01,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow005_s1,configs/mt2/map96/mt2_m96_unstr_regrow005_s1.yaml,96,unstr,regrow,64,0.05,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow005_s2,configs/mt2/map96/mt2_m96_unstr_regrow005_s2.yaml,96,unstr,regrow,64,0.05,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow005_s3,configs/mt2/map96/mt2_m96_unstr_regrow005_s3.yaml,96,unstr,regrow,64,0.05,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow005_s4,configs/mt2/map96/mt2_m96_unstr_regrow005_s4.yaml,96,unstr,regrow,64,0.05,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow005_s5,configs/mt2/map96/mt2_m96_unstr_regrow005_s5.yaml,96,unstr,regrow,64,0.05,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow015_s1,configs/mt2/map96/mt2_m96_unstr_regrow015_s1.yaml,96,unstr,regrow,64,0.15,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow015_s2,configs/mt2/map96/mt2_m96_unstr_regrow015_s2.yaml,96,unstr,regrow,64,0.15,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow015_s3,configs/mt2/map96/mt2_m96_unstr_regrow015_s3.yaml,96,unstr,regrow,64,0.15,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow015_s4,configs/mt2/map96/mt2_m96_unstr_regrow015_s4.yaml,96,unstr,regrow,64,0.15,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow015_s5,configs/mt2/map96/mt2_m96_unstr_regrow015_s5.yaml,96,unstr,regrow,64,0.15,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow020_s1,configs/mt2/map96/mt2_m96_unstr_regrow020_s1.yaml,96,unstr,regrow,64,0.2,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow020_s2,configs/mt2/map96/mt2_m96_unstr_regrow020_s2.yaml,96,unstr,regrow,64,0.2,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow020_s3,configs/mt2/map96/mt2_m96_unstr_regrow020_s3.yaml,96,unstr,regrow,64,0.2,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow020_s4,configs/mt2/map96/mt2_m96_unstr_regrow020_s4.yaml,96,unstr,regrow,64,0.2,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_unstr_regrow020_s5,configs/mt2/map96/mt2_m96_unstr_regrow020_s5.yaml,96,unstr,regrow,64,0.2,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0024_s1,configs/mt2/map96/mt2_m96_struct_tiles0024_s1.yaml,96,struct,tiles,24,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0024_s2,configs/mt2/map96/mt2_m96_struct_tiles0024_s2.yaml,96,struct,tiles,24,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0024_s3,configs/mt2/map96/mt2_m96_struct_tiles0024_s3.yaml,96,struct,tiles,24,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0024_s4,configs/mt2/map96/mt2_m96_struct_tiles0024_s4.yaml,96,struct,tiles,24,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0024_s5,configs/mt2/map96/mt2_m96_struct_tiles0024_s5.yaml,96,struct,tiles,24,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0040_s1,configs/mt2/map96/mt2_m96_struct_tiles0040_s1.yaml,96,struct,tiles,40,0.1,1,64,10000000,5000,50,3000000000,chain_job_273,longitudinal study (D17)
+map96,mt2_m96_struct_tiles0040_s2,configs/mt2/map96/mt2_m96_struct_tiles0040_s2.yaml,96,struct,tiles,40,0.1,2,64,20000000,5000,50,3000000000,chain_job_273,longitudinal study (D17)
+map96,mt2_m96_struct_tiles0040_s3,configs/mt2/map96/mt2_m96_struct_tiles0040_s3.yaml,96,struct,tiles,40,0.1,3,64,30000000,5000,50,3000000000,chain_job_273,longitudinal study (D17)
+map96,mt2_m96_struct_tiles0040_s4,configs/mt2/map96/mt2_m96_struct_tiles0040_s4.yaml,96,struct,tiles,40,0.1,4,64,40000000,5000,50,3000000000,chain_job_273,longitudinal study (D17)
+map96,mt2_m96_struct_tiles0040_s5,configs/mt2/map96/mt2_m96_struct_tiles0040_s5.yaml,96,struct,tiles,40,0.1,5,64,50000000,5000,50,3000000000,chain_job_273,longitudinal study (D17)
+map96,mt2_m96_struct_tiles0064_s1,configs/mt2/map96/mt2_m96_struct_tiles0064_s1.yaml,96,struct,tiles,64,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map96,mt2_m96_struct_tiles0064_s2,configs/mt2/map96/mt2_m96_struct_tiles0064_s2.yaml,96,struct,tiles,64,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map96,mt2_m96_struct_tiles0064_s3,configs/mt2/map96/mt2_m96_struct_tiles0064_s3.yaml,96,struct,tiles,64,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map96,mt2_m96_struct_tiles0064_s4,configs/mt2/map96/mt2_m96_struct_tiles0064_s4.yaml,96,struct,tiles,64,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map96,mt2_m96_struct_tiles0064_s5,configs/mt2/map96/mt2_m96_struct_tiles0064_s5.yaml,96,struct,tiles,64,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,also regrowth 0.10
+map96,mt2_m96_struct_tiles0100_s1,configs/mt2/map96/mt2_m96_struct_tiles0100_s1.yaml,96,struct,tiles,100,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0100_s2,configs/mt2/map96/mt2_m96_struct_tiles0100_s2.yaml,96,struct,tiles,100,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0100_s3,configs/mt2/map96/mt2_m96_struct_tiles0100_s3.yaml,96,struct,tiles,100,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0100_s4,configs/mt2/map96/mt2_m96_struct_tiles0100_s4.yaml,96,struct,tiles,100,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0100_s5,configs/mt2/map96/mt2_m96_struct_tiles0100_s5.yaml,96,struct,tiles,100,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0150_s1,configs/mt2/map96/mt2_m96_struct_tiles0150_s1.yaml,96,struct,tiles,150,0.1,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0150_s2,configs/mt2/map96/mt2_m96_struct_tiles0150_s2.yaml,96,struct,tiles,150,0.1,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0150_s3,configs/mt2/map96/mt2_m96_struct_tiles0150_s3.yaml,96,struct,tiles,150,0.1,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0150_s4,configs/mt2/map96/mt2_m96_struct_tiles0150_s4.yaml,96,struct,tiles,150,0.1,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_tiles0150_s5,configs/mt2/map96/mt2_m96_struct_tiles0150_s5.yaml,96,struct,tiles,150,0.1,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow001_s1,configs/mt2/map96/mt2_m96_struct_regrow001_s1.yaml,96,struct,regrow,64,0.01,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow001_s2,configs/mt2/map96/mt2_m96_struct_regrow001_s2.yaml,96,struct,regrow,64,0.01,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow001_s3,configs/mt2/map96/mt2_m96_struct_regrow001_s3.yaml,96,struct,regrow,64,0.01,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow001_s4,configs/mt2/map96/mt2_m96_struct_regrow001_s4.yaml,96,struct,regrow,64,0.01,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow001_s5,configs/mt2/map96/mt2_m96_struct_regrow001_s5.yaml,96,struct,regrow,64,0.01,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow005_s1,configs/mt2/map96/mt2_m96_struct_regrow005_s1.yaml,96,struct,regrow,64,0.05,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow005_s2,configs/mt2/map96/mt2_m96_struct_regrow005_s2.yaml,96,struct,regrow,64,0.05,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow005_s3,configs/mt2/map96/mt2_m96_struct_regrow005_s3.yaml,96,struct,regrow,64,0.05,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow005_s4,configs/mt2/map96/mt2_m96_struct_regrow005_s4.yaml,96,struct,regrow,64,0.05,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow005_s5,configs/mt2/map96/mt2_m96_struct_regrow005_s5.yaml,96,struct,regrow,64,0.05,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow015_s1,configs/mt2/map96/mt2_m96_struct_regrow015_s1.yaml,96,struct,regrow,64,0.15,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow015_s2,configs/mt2/map96/mt2_m96_struct_regrow015_s2.yaml,96,struct,regrow,64,0.15,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow015_s3,configs/mt2/map96/mt2_m96_struct_regrow015_s3.yaml,96,struct,regrow,64,0.15,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow015_s4,configs/mt2/map96/mt2_m96_struct_regrow015_s4.yaml,96,struct,regrow,64,0.15,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow015_s5,configs/mt2/map96/mt2_m96_struct_regrow015_s5.yaml,96,struct,regrow,64,0.15,5,64,50000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow020_s1,configs/mt2/map96/mt2_m96_struct_regrow020_s1.yaml,96,struct,regrow,64,0.2,1,64,10000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow020_s2,configs/mt2/map96/mt2_m96_struct_regrow020_s2.yaml,96,struct,regrow,64,0.2,2,64,20000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow020_s3,configs/mt2/map96/mt2_m96_struct_regrow020_s3.yaml,96,struct,regrow,64,0.2,3,64,30000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow020_s4,configs/mt2/map96/mt2_m96_struct_regrow020_s4.yaml,96,struct,regrow,64,0.2,4,64,40000000,5000,100,3000000000,chain_job_273,
+map96,mt2_m96_struct_regrow020_s5,configs/mt2/map96/mt2_m96_struct_regrow020_s5.yaml,96,struct,regrow,64,0.2,5,64,50000000,5000,100,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0016_s1,configs/mt2/sweep64/mt2_s64_unstr_tiles0016_s1.yaml,64,unstr,tiles,16,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_unstr_tiles0023_s1,configs/mt2/sweep64/mt2_s64_unstr_tiles0023_s1.yaml,64,unstr,tiles,23,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_unstr_tiles0032_s1,configs/mt2/sweep64/mt2_s64_unstr_tiles0032_s1.yaml,64,unstr,tiles,32,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"also regrowth 0.10; extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_unstr_tiles0045_s1,configs/mt2/sweep64/mt2_s64_unstr_tiles0045_s1.yaml,64,unstr,tiles,45,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_unstr_tiles0064_s1,configs/mt2/sweep64/mt2_s64_unstr_tiles0064_s1.yaml,64,unstr,tiles,64,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_unstr_tiles0128_s1,configs/mt2/sweep64/mt2_s64_unstr_tiles0128_s1.yaml,64,unstr,tiles,128,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_unstr_tiles0256_s1,configs/mt2/sweep64/mt2_s64_unstr_tiles0256_s1.yaml,64,unstr,tiles,256,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_unstr_regrow0125_s1,configs/mt2/sweep64/mt2_s64_unstr_regrow0125_s1.yaml,64,unstr,regrow,32,0.0125,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_unstr_regrow0250_s1,configs/mt2/sweep64/mt2_s64_unstr_regrow0250_s1.yaml,64,unstr,regrow,32,0.025,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_unstr_regrow0500_s1,configs/mt2/sweep64/mt2_s64_unstr_regrow0500_s1.yaml,64,unstr,regrow,32,0.05,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_unstr_regrow2000_s1,configs/mt2/sweep64/mt2_s64_unstr_regrow2000_s1.yaml,64,unstr,regrow,32,0.2,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_unstr_tiles0016_s2,configs/mt2/sweep64/mt2_s64_unstr_tiles0016_s2.yaml,64,unstr,tiles,16,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0023_s2,configs/mt2/sweep64/mt2_s64_unstr_tiles0023_s2.yaml,64,unstr,tiles,23,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0032_s2,configs/mt2/sweep64/mt2_s64_unstr_tiles0032_s2.yaml,64,unstr,tiles,32,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,also regrowth 0.10
+sweep64,mt2_s64_unstr_tiles0045_s2,configs/mt2/sweep64/mt2_s64_unstr_tiles0045_s2.yaml,64,unstr,tiles,45,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0064_s2,configs/mt2/sweep64/mt2_s64_unstr_tiles0064_s2.yaml,64,unstr,tiles,64,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0128_s2,configs/mt2/sweep64/mt2_s64_unstr_tiles0128_s2.yaml,64,unstr,tiles,128,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0256_s2,configs/mt2/sweep64/mt2_s64_unstr_tiles0256_s2.yaml,64,unstr,tiles,256,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0125_s2,configs/mt2/sweep64/mt2_s64_unstr_regrow0125_s2.yaml,64,unstr,regrow,32,0.0125,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0250_s2,configs/mt2/sweep64/mt2_s64_unstr_regrow0250_s2.yaml,64,unstr,regrow,32,0.025,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0500_s2,configs/mt2/sweep64/mt2_s64_unstr_regrow0500_s2.yaml,64,unstr,regrow,32,0.05,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow2000_s2,configs/mt2/sweep64/mt2_s64_unstr_regrow2000_s2.yaml,64,unstr,regrow,32,0.2,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0016_s3,configs/mt2/sweep64/mt2_s64_unstr_tiles0016_s3.yaml,64,unstr,tiles,16,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0023_s3,configs/mt2/sweep64/mt2_s64_unstr_tiles0023_s3.yaml,64,unstr,tiles,23,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0032_s3,configs/mt2/sweep64/mt2_s64_unstr_tiles0032_s3.yaml,64,unstr,tiles,32,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,also regrowth 0.10
+sweep64,mt2_s64_unstr_tiles0045_s3,configs/mt2/sweep64/mt2_s64_unstr_tiles0045_s3.yaml,64,unstr,tiles,45,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0064_s3,configs/mt2/sweep64/mt2_s64_unstr_tiles0064_s3.yaml,64,unstr,tiles,64,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0128_s3,configs/mt2/sweep64/mt2_s64_unstr_tiles0128_s3.yaml,64,unstr,tiles,128,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0256_s3,configs/mt2/sweep64/mt2_s64_unstr_tiles0256_s3.yaml,64,unstr,tiles,256,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0125_s3,configs/mt2/sweep64/mt2_s64_unstr_regrow0125_s3.yaml,64,unstr,regrow,32,0.0125,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0250_s3,configs/mt2/sweep64/mt2_s64_unstr_regrow0250_s3.yaml,64,unstr,regrow,32,0.025,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0500_s3,configs/mt2/sweep64/mt2_s64_unstr_regrow0500_s3.yaml,64,unstr,regrow,32,0.05,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow2000_s3,configs/mt2/sweep64/mt2_s64_unstr_regrow2000_s3.yaml,64,unstr,regrow,32,0.2,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0016_s4,configs/mt2/sweep64/mt2_s64_unstr_tiles0016_s4.yaml,64,unstr,tiles,16,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0023_s4,configs/mt2/sweep64/mt2_s64_unstr_tiles0023_s4.yaml,64,unstr,tiles,23,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0032_s4,configs/mt2/sweep64/mt2_s64_unstr_tiles0032_s4.yaml,64,unstr,tiles,32,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,also regrowth 0.10
+sweep64,mt2_s64_unstr_tiles0045_s4,configs/mt2/sweep64/mt2_s64_unstr_tiles0045_s4.yaml,64,unstr,tiles,45,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0064_s4,configs/mt2/sweep64/mt2_s64_unstr_tiles0064_s4.yaml,64,unstr,tiles,64,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0128_s4,configs/mt2/sweep64/mt2_s64_unstr_tiles0128_s4.yaml,64,unstr,tiles,128,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0256_s4,configs/mt2/sweep64/mt2_s64_unstr_tiles0256_s4.yaml,64,unstr,tiles,256,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0125_s4,configs/mt2/sweep64/mt2_s64_unstr_regrow0125_s4.yaml,64,unstr,regrow,32,0.0125,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0250_s4,configs/mt2/sweep64/mt2_s64_unstr_regrow0250_s4.yaml,64,unstr,regrow,32,0.025,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0500_s4,configs/mt2/sweep64/mt2_s64_unstr_regrow0500_s4.yaml,64,unstr,regrow,32,0.05,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow2000_s4,configs/mt2/sweep64/mt2_s64_unstr_regrow2000_s4.yaml,64,unstr,regrow,32,0.2,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0016_s5,configs/mt2/sweep64/mt2_s64_unstr_tiles0016_s5.yaml,64,unstr,tiles,16,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0023_s5,configs/mt2/sweep64/mt2_s64_unstr_tiles0023_s5.yaml,64,unstr,tiles,23,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0032_s5,configs/mt2/sweep64/mt2_s64_unstr_tiles0032_s5.yaml,64,unstr,tiles,32,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,also regrowth 0.10
+sweep64,mt2_s64_unstr_tiles0045_s5,configs/mt2/sweep64/mt2_s64_unstr_tiles0045_s5.yaml,64,unstr,tiles,45,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0064_s5,configs/mt2/sweep64/mt2_s64_unstr_tiles0064_s5.yaml,64,unstr,tiles,64,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0128_s5,configs/mt2/sweep64/mt2_s64_unstr_tiles0128_s5.yaml,64,unstr,tiles,128,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_tiles0256_s5,configs/mt2/sweep64/mt2_s64_unstr_tiles0256_s5.yaml,64,unstr,tiles,256,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0125_s5,configs/mt2/sweep64/mt2_s64_unstr_regrow0125_s5.yaml,64,unstr,regrow,32,0.0125,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0250_s5,configs/mt2/sweep64/mt2_s64_unstr_regrow0250_s5.yaml,64,unstr,regrow,32,0.025,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0500_s5,configs/mt2/sweep64/mt2_s64_unstr_regrow0500_s5.yaml,64,unstr,regrow,32,0.05,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow2000_s5,configs/mt2/sweep64/mt2_s64_unstr_regrow2000_s5.yaml,64,unstr,regrow,32,0.2,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0016_s1,configs/mt2/sweep64/mt2_s64_structds_tiles0016_s1.yaml,64,structds,tiles,16,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_structds_tiles0023_s1,configs/mt2/sweep64/mt2_s64_structds_tiles0023_s1.yaml,64,structds,tiles,23,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_structds_tiles0032_s1,configs/mt2/sweep64/mt2_s64_structds_tiles0032_s1.yaml,64,structds,tiles,32,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"also regrowth 0.10; extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_structds_tiles0045_s1,configs/mt2/sweep64/mt2_s64_structds_tiles0045_s1.yaml,64,structds,tiles,45,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_structds_tiles0064_s1,configs/mt2/sweep64/mt2_s64_structds_tiles0064_s1.yaml,64,structds,tiles,64,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_structds_regrow0125_s1,configs/mt2/sweep64/mt2_s64_structds_regrow0125_s1.yaml,64,structds,regrow,32,0.0125,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_structds_regrow0250_s1,configs/mt2/sweep64/mt2_s64_structds_regrow0250_s1.yaml,64,structds,regrow,32,0.025,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_structds_regrow0500_s1,configs/mt2/sweep64/mt2_s64_structds_regrow0500_s1.yaml,64,structds,regrow,32,0.05,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_structds_regrow2000_s1,configs/mt2/sweep64/mt2_s64_structds_regrow2000_s1.yaml,64,structds,regrow,32,0.2,1,64,10000000,5000,25,3000000000,chain_job_273,"extended to 5,000 (D3 1 + 4)"
+sweep64,mt2_s64_structds_tiles0016_s2,configs/mt2/sweep64/mt2_s64_structds_tiles0016_s2.yaml,64,structds,tiles,16,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0023_s2,configs/mt2/sweep64/mt2_s64_structds_tiles0023_s2.yaml,64,structds,tiles,23,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0032_s2,configs/mt2/sweep64/mt2_s64_structds_tiles0032_s2.yaml,64,structds,tiles,32,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,also regrowth 0.10
+sweep64,mt2_s64_structds_tiles0045_s2,configs/mt2/sweep64/mt2_s64_structds_tiles0045_s2.yaml,64,structds,tiles,45,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0064_s2,configs/mt2/sweep64/mt2_s64_structds_tiles0064_s2.yaml,64,structds,tiles,64,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0125_s2,configs/mt2/sweep64/mt2_s64_structds_regrow0125_s2.yaml,64,structds,regrow,32,0.0125,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0250_s2,configs/mt2/sweep64/mt2_s64_structds_regrow0250_s2.yaml,64,structds,regrow,32,0.025,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0500_s2,configs/mt2/sweep64/mt2_s64_structds_regrow0500_s2.yaml,64,structds,regrow,32,0.05,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow2000_s2,configs/mt2/sweep64/mt2_s64_structds_regrow2000_s2.yaml,64,structds,regrow,32,0.2,2,64,20000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0016_s3,configs/mt2/sweep64/mt2_s64_structds_tiles0016_s3.yaml,64,structds,tiles,16,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0023_s3,configs/mt2/sweep64/mt2_s64_structds_tiles0023_s3.yaml,64,structds,tiles,23,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0032_s3,configs/mt2/sweep64/mt2_s64_structds_tiles0032_s3.yaml,64,structds,tiles,32,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,also regrowth 0.10
+sweep64,mt2_s64_structds_tiles0045_s3,configs/mt2/sweep64/mt2_s64_structds_tiles0045_s3.yaml,64,structds,tiles,45,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0064_s3,configs/mt2/sweep64/mt2_s64_structds_tiles0064_s3.yaml,64,structds,tiles,64,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0125_s3,configs/mt2/sweep64/mt2_s64_structds_regrow0125_s3.yaml,64,structds,regrow,32,0.0125,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0250_s3,configs/mt2/sweep64/mt2_s64_structds_regrow0250_s3.yaml,64,structds,regrow,32,0.025,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0500_s3,configs/mt2/sweep64/mt2_s64_structds_regrow0500_s3.yaml,64,structds,regrow,32,0.05,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow2000_s3,configs/mt2/sweep64/mt2_s64_structds_regrow2000_s3.yaml,64,structds,regrow,32,0.2,3,64,30000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0016_s4,configs/mt2/sweep64/mt2_s64_structds_tiles0016_s4.yaml,64,structds,tiles,16,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0023_s4,configs/mt2/sweep64/mt2_s64_structds_tiles0023_s4.yaml,64,structds,tiles,23,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0032_s4,configs/mt2/sweep64/mt2_s64_structds_tiles0032_s4.yaml,64,structds,tiles,32,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,also regrowth 0.10
+sweep64,mt2_s64_structds_tiles0045_s4,configs/mt2/sweep64/mt2_s64_structds_tiles0045_s4.yaml,64,structds,tiles,45,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0064_s4,configs/mt2/sweep64/mt2_s64_structds_tiles0064_s4.yaml,64,structds,tiles,64,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0125_s4,configs/mt2/sweep64/mt2_s64_structds_regrow0125_s4.yaml,64,structds,regrow,32,0.0125,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0250_s4,configs/mt2/sweep64/mt2_s64_structds_regrow0250_s4.yaml,64,structds,regrow,32,0.025,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0500_s4,configs/mt2/sweep64/mt2_s64_structds_regrow0500_s4.yaml,64,structds,regrow,32,0.05,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow2000_s4,configs/mt2/sweep64/mt2_s64_structds_regrow2000_s4.yaml,64,structds,regrow,32,0.2,4,64,40000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0016_s5,configs/mt2/sweep64/mt2_s64_structds_tiles0016_s5.yaml,64,structds,tiles,16,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0023_s5,configs/mt2/sweep64/mt2_s64_structds_tiles0023_s5.yaml,64,structds,tiles,23,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0032_s5,configs/mt2/sweep64/mt2_s64_structds_tiles0032_s5.yaml,64,structds,tiles,32,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,also regrowth 0.10
+sweep64,mt2_s64_structds_tiles0045_s5,configs/mt2/sweep64/mt2_s64_structds_tiles0045_s5.yaml,64,structds,tiles,45,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_tiles0064_s5,configs/mt2/sweep64/mt2_s64_structds_tiles0064_s5.yaml,64,structds,tiles,64,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0125_s5,configs/mt2/sweep64/mt2_s64_structds_regrow0125_s5.yaml,64,structds,regrow,32,0.0125,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0250_s5,configs/mt2/sweep64/mt2_s64_structds_regrow0250_s5.yaml,64,structds,regrow,32,0.025,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow0500_s5,configs/mt2/sweep64/mt2_s64_structds_regrow0500_s5.yaml,64,structds,regrow,32,0.05,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_structds_regrow2000_s5,configs/mt2/sweep64/mt2_s64_structds_regrow2000_s5.yaml,64,structds,regrow,32,0.2,5,64,50000000,2000,25,3000000000,chain_job_273,
+sweep64,mt2_s64_unstr_regrow0125_h256_s1,configs/mt2/sweep64/mt2_s64_unstr_regrow0125_h256_s1.yaml,64,unstr,regrow,32,0.0125,1,256,10000000,5000,25,3000000000,chain_job_273,"width twin (D19), after the core results"
+sweep64,mt2_s64_unstr_regrow0125_h256_s2,configs/mt2/sweep64/mt2_s64_unstr_regrow0125_h256_s2.yaml,64,unstr,regrow,32,0.0125,2,256,20000000,2000,25,3000000000,chain_job_273,"width twin (D19), after the core results"
+sweep64,mt2_s64_unstr_regrow0125_h256_s3,configs/mt2/sweep64/mt2_s64_unstr_regrow0125_h256_s3.yaml,64,unstr,regrow,32,0.0125,3,256,30000000,2000,25,3000000000,chain_job_273,"width twin (D19), after the core results"
+sweep64,mt2_s64_unstr_regrow0125_h256_s4,configs/mt2/sweep64/mt2_s64_unstr_regrow0125_h256_s4.yaml,64,unstr,regrow,32,0.0125,4,256,40000000,2000,25,3000000000,chain_job_273,"width twin (D19), after the core results"
+sweep64,mt2_s64_unstr_regrow0125_h256_s5,configs/mt2/sweep64/mt2_s64_unstr_regrow0125_h256_s5.yaml,64,unstr,regrow,32,0.0125,5,256,50000000,2000,25,3000000000,chain_job_273,"width twin (D19), after the core results"
+sweep64,mt2_s64_unstr_regrow2000_h256_s1,configs/mt2/sweep64/mt2_s64_unstr_regrow2000_h256_s1.yaml,64,unstr,regrow,32,0.2,1,256,10000000,5000,25,3000000000,chain_job_273,"width twin (D19), after the core results"
+sweep64,mt2_s64_unstr_regrow2000_h256_s2,configs/mt2/sweep64/mt2_s64_unstr_regrow2000_h256_s2.yaml,64,unstr,regrow,32,0.2,2,256,20000000,2000,25,3000000000,chain_job_273,"width twin (D19), after the core results"
+sweep64,mt2_s64_unstr_regrow2000_h256_s3,configs/mt2/sweep64/mt2_s64_unstr_regrow2000_h256_s3.yaml,64,unstr,regrow,32,0.2,3,256,30000000,2000,25,3000000000,chain_job_273,"width twin (D19), after the core results"
+sweep64,mt2_s64_unstr_regrow2000_h256_s4,configs/mt2/sweep64/mt2_s64_unstr_regrow2000_h256_s4.yaml,64,unstr,regrow,32,0.2,4,256,40000000,2000,25,3000000000,chain_job_273,"width twin (D19), after the core results"
+sweep64,mt2_s64_unstr_regrow2000_h256_s5,configs/mt2/sweep64/mt2_s64_unstr_regrow2000_h256_s5.yaml,64,unstr,regrow,32,0.2,5,256,50000000,2000,25,3000000000,chain_job_273,"width twin (D19), after the core results"
+longitudinal,mt2_m96_sbig_long_s1,configs/mt2/longitudinal/mt2_m96_sbig_long_s1.yaml,96,sbig,long,40,0.05,1,256,10000000,4000,25,1000000000,chain_job_5600,not planned (D17 moves the longitudinal study into the structured map-96 sweep); kept as fallback
+longitudinal,mt2_m96_sbig_long_s2,configs/mt2/longitudinal/mt2_m96_sbig_long_s2.yaml,96,sbig,long,40,0.05,2,256,20000000,4000,25,1000000000,chain_job_5600,not planned (D17 moves the longitudinal study into the structured map-96 sweep); kept as fallback
+longitudinal,mt2_m96_sbig_long_s3,configs/mt2/longitudinal/mt2_m96_sbig_long_s3.yaml,96,sbig,long,40,0.05,3,256,30000000,4000,25,1000000000,chain_job_5600,not planned (D17 moves the longitudinal study into the structured map-96 sweep); kept as fallback
+longitudinal,mt2_m96_sbig_long_s4,configs/mt2/longitudinal/mt2_m96_sbig_long_s4.yaml,96,sbig,long,40,0.05,4,256,40000000,4000,25,1000000000,chain_job_5600,not planned (D17 moves the longitudinal study into the structured map-96 sweep); kept as fallback
+longitudinal,mt2_m96_sbig_long_s5,configs/mt2/longitudinal/mt2_m96_sbig_long_s5.yaml,96,sbig,long,40,0.05,5,256,50000000,4000,25,1000000000,chain_job_5600,not planned (D17 moves the longitudinal study into the structured map-96 sweep); kept as fallback
+sweep64,mt2_s64_structds_tiles0064_nomem_s1,configs/mt2/sweep64/mt2_s64_structds_tiles0064_nomem_s1.yaml,64,structds,tiles,64,0.1,1,64,10000000,5000,25,3000000000,chain_job_273,memoryless control (2026-10-04): recurrent state reset before every step
+sweep64,mt2_s64_structds_tiles0064_nomem_s2,configs/mt2/sweep64/mt2_s64_structds_tiles0064_nomem_s2.yaml,64,structds,tiles,64,0.1,2,64,20000000,2000,25,3000000000,chain_job_273,memoryless control (2026-10-04): recurrent state reset before every step
+sweep64,mt2_s64_structds_tiles0064_nomem_s3,configs/mt2/sweep64/mt2_s64_structds_tiles0064_nomem_s3.yaml,64,structds,tiles,64,0.1,3,64,30000000,2000,25,3000000000,chain_job_273,memoryless control (2026-10-04): recurrent state reset before every step
+sweep64,mt2_s64_structds_tiles0064_nomem_s4,configs/mt2/sweep64/mt2_s64_structds_tiles0064_nomem_s4.yaml,64,structds,tiles,64,0.1,4,64,40000000,2000,25,3000000000,chain_job_273,memoryless control (2026-10-04): recurrent state reset before every step
+sweep64,mt2_s64_structds_tiles0064_nomem_s5,configs/mt2/sweep64/mt2_s64_structds_tiles0064_nomem_s5.yaml,64,structds,tiles,64,0.1,5,64,50000000,2000,25,3000000000,chain_job_273,memoryless control (2026-10-04): recurrent state reset before every step
+pilot,pilot_m96_unstr_tiles0024_h256_s1,configs/mt2/pilot/pilot_m96_unstr_tiles0024_h256_s1.yaml,96,unstr,tiles,24,0.1,1,256,10000000,5000,100,3000000000,chain_job_273,width twin (D19)
+pilot,pilot_m96_struct_tiles0024_h256_s1,configs/mt2/pilot/pilot_m96_struct_tiles0024_h256_s1.yaml,96,struct,tiles,24,0.1,1,256,10000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map48,mt2_m48_unstr_regrow001_h256_s1,configs/mt2/map48/mt2_m48_unstr_regrow001_h256_s1.yaml,48,unstr,regrow,30,0.01,1,256,10000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map48,mt2_m48_unstr_regrow001_h256_s2,configs/mt2/map48/mt2_m48_unstr_regrow001_h256_s2.yaml,48,unstr,regrow,30,0.01,2,256,20000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map48,mt2_m48_unstr_regrow001_h256_s3,configs/mt2/map48/mt2_m48_unstr_regrow001_h256_s3.yaml,48,unstr,regrow,30,0.01,3,256,30000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map48,mt2_m48_unstr_regrow001_h256_s4,configs/mt2/map48/mt2_m48_unstr_regrow001_h256_s4.yaml,48,unstr,regrow,30,0.01,4,256,40000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map48,mt2_m48_unstr_regrow001_h256_s5,configs/mt2/map48/mt2_m48_unstr_regrow001_h256_s5.yaml,48,unstr,regrow,30,0.01,5,256,50000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map48,mt2_m48_unstr_regrow020_h256_s1,configs/mt2/map48/mt2_m48_unstr_regrow020_h256_s1.yaml,48,unstr,regrow,30,0.2,1,256,10000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map48,mt2_m48_unstr_regrow020_h256_s2,configs/mt2/map48/mt2_m48_unstr_regrow020_h256_s2.yaml,48,unstr,regrow,30,0.2,2,256,20000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map48,mt2_m48_unstr_regrow020_h256_s3,configs/mt2/map48/mt2_m48_unstr_regrow020_h256_s3.yaml,48,unstr,regrow,30,0.2,3,256,30000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map48,mt2_m48_unstr_regrow020_h256_s4,configs/mt2/map48/mt2_m48_unstr_regrow020_h256_s4.yaml,48,unstr,regrow,30,0.2,4,256,40000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map48,mt2_m48_unstr_regrow020_h256_s5,configs/mt2/map48/mt2_m48_unstr_regrow020_h256_s5.yaml,48,unstr,regrow,30,0.2,5,256,50000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map64,mt2_m64_unstr_regrow001_h256_s1,configs/mt2/map64/mt2_m64_unstr_regrow001_h256_s1.yaml,64,unstr,regrow,40,0.01,1,256,10000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map64,mt2_m64_unstr_regrow001_h256_s2,configs/mt2/map64/mt2_m64_unstr_regrow001_h256_s2.yaml,64,unstr,regrow,40,0.01,2,256,20000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map64,mt2_m64_unstr_regrow001_h256_s3,configs/mt2/map64/mt2_m64_unstr_regrow001_h256_s3.yaml,64,unstr,regrow,40,0.01,3,256,30000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map64,mt2_m64_unstr_regrow001_h256_s4,configs/mt2/map64/mt2_m64_unstr_regrow001_h256_s4.yaml,64,unstr,regrow,40,0.01,4,256,40000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map64,mt2_m64_unstr_regrow001_h256_s5,configs/mt2/map64/mt2_m64_unstr_regrow001_h256_s5.yaml,64,unstr,regrow,40,0.01,5,256,50000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map64,mt2_m64_unstr_regrow020_h256_s1,configs/mt2/map64/mt2_m64_unstr_regrow020_h256_s1.yaml,64,unstr,regrow,40,0.2,1,256,10000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map64,mt2_m64_unstr_regrow020_h256_s2,configs/mt2/map64/mt2_m64_unstr_regrow020_h256_s2.yaml,64,unstr,regrow,40,0.2,2,256,20000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map64,mt2_m64_unstr_regrow020_h256_s3,configs/mt2/map64/mt2_m64_unstr_regrow020_h256_s3.yaml,64,unstr,regrow,40,0.2,3,256,30000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map64,mt2_m64_unstr_regrow020_h256_s4,configs/mt2/map64/mt2_m64_unstr_regrow020_h256_s4.yaml,64,unstr,regrow,40,0.2,4,256,40000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map64,mt2_m64_unstr_regrow020_h256_s5,configs/mt2/map64/mt2_m64_unstr_regrow020_h256_s5.yaml,64,unstr,regrow,40,0.2,5,256,50000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map96,mt2_m96_unstr_regrow001_h256_s1,configs/mt2/map96/mt2_m96_unstr_regrow001_h256_s1.yaml,96,unstr,regrow,64,0.01,1,256,10000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map96,mt2_m96_unstr_regrow001_h256_s2,configs/mt2/map96/mt2_m96_unstr_regrow001_h256_s2.yaml,96,unstr,regrow,64,0.01,2,256,20000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map96,mt2_m96_unstr_regrow001_h256_s3,configs/mt2/map96/mt2_m96_unstr_regrow001_h256_s3.yaml,96,unstr,regrow,64,0.01,3,256,30000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map96,mt2_m96_unstr_regrow001_h256_s4,configs/mt2/map96/mt2_m96_unstr_regrow001_h256_s4.yaml,96,unstr,regrow,64,0.01,4,256,40000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map96,mt2_m96_unstr_regrow001_h256_s5,configs/mt2/map96/mt2_m96_unstr_regrow001_h256_s5.yaml,96,unstr,regrow,64,0.01,5,256,50000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map96,mt2_m96_unstr_regrow020_h256_s1,configs/mt2/map96/mt2_m96_unstr_regrow020_h256_s1.yaml,96,unstr,regrow,64,0.2,1,256,10000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map96,mt2_m96_unstr_regrow020_h256_s2,configs/mt2/map96/mt2_m96_unstr_regrow020_h256_s2.yaml,96,unstr,regrow,64,0.2,2,256,20000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map96,mt2_m96_unstr_regrow020_h256_s3,configs/mt2/map96/mt2_m96_unstr_regrow020_h256_s3.yaml,96,unstr,regrow,64,0.2,3,256,30000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map96,mt2_m96_unstr_regrow020_h256_s4,configs/mt2/map96/mt2_m96_unstr_regrow020_h256_s4.yaml,96,unstr,regrow,64,0.2,4,256,40000000,5000,100,3000000000,chain_job_273,width twin (D19)
+map96,mt2_m96_unstr_regrow020_h256_s5,configs/mt2/map96/mt2_m96_unstr_regrow020_h256_s5.yaml,96,unstr,regrow,64,0.2,5,256,50000000,5000,100,3000000000,chain_job_273,width twin (D19)
+table1,mt2_t1_orig_easy_s1,configs/mt2/table1/mt2_t1_orig_easy_s1.yaml,48,original,table1,20,0.05,1,128,0,4577,100,300000000,chain_job_251,Table 1 rerun (D22); original generator seeds maps by index: published training maps
+table1,mt2_t1_orig_hard_s1,configs/mt2/table1/mt2_t1_orig_hard_s1.yaml,48,original,table1,20,0.025,1,128,0,4577,100,300000000,chain_job_252,Table 1 rerun (D22); original generator seeds maps by index: published training maps
+table1,mt2_t1_structured_s1,configs/mt2/table1/mt2_t1_structured_s1.yaml,44,structured_new,table1,30,0.04,1,128,10000000,4000,100,2000000000,chain_job_195,Table 1 rerun (D22); novelty bonus 0.1 as published
+table1,mt2_t1_unstructured_s1,configs/mt2/table1/mt2_t1_unstructured_s1.yaml,44,unstructured,table1,20,0.1,1,128,10000000,4000,100,2000000000,chain_job_175,Table 1 rerun (D22)
+table1,mt2_t1_orig_easy_h64_s1,configs/mt2/table1/mt2_t1_orig_easy_h64_s1.yaml,48,original,table1,20,0.05,1,64,0,5000,100,3000000000,chain_job_251,"width twin of the Table 1 rerun (2026-10-04); sweep schedule (3e9, stop 5000); published maps"
+table1,mt2_t1_orig_easy_h64_s2,configs/mt2/table1/mt2_t1_orig_easy_h64_s2.yaml,48,original,table1,20,0.05,2,64,0,5000,100,3000000000,chain_job_251,"width twin of the Table 1 rerun (2026-10-04); sweep schedule (3e9, stop 5000); published maps"
+table1,mt2_t1_orig_hard_h64_s1,configs/mt2/table1/mt2_t1_orig_hard_h64_s1.yaml,48,original,table1,20,0.025,1,64,0,5000,100,3000000000,chain_job_252,"width twin of the Table 1 rerun (2026-10-04); sweep schedule (3e9, stop 5000); published maps"
+table1,mt2_t1_orig_hard_h64_s2,configs/mt2/table1/mt2_t1_orig_hard_h64_s2.yaml,48,original,table1,20,0.025,2,64,0,5000,100,3000000000,chain_job_252,"width twin of the Table 1 rerun (2026-10-04); sweep schedule (3e9, stop 5000); published maps"

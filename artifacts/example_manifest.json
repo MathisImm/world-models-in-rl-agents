@@ -1,0 +1,378 @@
+{
+  "schema_version": 2,
+  "bundle_size_bytes": 65000000,
+  "runs": [
+    {
+      "run_id": "chain_job_251",
+      "config": "artifacts/configs/chain_job_251_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/251_004577.pt",
+          "step": 4577,
+          "paper_reference": "Supplementary Table A.1"
+        }
+      ],
+      "replay": null
+    },
+    {
+      "run_id": "chain_job_252",
+      "config": "artifacts/configs/chain_job_252_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/252_004577.pt",
+          "step": 4577,
+          "paper_reference": "Supplementary Table A.1"
+        }
+      ],
+      "replay": null
+    },
+    {
+      "run_id": "chain_job_253",
+      "config": "artifacts/configs/chain_job_253_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/253_004577.pt",
+          "step": 4577,
+          "paper_reference": "Supplementary Table A.1"
+        }
+      ],
+      "replay": "artifacts/example_replays/253_replay.lzma"
+    },
+    {
+      "run_id": "chain_job_254",
+      "config": "artifacts/configs/chain_job_254_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/254_004577.pt",
+          "step": 4577,
+          "paper_reference": "Supplementary Table A.1"
+        }
+      ],
+      "replay": "artifacts/example_replays/254_replay.lzma"
+    },
+    {
+      "run_id": "chain_job_255",
+      "config": "artifacts/configs/chain_job_255_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/255_004577.pt",
+          "step": 4577,
+          "paper_reference": "Supplementary Table A.1"
+        }
+      ],
+      "replay": "artifacts/example_replays/255_replay.lzma"
+    },
+    {
+      "run_id": "chain_job_256",
+      "config": "artifacts/configs/chain_job_256_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/256_004577.pt",
+          "step": 4577,
+          "paper_reference": "Supplementary Table A.1"
+        }
+      ],
+      "replay": "artifacts/example_replays/256_replay.lzma"
+    },
+    {
+      "run_id": "chain_job_257",
+      "config": "artifacts/configs/chain_job_257_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/257_004577.pt",
+          "step": 4577,
+          "paper_reference": "Supplementary Table A.1"
+        }
+      ],
+      "replay": "artifacts/example_replays/257_replay.lzma"
+    },
+    {
+      "run_id": "chain_job_258",
+      "config": "artifacts/configs/chain_job_258_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/258_004577.pt",
+          "step": 4577,
+          "paper_reference": "Supplementary Table A.1"
+        }
+      ],
+      "replay": "artifacts/example_replays/258_replay.lzma"
+    },
+    {
+      "run_id": "chain_job_5600",
+      "config": "artifacts/configs/chain_job_5600_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/5600_000050.pt",
+          "step": 50,
+          "paper_reference": "Main paper \u00a74 (step 4000); Fig. pos_5600/special_5600 longitudinal"
+        },
+        {
+          "file": "artifacts/example_ckpts/5600_000250.pt",
+          "step": 250,
+          "paper_reference": "Main paper \u00a74 (step 4000); Fig. pos_5600/special_5600 longitudinal"
+        },
+        {
+          "file": "artifacts/example_ckpts/5600_000300.pt",
+          "step": 300,
+          "paper_reference": "Main paper \u00a74 (step 4000); Fig. pos_5600/special_5600 longitudinal"
+        },
+        {
+          "file": "artifacts/example_ckpts/5600_000350.pt",
+          "step": 350,
+          "paper_reference": "Main paper \u00a74 (step 4000); Fig. pos_5600/special_5600 longitudinal"
+        },
+        {
+          "file": "artifacts/example_ckpts/5600_000400.pt",
+          "step": 400,
+          "paper_reference": "Main paper \u00a74 (step 4000); Fig. pos_5600/special_5600 longitudinal"
+        },
+        {
+          "file": "artifacts/example_ckpts/5600_000450.pt",
+          "step": 450,
+          "paper_reference": "Main paper \u00a74 (step 4000); Fig. pos_5600/special_5600 longitudinal"
+        },
+        {
+          "file": "artifacts/example_ckpts/5600_000500.pt",
+          "step": 500,
+          "paper_reference": "Main paper \u00a74 (step 4000); Fig. pos_5600/special_5600 longitudinal"
+        },
+        {
+          "file": "artifacts/example_ckpts/5600_000550.pt",
+          "step": 550,
+          "paper_reference": "Main paper \u00a74 (step 4000); Fig. pos_5600/special_5600 longitudinal"
+        },
+        {
+          "file": "artifacts/example_ckpts/5600_001000.pt",
+          "step": 1000,
+          "paper_reference": "Main paper \u00a74 (step 4000); Fig. pos_5600/special_5600 longitudinal"
+        },
+        {
+          "file": "artifacts/example_ckpts/5600_002000.pt",
+          "step": 2000,
+          "paper_reference": "Main paper \u00a74 (step 4000); Fig. pos_5600/special_5600 longitudinal"
+        },
+        {
+          "file": "artifacts/example_ckpts/5600_004000.pt",
+          "step": 4000,
+          "paper_reference": "Main paper \u00a74 (step 4000); Fig. pos_5600/special_5600 longitudinal"
+        }
+      ],
+      "replay": "artifacts/example_replays/5600_replay.lzma"
+    },
+    {
+      "run_id": "chain_job_195",
+      "config": "artifacts/configs/chain_job_195_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/195_004000.pt",
+          "step": 4000,
+          "paper_reference": "Supplementary cross-run comparison"
+        },
+        {
+          "file": "artifacts/example_ckpts/195_014000.pt",
+          "step": 14000,
+          "paper_reference": "Supplementary cross-run comparison"
+        }
+      ],
+      "replay": "artifacts/example_replays/structured_195_23100.lzma"
+    },
+    {
+      "run_id": "chain_job_175",
+      "config": "artifacts/configs/chain_job_175_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/175_001000.pt",
+          "step": 1000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        },
+        {
+          "file": "artifacts/example_ckpts/175_002000.pt",
+          "step": 2000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        },
+        {
+          "file": "artifacts/example_ckpts/175_003000.pt",
+          "step": 3000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        },
+        {
+          "file": "artifacts/example_ckpts/175_004000.pt",
+          "step": 4000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        },
+        {
+          "file": "artifacts/example_ckpts/175_005000.pt",
+          "step": 5000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        },
+        {
+          "file": "artifacts/example_ckpts/175_006000.pt",
+          "step": 6000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        },
+        {
+          "file": "artifacts/example_ckpts/175_007000.pt",
+          "step": 7000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        },
+        {
+          "file": "artifacts/example_ckpts/175_008000.pt",
+          "step": 8000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        },
+        {
+          "file": "artifacts/example_ckpts/175_009000.pt",
+          "step": 9000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        },
+        {
+          "file": "artifacts/example_ckpts/175_010000.pt",
+          "step": 10000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        },
+        {
+          "file": "artifacts/example_ckpts/175_011000.pt",
+          "step": 11000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        },
+        {
+          "file": "artifacts/example_ckpts/175_012000.pt",
+          "step": 12000,
+          "paper_reference": "Fig. longitudinal unstructured (chain_job_175)"
+        }
+      ],
+      "replay": "artifacts/example_replays/unstructured_175_10100.replay.lzma"
+    },
+    {
+      "run_id": "chain_job_310",
+      "config": "artifacts/configs/chain_job_310_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/310_010000.pt",
+          "step": 10000,
+          "paper_reference": "Fig. comb_310er \u2014 foliage regrowth rate=0.01"
+        }
+      ],
+      "replay": null,
+      "note": "Foliage regrowth rate = 0.01 (lowest in 5-point sweep)."
+    },
+    {
+      "run_id": "chain_job_311",
+      "config": "artifacts/configs/chain_job_311_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/311_010000.pt",
+          "step": 10000,
+          "paper_reference": "Fig. comb_310er \u2014 foliage regrowth rate=0.05"
+        }
+      ],
+      "replay": null,
+      "note": "Foliage regrowth rate = 0.05."
+    },
+    {
+      "run_id": "chain_job_272",
+      "config": "artifacts/configs/chain_job_272_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/272_010000.pt",
+          "step": 10000,
+          "paper_reference": "Fig. comb_310er (rate=0.1) and Fig. comb_270er (resource level=30)"
+        }
+      ],
+      "replay": null,
+      "note": "Shared by both sweeps: foliage rate=0.1, resource level=30."
+    },
+    {
+      "run_id": "chain_job_312",
+      "config": "artifacts/configs/chain_job_312_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/312_010000.pt",
+          "step": 10000,
+          "paper_reference": "Fig. comb_310er \u2014 foliage regrowth rate=0.15"
+        }
+      ],
+      "replay": null,
+      "note": "Foliage regrowth rate = 0.15."
+    },
+    {
+      "run_id": "chain_job_313",
+      "config": "artifacts/configs/chain_job_313_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/313_010000.pt",
+          "step": 10000,
+          "paper_reference": "Fig. comb_310er \u2014 foliage regrowth rate=0.2"
+        }
+      ],
+      "replay": "artifacts/example_replays/regrowth_rate_variation_highest_313_10000.replay.lzma",
+      "note": "Foliage regrowth rate = 0.2 (highest in 5-point sweep)."
+    },
+    {
+      "run_id": "chain_job_271",
+      "config": "artifacts/configs/chain_job_271_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/271_010000.pt",
+          "step": 10000,
+          "paper_reference": "Fig. comb_270er \u2014 resource level=20"
+        }
+      ],
+      "replay": null,
+      "note": "Resource level = 20."
+    },
+    {
+      "run_id": "chain_job_273",
+      "config": "artifacts/configs/chain_job_273_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/273_010000.pt",
+          "step": 10000,
+          "paper_reference": "Fig. comb_270er \u2014 resource level=40"
+        }
+      ],
+      "replay": null,
+      "note": "Resource level = 40."
+    },
+    {
+      "run_id": "chain_job_274",
+      "config": "artifacts/configs/chain_job_274_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/274_010000.pt",
+          "step": 10000,
+          "paper_reference": "Fig. comb_270er \u2014 resource level=50"
+        }
+      ],
+      "replay": null,
+      "note": "Resource level = 50."
+    },
+    {
+      "run_id": "chain_job_278",
+      "config": "artifacts/configs/chain_job_278_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/278_010000.pt",
+          "step": 10000,
+          "paper_reference": "Fig. comb_270er \u2014 resource level=160"
+        }
+      ],
+      "replay": null,
+      "note": "Resource level = 160."
+    },
+    {
+      "run_id": "chain_job_270",
+      "config": "artifacts/configs/chain_job_270_config.yaml",
+      "checkpoints": [
+        {
+          "file": "artifacts/example_ckpts/270_010000.pt",
+          "step": 10000,
+          "paper_reference": "Fig. comb_270er \u2014 resource level=80"
+        }
+      ],
+      "replay": null,
+      "note": "Resource level = 80."
+    }
+  ]
+}

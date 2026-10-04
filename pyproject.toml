@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rlmt-repro"
+version = "0.1.0"
+description = "Clean reproduction package for RL-MT Neural MMO training, activation collection, and probing."
+readme = "README.md"
+requires-python = "==3.10.*"
+license = { text = "MIT" }
+authors = [{ name = "RL-MT Authors" }]
+# Pinned to the environment that trained and probed the published runs (conda environment "nmmo",
+# Python 3.10.18). Exceptions are marked. torch==2.7.1 from PyPI is the CUDA 12.6 build; for a CPU-only
+# install add the PyTorch CPU index (docs/reproduction.md, Installation).
+dependencies = [
+    "numpy==1.23.3",
+    "torch==2.7.1",
+    "nmmo==2.1.2",
+    # The published runs used this commit, not PyPI 0.7.3: its emulation.py disables the
+    # "step() called after environment is done" check.
+    "pufferlib[nmmo] @ git+https://github.com/PufferAI/PufferLib.git@9894f4c487790547e7f1dd738f08a581470705b2",
+    # Exception: the published environment had RyanNavillus/Syllabus@0f64f38, which requires numpy>=1.24 and
+    # cannot be installed next to numpy==1.23.3. Syllabus is imported by the training entry point but only
+    # used with --syllabus, which the published runs did not use.
+    "syllabus-rl @ git+https://github.com/kywch/Syllabus@ef27cff64ad516a5cfc4c3742fb0a6f477268275",
+    "gym==0.23.0",
+    "gymnasium==0.29.1",
+    "pettingzoo==1.24.1",
+    "scipy==1.10.0",
+    "opencv-python==3.4.17.63",
+    "cython==3.1.2",
+    "dill==0.3.9",
+    "psutil==5.9.8",
+    "markdown-it-py==3.0.0",
+    "pandas==2.3.0",
+    "matplotlib==3.10.3",
+    "pyyaml==6.0.2",
+    "wandb==0.20.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==7.3.0", "ruff"]
+# Only for curriculum_generation/task_encoder.py (not used by training, collection or probing).
+curriculum = ["transformers", "tqdm"]
+
+[project.scripts]
+rlmt-train = "rlmt_repro.training.train:main"
+rlmt-collect = "rlmt_repro.collection.collect:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
