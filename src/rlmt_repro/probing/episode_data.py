@@ -250,8 +250,11 @@ def tile_type_queries(records, map_size, map_center, queries_per_class, rng, str
 # overtakes the buffer landed exactly at 8, the only horizon ever stored, so it could not be told apart from the
 # storage limit.
 FRAME_STACKS = (2, 4, 8, 16, 32)
+# path2 (2026-10-04) is the recent heading: the displacement to the last two positions. While agents walk straight,
+# the offset to where they stood k steps ago is about k times the heading, so a state that only knows its heading
+# reads as path memory; c+path2 against c_shuffled+path2 separates the two.
 PATH_INPUTS = ("path32", "path32_vitals", "path32_spawn", "obs_hist8_path8", "obs_hist8_path32",
-               "obs_hist8_path32_vitals")
+               "obs_hist8_path32_vitals", "path2")
 HISTORY_INPUTS = tuple(f"obs_hist{k}" for k in FRAME_STACKS) + PATH_INPUTS
 HISTORY_PATTERN = re.compile(r"obs_hist(\d+)|(?:obs_hist(\d+)_)?path(\d+)(_vitals)?(_spawn)?")
 
@@ -313,9 +316,11 @@ RICH_COMBINED = ("path32_spawn",)
 # The frame buffers as X (2026-10-04): "the state matches a buffer of the right length" compared separately fitted
 # probes; whether the state adds anything beyond the buffer is c+obs_hist<k> against c_shuffled+obs_hist<k>.
 BUFFER_COMBINED = tuple(f"obs_hist{k}" for k in FRAME_STACKS)
+HEADING_COMBINED = ("path2",)
 COMBINED_INPUTS = ("c+path32", "c_shuffled+path32", "c+path32_vitals", "c_shuffled+path32_vitals",
                    "c+obs_hist8_path32", "c_shuffled+obs_hist8_path32") + tuple(
-    f"{state}+{rest}" for rest in PLAIN_COMBINED + RICH_COMBINED + BUFFER_COMBINED for state in ("c", "c_shuffled"))
+    f"{state}+{rest}" for rest in PLAIN_COMBINED + RICH_COMBINED + BUFFER_COMBINED + HEADING_COMBINED
+    for state in ("c", "c_shuffled"))
 SHUFFLE_SEED = 20260911
 
 

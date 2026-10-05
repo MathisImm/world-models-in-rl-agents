@@ -326,6 +326,9 @@ def test_past_offsets_and_combined_inputs(tmp_path):
         assert np.array_equal(np.sort(shuffled[idx], axis=0), np.sort(c[idx], axis=0))
     assert np.array_equal(combined_input(rec, "c+path32"), np.concatenate([c, history_input(rec, "path32")], 1))
     assert np.array_equal(combined_input(rec, "c_shuffled+path32")[:, :c.shape[1]], shuffled)
+    heading = history_input(rec, "path2")              # the recent heading: displacement to the last two positions
+    assert heading.shape == (len(rec), 6)
+    assert np.array_equal(combined_input(rec, "c+path2"), np.concatenate([c, heading], 1))
 
 
 def test_specificity_metrics():

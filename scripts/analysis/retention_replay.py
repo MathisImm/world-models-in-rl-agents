@@ -80,6 +80,21 @@ def gain(lstm, x_window, h0, c0, vectors, weights, bias, eps):
     return np.stack(out, 1).mean(1)
 
 
+def natural_retention(lstm, x_window, h0, c0, vectors, weights, bias, value):
+    """The same question at natural scale: replace the read-out's value in c(t0) with `value` - the population mean
+    (one value for all, the alpha = 1 write of the fade; shape (k,)) or a donor's value per state (a value agents
+    actually hold; shape (n, k)) - run the window, and return per state the share of that change still decoded at
+    the end, projected on the change itself; NaN where the change is below 0.1."""
+    change = np.broadcast_to(value, (len(c0), len(bias))) - (c0 @ weights + bias)
+    delta = change @ vectors
+    end_edit = run_forward(lstm, x_window, h0, c0 + delta)[1] @ weights + bias
+    end_base = run_forward(lstm, x_window, h0, c0)[1] @ weights + bias
+    size = (change ** 2).sum(1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        share = ((end_edit - end_base) * change).sum(1) / size
+    return np.where(np.sqrt(size) >= 0.1, share, np.nan)
+
+
 def loadings(weights, vectors):
     """L_u such that the one-step gain is f . L: mean over read-out dimensions k of w[u, k] * axis_k[u]."""
     return (weights.T * vectors).mean(0)
@@ -170,11 +185,15 @@ def main(argv=None):
         weights, bias, axes = gr.load_readout(args.readout, target, args.steer)
         vectors = edit_vectors((weights, bias, axes))
         load = loadings(weights, vectors)
+        mean_value = np.load(args.readout)["state_mean"].astype(np.float64) @ weights + bias
         for horizon in horizons:
             t0 = age - horizon
             h0, c0 = hs[:, t0], cs[:, t0]
             window = slice(t0 + 1, age + 1)
             g_real = gain(lstm, x_real[:, window], h0, c0, vectors, weights, bias, args.eps)
+            n_real = natural_retention(lstm, x_real[:, window], h0, c0, vectors, weights, bias, mean_value)
+            # donor: the value another sampled agent decodes at the same age t0, drawn once per target and horizon
+            donor = (c0 @ weights + bias)[rng.permutation(len(c0))]
             for variable, arms in patched.items():
                 g_lo = gain(lstm, arms["low"][:, window], h0, c0, vectors, weights, bias, args.eps)
                 g_hi = gain(lstm, arms["high"][:, window], h0, c0, vectors, weights, bias, args.eps)
@@ -184,6 +203,22 @@ def main(argv=None):
                        "level_low": arms["levels"][0], "level_high": arms["levels"][1],
                        "gain_real": g_real.mean(), "gain_low": g_lo.mean(), "gain_high": g_hi.mean(),
                        "high_minus_low": diff.mean(), "ci_low": ci[0], "ci_high": ci[1], "n": len(diff)}
+                n_lo = natural_retention(lstm, arms["low"][:, window], h0, c0, vectors, weights, bias, mean_value)
+                n_hi = natural_retention(lstm, arms["high"][:, window], h0, c0, vectors, weights, bias, mean_value)
+                ok = np.isfinite(n_lo) & np.isfinite(n_hi)
+                n_diff = (n_hi - n_lo)[ok]
+                n_ci = cluster_interval(n_diff, episodes[ok], rng, args.boot)
+                d_lo = natural_retention(lstm, arms["low"][:, window], h0, c0, vectors, weights, bias, donor)
+                d_hi = natural_retention(lstm, arms["high"][:, window], h0, c0, vectors, weights, bias, donor)
+                ok_d = np.isfinite(d_lo) & np.isfinite(d_hi)
+                d_diff = (d_hi - d_lo)[ok_d]
+                d_ci = cluster_interval(d_diff, episodes[ok_d], rng, args.boot)
+                row.update({"donor_low": float(d_lo[ok_d].mean()), "donor_high": float(d_hi[ok_d].mean()),
+                            "donor_high_minus_low": float(d_diff.mean()), "donor_ci_low": d_ci[0],
+                            "donor_ci_high": d_ci[1], "donor_n": int(ok_d.sum())})
+                row.update({"natural_real": float(np.nanmean(n_real)), "natural_low": float(n_lo[ok].mean()),
+                            "natural_high": float(n_hi[ok].mean()), "natural_high_minus_low": float(n_diff.mean()),
+                            "natural_ci_low": n_ci[0], "natural_ci_high": n_ci[1], "natural_n": int(ok.sum())})
                 if horizon == 1:
                     pre = {s: gp.pre_activations(lstm, arms[s][:, t0 + 1], h0)["forget"] for s in ("low", "high")}
                     f_lo, f_hi = (1 / (1 + np.exp(-pre[s])) for s in ("low", "high"))

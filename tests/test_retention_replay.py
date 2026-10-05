@@ -48,3 +48,20 @@ def test_the_permutation_null_keeps_a_uniform_change_and_removes_an_aligned_one(
     aligned = np.zeros((50, 6)); aligned[:, 0] = 0.6
     null = rr.permutation_null(aligned, load, rng, 2000)
     assert (aligned.mean(0) @ load) - null.mean() > 0.4              # on the read-out's unit: most of it is alignment
+
+
+def test_natural_retention_is_one_without_forgetting_and_zero_with_full_forgetting(monkeypatch):
+    """A mean replacement survives a window of identity steps whole, and none of it survives a reset."""
+    import numpy as np
+
+    d = 4
+    weights, bias = np.eye(d)[:, :2], np.zeros(2)
+    vectors = np.eye(d)[:2]
+    c0 = np.random.default_rng(0).standard_normal((5, d)) + 3.0
+    h0 = np.zeros((5, d))
+    keep = lambda lstm, x, h, c: (h, c)
+    drop = lambda lstm, x, h, c: (h, np.zeros_like(c))
+    for run, expected in ((keep, 1.0), (drop, 0.0)):
+        monkeypatch.setattr(rr, "run_forward", run)
+        share = rr.natural_retention(None, np.zeros((5, 3, 1)), h0, c0, vectors, weights, bias, np.zeros(2))
+        assert np.allclose(share, expected)

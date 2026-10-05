@@ -11,7 +11,8 @@ test by map id afterwards with assign_split):
       - death_tick (None when alive at the end of the episode) and censored flag, for held-out survival
       - sampled: m states at uniformly sampled ages (reservoir sampling over the life), each with age, row, col,
         observation, the last K observations (oldest first, zero-padded before spawn), tile observation, encoded
-        observation, encoded tiles, hidden and cell state
+        observation, encoded tiles, hidden and cell state; the three observations are int16 (since 2026-10-05,
+        exact: every value is checked; earlier pools hold int64)
       - final: the same record for the last step alive
       - fixed: the same record at every fixed age (steps since spawn) the agent reached, so agents can be
         compared at the same time since spawn regardless of how long they survived
@@ -92,6 +93,21 @@ def _record(tick, row, col, step, idx, tile_number, history_len):
     }
 
 
+OBS_FIELDS = ("obs", "obs_history", "tile_obs")   # integer observations, stored as int16 since 2026-10-05
+
+
+def exact_int16(t, name):
+    """t as int16, raising unless every value is an integer inside the int16 range: storage must not change a value.
+    Observations are counts, ids, levels and ticks (0 to 2,048 on every pool checked); int64 storage made them 77-96 %
+    of a pool's size."""
+    if t.dtype.is_floating_point and not torch.equal(t, torch.round(t)):
+        raise ValueError(f"{name}: non-integer values cannot be stored as int16")
+    info = torch.iinfo(torch.int16)
+    if t.numel() and (int(t.min()) < info.min or int(t.max()) > info.max):
+        raise ValueError(f"{name}: values {int(t.min())}..{int(t.max())} outside the int16 range")
+    return t.to(torch.int16)
+
+
 def _stack(records):
     """Stack a list of records (sorted by age) into one dict of tensors; None when the list is empty."""
     if not records:
@@ -100,6 +116,8 @@ def _stack(records):
     out = {k: torch.tensor([r[k] for r in records], dtype=torch.int32) for k in ("age", "row", "col")}
     for k in ("obs", "obs_history", "tile_obs", "enc_obs", "enc_tiles"):
         out[k] = torch.stack([r[k] for r in records])
+    for k in OBS_FIELDS:
+        out[k] = exact_int16(out[k], k)
     for k in ("h", "c"):
         out[k] = torch.stack([r[k] for r in records], dim=1)  # (layers, n, hidden)
     return out
@@ -159,6 +177,7 @@ class EpisodeCollector(ActivationCollector):
             "episodes": n_episodes, "states_per_life": self.states_per_life,
             "collection_seed": self.collection_seed, "horizon": self.horizon, "fixed_ages": self.fixed_ages,
             "obs_history": self.obs_history,
+            "obs_dtype": "int16",
             "split": "assign_split(split_seed, map_seed, map_id): train/validation/test 70/15/15",
         }
         path = os.path.join(self.save_dir, META_NAME)

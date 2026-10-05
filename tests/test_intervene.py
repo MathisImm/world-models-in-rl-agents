@@ -1344,3 +1344,19 @@ def test_a_held_fade_step_past_the_cap_ends_the_hold_and_is_logged():
              "hold_value": None, "hold_delta": None, "steps": [(0, 0), (0, 1)]}
     self._reapply(state, event)
     assert event["hold_ended_at"] == 2 and np.allclose(state[1][0, 0].numpy(), cell)   # nothing was written
+
+
+def test_the_worst_scramble_dose_is_found_at_any_angle_in_an_anisotropic_metric():
+    """With a covariance that makes one read-out direction expensive, a 90-degree rotation can cost more than 180."""
+    import numpy as np
+
+    from rlmt_repro.collection.intervene import InterventionRollout, mahalanobis, min_norm_edit
+
+    weights, bias = np.eye(2), np.zeros(2)
+    cov = np.diag([1.0, 0.01])                          # moving the second coordinate is ten times dearer
+    self = object.__new__(InterventionRollout)
+    self.readout, self.state_cov, self.edit_target = (weights, bias, None), cov, "water_offset"
+    cell = np.array([3.0, 0.0])
+    worst = self._fade_worst_dose(cell, cell, np.zeros(2))
+    at_180 = mahalanobis(min_norm_edit(cell, weights, bias, -cell, None), cov)
+    assert worst > at_180 * 1.5

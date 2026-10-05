@@ -1505,12 +1505,17 @@ class InterventionRollout(EpisodeCollector):
 
     def _fade_worst_dose(self, cell, decoded, mean_value):
         """The largest event write any fade arm could need here, in standard deviations of the states: alpha = 1
-        (blind writes the same whitened length) or, for an offset, scramble at its worst angle, 180 degrees."""
+        (blind writes the same whitened length) or, for an offset, scramble at its worst angle. The worst angle is not
+        180 degrees in general: the metric is anisotropic, so a smaller rotation can cost more (11.5 sd at about 120
+        degrees on m96 with 180 under the cap, 2026-10-04); every 5 degrees are checked."""
         weights, bias, axes = self.readout
         doses = [mahalanobis(min_norm_edit(cell, weights, bias, mean_value, axes), self.state_cov)]
         if self.edit_target in ROTATABLE:
-            doses.append(mahalanobis(min_norm_edit(cell, weights, bias, -np.atleast_1d(decoded)[:2], axes),
-                                     self.state_cov))
+            v = np.atleast_1d(decoded)[:2]
+            for angle in np.deg2rad(np.arange(5, 360, 5)):
+                c_, s_ = np.cos(angle), np.sin(angle)
+                doses.append(mahalanobis(min_norm_edit(cell, weights, bias, v @ np.array([[c_, s_], [-s_, c_]]), axes),
+                                         self.state_cov))
         return max(doses)
 
     def _relative_fade_step(self, cell, event):

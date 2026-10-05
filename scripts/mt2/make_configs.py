@@ -108,6 +108,12 @@ LONG_CHECKPOINT_INTERVAL = 25        # longitudinal set: checkpoints every 25 up
 # recurrent state reset before every step (a gated feedforward layer). Same seeds and stopping pattern as the sweep, so
 # seeds 2-5 can be continued to 5,000 on the unchanged schedule once the training-length results say whether to.
 MEMORYLESS_TWINS = [("structds", 64)]
+# The onset of the memory on the reference (2026-10-04): by update 25, the first saved checkpoint, it is already there.
+# The reference's first EARLY_STOP updates again, with a checkpoint at every update, seeds 1 and 2 - the same configs
+# otherwise, so the learning-rate schedule and maps are the reference's; a replicate of its early phase, not the same
+# trajectory (training is not bit-for-bit reproducible).
+EARLY_RUNS = [("structds", 64, s) for s in (1, 2)]
+EARLY_STOP = 50
 
 
 def section_bounds(text, section):
@@ -373,6 +379,12 @@ def main():
                   map_size=sweep["size"], gen=gen, manip="tiles", tiles=tiles, regrowth=REGROWTH_BASE, seed=s,
                   **dict(sweep_meta, stop_update=stop), checkpoint_interval=sweep["interval"],
                   note="memoryless control (2026-10-04): recurrent state reset before every step")
+    for gen, tiles, s in EARLY_RUNS:
+        write(sweep["set"], f"mt2_s64_{gen}_tiles{tiles:04d}_early_s{s}",
+              sweep_config(sweep["set"], sweep["size"], gen, tiles, REGROWTH_BASE, s, stop_update=EARLY_STOP, interval=1),
+              map_size=sweep["size"], gen=gen, manip="tiles", tiles=tiles, regrowth=REGROWTH_BASE, seed=s,
+              **dict(sweep_meta, stop_update=EARLY_STOP), checkpoint_interval=1,
+              note="early phase of the reference, a checkpoint at every update (2026-10-04)")
     for size, gen, tiles in PILOT_WIDTH_TWINS:
         write("pilot", f"pilot_m{size}_{gen}_tiles{tiles:04d}_h{WIDTH_TWIN_HIDDEN}_s1",
               sweep_config("pilot", size, gen, tiles, REGROWTH_BASE, 1, hidden=WIDTH_TWIN_HIDDEN),
