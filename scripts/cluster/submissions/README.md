@@ -27,3 +27,4 @@ the same date.
 - `2026-10-05_retention_seeds.sh` - retention on B seeds 1-5 at update 2,000 (spread of the body effect between policies)
 - `2026-10-05_retrace_null_B.sh` - random-walk and shortest-path references for the returns on B
 - `2026-10-05_B_update200.sh` - B at update 200 (memory peak): collection, read-outs, path fade and thirst pre-return
+- `2026-10-05_trained_2000.sh` - the trained agents at update 2,000: B seeds 1-5 (Act 1 battery, Acts 2-3 core), neighbours seeds 1-5 and Original Hard seeds 1-2 (Act 1; core experiments on seed 1)
