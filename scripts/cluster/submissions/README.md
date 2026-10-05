@@ -24,3 +24,4 @@ the same date.
 - `2026-10-05_body_B_rerun.sh` - the body ladder on B after the marginal-arm skip fix
 - `2026-10-05_width_matched.sh` - width-matched contrast (256-unit twins projected to 64 dimensions) and the 64-unit retention partner of unstructured 256
 - `2026-10-05_h512_pilot.sh` - the 512-unit, BPTT-32 pilot against the 64-unit BPTT-16 pilot (appendix width line)
+- `2026-10-05_retention_seeds.sh` - retention on B seeds 1-5 at update 2,000 (spread of the body effect between policies)
