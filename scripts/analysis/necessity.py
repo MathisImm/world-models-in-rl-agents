@@ -29,6 +29,22 @@ REACH = {"water": 1, "foliage": 0}  # an agent drinks from a 4-neighbour but has
 
 
 CONTRASTED = ("blind", "scramble")   # arms off the alpha ladder, each reported against alpha = 0
+# Remembered water usually lies back along the recent path, and the water and path read-outs share most of their
+# directions (B: a one-tile water edit moves the decoded 8-step path offset by 0.6-1.1 tiles). Only where the two
+# offsets point apart can a fade's effect on heading toward the water be told from an effect on the path.
+ALIGNMENT_BINS = (("apart", 0.0, 0.5), ("partly aligned", 0.5, 0.9), ("collinear", 0.9, 1.0 + 1e-9))
+
+
+def path_alignment(d):
+    """|cos| between the remembered resource's offset (own) and the 8-step path offset (past8) per event; NaN where
+    either is zero or missing."""
+    for column in ("own_dr", "own_dc", "past8_dr", "past8_dc"):
+        if column not in d.columns:
+            raise SystemExit(f"no {column} column: the alignment split needs the event offsets")
+    a = d[["own_dr", "own_dc"]].to_numpy(float); b = d[["past8_dr", "past8_dc"]].to_numpy(float)
+    norm = np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(norm > 0, np.abs((a * b).sum(1)) / norm, np.nan)
 
 
 def alpha_of(arm):
@@ -278,6 +294,9 @@ def main(argv=None):
     ap.add_argument("--steps", default="4,8,16")
     ap.add_argument("--ended-holds", choices=ENDED_HOLDS, required=True,
                     help="keep or drop events whose hold was ended by the dose cap")
+    ap.add_argument("--split-alignment", action="store_true",
+                    help="report every result separately by how aligned the remembered resource is with the 8-step "
+                         "path offset (|cos| < 0.5, 0.5-0.9, >= 0.9)")
     args = ap.parse_args(argv)
     steps = [int(s) for s in args.steps.split(",") if s]
     rng = np.random.default_rng(0)
@@ -285,7 +304,17 @@ def main(argv=None):
     for name, d in pooled_runs(args.csvs):
         d, share = ended_holds(d, args.ended_holds, name)
         print(f"{name}: share of events whose hold ended at the dose cap, by arm\n{share.round(4).to_string()}\n")
-        frames.append(pd.DataFrame(summarise(d, steps, rng, name)).assign(file=name))
+        if not args.split_alignment:
+            frames.append(pd.DataFrame(summarise(d, steps, rng, name)).assign(file=name))
+            continue
+        align = path_alignment(d)
+        print(f"{name}: events with a defined alignment {np.isfinite(align).sum()} of {len(d)}")
+        for label, lo, hi in ALIGNMENT_BINS:
+            part = d[(align >= lo) & (align < hi)]
+            print(f"  {label} (|cos| {lo}-{min(hi, 1.0):g}): {len(part)} events, "
+                  f"{part.episode.nunique()} episodes")
+            if len(part):
+                frames.append(pd.DataFrame(summarise(part, steps, rng, name)).assign(file=name, alignment=label))
     out = pd.concat(frames)
     pd.set_option("display.width", 220)
     pd.set_option("display.max_rows", 800)

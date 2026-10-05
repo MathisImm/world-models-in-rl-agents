@@ -71,7 +71,7 @@ import yaml
 from torch import nn
 
 from .episode_data import (COMBINED_INPUTS, HISTORY_INPUTS, HISTORY_PATTERN, INPUTS, RECORD_SETS, TILE_CLASSES,
-                           VIEW_RADIUS, body_targets, combined_input, first_seen_map, history_input, load_records,
+                           VIEW_RADIUS, body_targets, combined_input, first_seen_map, is_combined, history_input, load_records,
                            playable_bounds, resource_cells)
 from . import analytic_probes as analytic
 from .episode_probes import RECENCY_BINS, _floats, _subset, code_version, fit_mlp, probe_input, splits_of
@@ -115,7 +115,7 @@ RESULT_FIELDS = ["run", "ckp", "record_set", "fixed_age", "target", "patch_radiu
 def memory_input(records, name, map_size, map_center, query_dim):
     if HISTORY_PATTERN.fullmatch(name):
         return history_input(records, name)
-    if name in COMBINED_INPUTS:
+    if is_combined(name):
         return combined_input(records, name)
     if name == "clock":
         age = records.meta["age"].astype(np.float32)

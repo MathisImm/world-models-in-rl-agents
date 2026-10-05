@@ -824,6 +824,7 @@ class InterventionRollout(EpisodeCollector):
             raise ValueError("--fade-hold shadow holds the read-out of c against a shadow c: use --edit-state c")
         self.fade_hold = fade_hold
         self.skipped_events = 0   # fade events skipped for every arm because one arm's write would exceed the cap
+        self.skipped_marginal = 0  # body events of the marginal arm skipped because the drawn level is over the cap
         if edit_scheme not in EDIT_SCHEMES:
             raise ValueError(f"edit_scheme must be one of {EDIT_SCHEMES}, got {edit_scheme!r}")
         if edit_scheme == "prev_h_and_c":
@@ -1602,6 +1603,13 @@ class InterventionRollout(EpisodeCollector):
                 target = float(self._level_pool[int(self.rng.integers(len(self._level_pool)))])
                 full = min_norm_edit(cell, weights, bias, np.atleast_1d(target), axes)
                 sigma = float("nan")
+                if mahalanobis(full, self.state_cov) > self.max_whitened:
+                    # The drawn level is far from this agent's own, and where the read-out is shallow (B: 10-12
+                    # sigma for a large jump) the write would leave the distribution. Skip the event and count it,
+                    # as the fades do; the dose arms are bounded by --body-sigmas and never reach the cap.
+                    self._level_pool.append(float(np.atleast_1d(decoded)[0]))
+                    self.skipped_marginal += 1
+                    continue
             else:
                 sigma = self.body_sigmas[-1] if arm == "blind" else self.body_sigmas[arms.index(arm)]
                 full = unit * (sigma / per_unit)
@@ -1715,6 +1723,10 @@ class InterventionRollout(EpisodeCollector):
                     print(f"episode {ep}: {written} events so far ({time.time() - start:.1f} s, "
                           f"{self.last_ticks} ticks)", flush=True)
         print(f"{written} events -> {out_csv}")
+        if self.experiment == "body":
+            with open(out_csv + ".skipped.json", "w") as fh:
+                json.dump({"skipped_marginal": self.skipped_marginal, "max_whitened": self.max_whitened}, fh)
+            print(f"{self.skipped_marginal} marginal-arm events skipped (drawn level over {self.max_whitened} sd)")
         if self.experiment == "fade":
             with open(out_csv + ".skipped.json", "w") as fh:
                 json.dump({"skipped_events": self.skipped_events, "max_whitened": self.max_whitened}, fh)

@@ -136,3 +136,11 @@ def test_ended_holds_are_reported_per_arm_and_can_be_dropped():
     assert len(kept) == len(d) and not (dropped.arm == "fade_100").any()
     with pytest.raises(SystemExit, match="predates the dose rule"):
         nec.ended_holds(d.drop(columns="hold_ended_at"), "keep", "x.csv")
+
+
+def test_path_alignment_is_the_absolute_cosine_of_resource_and_path_offsets_and_needs_the_columns():
+    d = pd.DataFrame({"own_dr": [2, 0, 3, 0], "own_dc": [0, 2, 3, 0], "past8_dr": [-4, 5, 1, 1], "past8_dc": [0, 0, 0, 1]})
+    got = nec.path_alignment(d)
+    assert np.allclose(got[:3], [1.0, 0.0, np.sqrt(0.5)]) and np.isnan(got[3])
+    with pytest.raises(SystemExit):
+        nec.path_alignment(d.drop(columns="past8_dc"))

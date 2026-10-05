@@ -327,11 +327,15 @@ SHUFFLE_SEED = 20260911
 def shuffled_state(records, name="c"):
     """The recorded state with rows permuted within each split (fixed seed): the same distribution as the real state
     but unrelated to the record, the size-matched control for incremental probes (c + X vs shuffled c + X)."""
-    x = records.inputs[name]
+    return shuffle_rows(records.inputs[name], records.meta["split"])
+
+
+def shuffle_rows(x, splits):
+    """Rows of x permuted within each split with the fixed shuffle seed (the permutation of shuffled_state)."""
     out = np.empty_like(x)
     rng = np.random.default_rng(SHUFFLE_SEED)
-    for split in np.unique(records.meta["split"]):
-        idx = np.flatnonzero(records.meta["split"] == split)
+    for split in np.unique(splits):
+        idx = np.flatnonzero(splits == split)
         out[idx] = x[rng.permutation(idx)]
     return out
 
@@ -371,13 +375,37 @@ def projected_input(records, name):
     return ((x - mean) @ vt[:k].T).astype(np.float32)
 
 
+# Width-matched incremental inputs (2026-10-05): a 256-unit state projected to k dimensions, joined to X, against
+# the same projection shuffled within the split - so runs of different width are compared at equal probe input size.
+PROJECTED_COMBINED_PATTERN = re.compile(r"(c_(?:pca|rand)\d+)(_shuffled)?\+(.+)")
+COMBINABLE = ("path32", "path32_vitals", "obs_hist8_path32") + PLAIN_COMBINED + RICH_COMBINED + BUFFER_COMBINED \
+    + HEADING_COMBINED
+
+
+def is_combined(name):
+    """Is `name` an incremental input: a listed c / c_shuffled combination, or a projected state joined to X?"""
+    if name in COMBINED_INPUTS:
+        return True
+    m = PROJECTED_COMBINED_PATTERN.fullmatch(name)
+    return bool(m) and m.group(3) in COMBINABLE
+
+
 def combined_input(records, name):
     """Incremental-probe inputs "c+X" and "c_shuffled+X" (X a history input): does the recurrent state add
-    information to X beyond what a size-matched unrelated state adds?"""
-    if name not in COMBINED_INPUTS:
-        raise ValueError(f"unknown combined input {name!r}; known: {COMBINED_INPUTS}")
-    state, rest = name.split("+", 1)
-    x = records.inputs["c"] if state == "c" else shuffled_state(records, "c")
+    information to X beyond what a size-matched unrelated state adds? Also "c_pca64+X" / "c_pca64_shuffled+X"
+    (and rand), the width-matched version."""
+    if not is_combined(name):
+        raise ValueError(f"unknown combined input {name!r}; known: {COMBINED_INPUTS} or "
+                         f"{PROJECTED_COMBINED_PATTERN.pattern} with X in {COMBINABLE}")
+    m = PROJECTED_COMBINED_PATTERN.fullmatch(name)
+    if m:
+        state, rest = m.group(1), m.group(3)
+        x = projected_input(records, state)
+        if m.group(2):
+            x = shuffle_rows(x, records.meta["split"])
+    else:
+        state, rest = name.split("+", 1)
+        x = records.inputs["c"] if state == "c" else shuffled_state(records, "c")
     if rest in PLAIN_COMBINED:
         if rest not in records.inputs:
             raise ValueError(f"combined input {name} needs the recorded input {rest!r}, which this collection lacks")

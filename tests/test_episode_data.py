@@ -223,3 +223,33 @@ def test_random_projection_preserves_scale_and_is_reproducible():
     assert np.array_equal(a, b)
     ratio = np.linalg.norm(a, axis=1).mean() / np.linalg.norm(x, axis=1).mean()
     assert 0.8 < ratio < 1.25, f"scale not preserved: {ratio:.2f}"
+
+
+def test_a_projected_state_joins_x_and_its_shuffled_control_permutes_the_projection_like_c_shuffled():
+    """Width-matched contrast: a wide state projected to k dimensions, joined to X, against the same projection
+    shuffled with the permutation that c_shuffled uses; unknown X or a malformed name refuse."""
+    import numpy as np
+    import pytest
+
+    from rlmt_repro.probing.episode_data import (combined_input, is_combined, projected_input, shuffle_rows,
+                                                 shuffled_state)
+
+    n, d_c, d_o, k = 60, 16, 5, 4
+    rng = np.random.default_rng(1)
+    records = type("R", (), {
+        "inputs": {"c": rng.normal(size=(n, d_c)).astype(np.float32),
+                   "obs": rng.normal(size=(n, d_o)).astype(np.float32)},
+        "meta": {"split": np.array(["train"] * 40 + ["validation"] * 10 + ["test"] * 10)},
+    })()
+    assert np.array_equal(shuffled_state(records), shuffle_rows(records.inputs["c"], records.meta["split"]))
+    for kind in ("pca", "rand"):
+        real = combined_input(records, f"c_{kind}{k}+obs")
+        control = combined_input(records, f"c_{kind}{k}_shuffled+obs")
+        projected = projected_input(records, f"c_{kind}{k}")
+        assert real.shape == control.shape == (n, k + d_o)
+        assert np.allclose(real[:, :k], projected) and np.array_equal(real[:, k:], control[:, k:])
+        assert np.allclose(control[:, :k], shuffle_rows(projected, records.meta["split"]))
+    assert is_combined("c_pca64+obs_hist8") and is_combined("c_rand64_shuffled+path2")
+    assert not is_combined("c_pca64+tiles") and not is_combined("h_pca64+obs")
+    with pytest.raises(ValueError):
+        combined_input(records, "c_pca4+nothing")

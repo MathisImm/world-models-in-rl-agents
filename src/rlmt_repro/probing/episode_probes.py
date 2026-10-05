@@ -45,7 +45,7 @@ from torch import nn
 from . import analytic_probes as analytic
 from .episode_data import (COMBINED_INPUTS, HISTORY_INPUTS, INPUTS, PROJECTED_PATTERN, QUERY_STRATA, RECORD_SETS,
                            body_targets, projected_input,
-                           combined_input, history_input, load_records, playable_bounds, position_targets,
+                           combined_input, history_input, is_combined, load_records, playable_bounds, position_targets,
                            query_features, relative_query_features, tile_type_queries)
 
 CONTROL_INPUTS = ("none", "agent_position", "view_position") + HISTORY_INPUTS + COMBINED_INPUTS
@@ -71,7 +71,7 @@ def probe_input(records, name, map_size, map_center, query_dim):
         return records.inputs[name]
     if name in HISTORY_INPUTS:
         return history_input(records, name)
-    if name in COMBINED_INPUTS:
+    if is_combined(name):
         return combined_input(records, name)
     if PROJECTED_PATTERN.fullmatch(name):
         return projected_input(records, name)
@@ -509,7 +509,8 @@ def parse_args(argv=None):
 def _subset(text, allowed, name):
     items = [x for x in text.split(",") if x]
     # projected inputs are generated (c_pca64, h_rand128, ...), so they are matched by pattern rather than listed
-    bad = [x for x in items if x not in allowed and not (name == "inputs" and PROJECTED_PATTERN.fullmatch(x))]
+    bad = [x for x in items if x not in allowed
+           and not (name == "inputs" and (PROJECTED_PATTERN.fullmatch(x) or is_combined(x)))]
     if not items or bad or len(set(items)) != len(items):
         raise SystemExit(f"--{name}: {bad or items} must be distinct values from {allowed}, "
                          f"or match {PROJECTED_PATTERN.pattern}")
