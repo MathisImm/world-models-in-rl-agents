@@ -25,3 +25,5 @@ the same date.
 - `2026-10-05_width_matched.sh` - width-matched contrast (256-unit twins projected to 64 dimensions) and the 64-unit retention partner of unstructured 256
 - `2026-10-05_h512_pilot.sh` - the 512-unit, BPTT-32 pilot against the 64-unit BPTT-16 pilot (appendix width line)
 - `2026-10-05_retention_seeds.sh` - retention on B seeds 1-5 at update 2,000 (spread of the body effect between policies)
+- `2026-10-05_retrace_null_B.sh` - random-walk and shortest-path references for the returns on B
+- `2026-10-05_B_update200.sh` - B at update 200 (memory peak): collection, read-outs, path fade and thirst pre-return
