@@ -16,6 +16,10 @@
 # sweep64 jobs) is resubmitted as well, at most MAX_STALLS times per job slot: the trainer resumes from its latest
 # checkpoint (every 25 updates), exactly as after the time limit, so a stall costs at most 25 recomputed updates. A
 # crash, a stall without any checkpoint, too many stalls or an exhausted job budget ends the chain.
+# A trainer that saves at the time limit but then hangs on shutdown (killed after 900 s, exit 137; it ended the chain
+# of mt2_s64_unstr_tiles0016_s1 at 4,165 on 18 Sep) is resubmitted only when the checkpoint at the update in
+# progress.txt and trainer_state.pt (written atomically, after the model) were both written after the SIGTERM and
+# the state loads and names that checkpoint.
 #
 #SBATCH --partition=a40
 #SBATCH --gres=gpu:a40:1
@@ -100,6 +104,7 @@ while kill -0 "$PID" 2>/dev/null; do
   if (( elapsed >= MAX_RUNTIME )); then
     echo "time limit near after $((elapsed / 60)) min: SIGTERM"
     stopped_for_time=1
+    term_at=$(date +%s)
     stop_run main 900
     break
   fi
@@ -141,6 +146,24 @@ if (( stopped_for_time == 1 && rc == 0 )); then
     echo "stopped at the job budget ($JOB_INDEX of $MAX_JOBS jobs) before update $STOP"
   fi
   exit 0
+fi
+if (( stopped_for_time == 1 )); then
+  upd=$(awk '{print $2}' "$PROGRESS")
+  ckpt="$DATA_DIR/$RUN/model_$(printf %06d "$upd").pt"
+  state="$DATA_DIR/$RUN/trainer_state.pt"
+  if [[ -f "$ckpt" && -f "$state" ]] && (( $(stat -c %Y "$ckpt") >= term_at && $(stat -c %Y "$state") >= term_at )) \
+     && python -c "import os, sys, torch; s = torch.load(sys.argv[1], map_location='cpu', weights_only=False)
+assert s['model_name'] == os.path.basename(sys.argv[2]), (s['model_name'], sys.argv[2])" "$state" "$ckpt"; then
+    echo "WARNING: the trainer saved update $upd after the time-limit SIGTERM but did not exit (exit $rc);" \
+         "$ckpt and $state were written after the SIGTERM and the state names it, so the chain continues"
+    if (( JOB_INDEX < MAX_JOBS )); then
+      resubmit $((JOB_INDEX + 1)) 0
+    else
+      echo "stopped at the job budget ($JOB_INDEX of $MAX_JOBS jobs) before update $STOP"
+    fi
+    exit 0
+  fi
+  echo "ERROR: no checkpoint at update $upd written after the time-limit SIGTERM (or its trainer state does not load or names another checkpoint)"
 fi
 echo "ERROR: training ended (exit $rc) without reaching update $STOP; not resubmitting"
 exit 4

@@ -17,3 +17,4 @@ the same date.
 - `2026-09-17_scheme2_smoke.sh` - smoke tests of the prev_h_and_c edit scheme (held position edit, water interchange)
 - `2026-09-17_dynamics.sh` - linearised dynamics on six pilots on Woody, after c and h read-outs
 - `2026-10-05_ready_leaves.sh` - the ready leaves of the results tree: shadow fades, position edit, pre-return and water patches on B; neighbour path fade and thirst pre-return; returns on B; width battery and retention on the 256-unit twins; BPTT 8 vs 16 at matched update 2,700
+- `2026-10-05_peak_seeds_body.sh` - body ladder and gate attribution on B; path fade and thirst pre-return on B at update 400; pools and read-outs of B seeds 1-5 at 2,000; Act 1 battery on seeds 4 and 5
