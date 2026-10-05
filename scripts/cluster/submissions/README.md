@@ -23,3 +23,4 @@ the same date.
 - `2026-10-05_retention_matched_levels.sh` - retention at matched body levels (food 36/69, water 36/96) on the three pools whose percentiles differed
 - `2026-10-05_body_B_rerun.sh` - the body ladder on B after the marginal-arm skip fix
 - `2026-10-05_width_matched.sh` - width-matched contrast (256-unit twins projected to 64 dimensions) and the 64-unit retention partner of unstructured 256
+- `2026-10-05_h512_pilot.sh` - the 512-unit, BPTT-32 pilot against the 64-unit BPTT-16 pilot (appendix width line)
