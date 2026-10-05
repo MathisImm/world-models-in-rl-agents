@@ -16,3 +16,4 @@ the same date.
 - `2026-09-17_held_edits_rerun.sh` - held position (fictive displacement) and held oasis edits after the held-target fix, with replay
 - `2026-09-17_scheme2_smoke.sh` - smoke tests of the prev_h_and_c edit scheme (held position edit, water interchange)
 - `2026-09-17_dynamics.sh` - linearised dynamics on six pilots on Woody, after c and h read-outs
+- `2026-10-05_ready_leaves.sh` - the ready leaves of the results tree: shadow fades, position edit, pre-return and water patches on B; neighbour path fade and thirst pre-return; returns on B; width battery and retention on the 256-unit twins; BPTT 8 vs 16 at matched update 2,700

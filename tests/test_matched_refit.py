@@ -1,0 +1,36 @@
+"""matched_refit.py: the balanced draw takes the common count per bin, and a shrunk probe stays right in direction."""
+import importlib.util
+import pathlib
+
+import numpy as np
+import pytest
+
+_path = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "analysis" / "matched_refit.py"
+_spec = importlib.util.spec_from_file_location("matched_refit", _path)
+mr = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mr)
+
+
+def test_balanced_take_draws_the_quota_of_every_bin_and_refuses_a_short_bin():
+    rng = np.random.default_rng(0)
+    bins = np.array([0, 0, 0, 1, 1, 2, 2, 2, 2])
+    index = np.arange(9)
+    got = mr.balanced_take(index, bins, {0: 2, 2: 3}, rng)
+    assert sorted(np.bincount(bins[got], minlength=3).tolist()) == [0, 2, 3] and (bins[got] != 1).all()
+    with pytest.raises(ValueError, match="bin 1"):
+        mr.balanced_take(index, bins, {1: 3}, rng)
+
+
+def test_direction_score_ignores_length_and_error_does_not():
+    true = np.array([[10.0, 0.0], [0.0, -6.0]])
+    shrunk = 0.4 * true
+    err, within = mr.scores(shrunk, true)
+    assert within == 1.0 and err > 3
+
+
+def test_fit_predict_recovers_a_linear_offset():
+    rng = np.random.default_rng(1)
+    x = rng.standard_normal((600, 5))
+    y = x[:, :2] * 3.0
+    pred = mr.fit_predict(x, y, np.arange(400), np.arange(400, 500), np.arange(500, 600))
+    assert np.abs(pred - y[500:]).mean() < 0.1
