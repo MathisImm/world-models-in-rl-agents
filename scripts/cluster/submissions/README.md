@@ -18,3 +18,6 @@ the same date.
 - `2026-09-17_dynamics.sh` - linearised dynamics on six pilots on Woody, after c and h read-outs
 - `2026-10-05_ready_leaves.sh` - the ready leaves of the results tree: shadow fades, position edit, pre-return and water patches on B; neighbour path fade and thirst pre-return; returns on B; width battery and retention on the 256-unit twins; BPTT 8 vs 16 at matched update 2,700
 - `2026-10-05_peak_seeds_body.sh` - body ladder and gate attribution on B; path fade and thirst pre-return on B at update 400; pools and read-outs of B seeds 1-5 at 2,000; Act 1 battery on seeds 4 and 5
+- `2026-10-05_body_ladder_c.sh` - the body ladder written to c on the m64 pilot (development; prediction in the ledger at body.html#c-ladder)
+- `2026-10-05_probe_round_small_nodes.sh` - the sweep probe round moved to Woody's 4-core nodes; the two neighbours recollected to the collection standard (2,400 episodes, 32 frames, ages 8-256 with 24 and 31)
+- `2026-10-05_retention_matched_levels.sh` - retention at matched body levels (food 36/69, water 36/96) on the three pools whose percentiles differed

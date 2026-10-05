@@ -116,6 +116,20 @@ def cluster_interval(values, episodes, rng, draws):
     return np.percentile(boot, [2.5, 97.5])
 
 
+def parse_levels(text):
+    """"water=36,96;food=36,69" -> {"water": (36.0, 96.0), "food": (36.0, 69.0)}; both variables, low < high."""
+    levels = {}
+    for part in text.split(";"):
+        name, _, values = part.partition("=")
+        low, high = (float(v) for v in values.split(","))
+        if not low < high:
+            raise SystemExit(f"--levels {name}: low {low} must be below high {high}")
+        levels[name.strip()] = (low, high)
+    if set(levels) != {"water", "food"}:
+        raise SystemExit(f"--levels needs exactly water and food, got {sorted(levels)}")
+    return levels
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--episodes-dir", required=True)
@@ -128,7 +142,9 @@ def main(argv=None):
     ap.add_argument("--split-seed", type=int, default=0)
     ap.add_argument("--max-states", type=int, default=3000)
     ap.add_argument("--eps", type=float, default=0.5)
-    ap.add_argument("--contrast", default="10,90")
+    ap.add_argument("--contrast", default="10,90", help="percentiles of the pool distribution to contrast")
+    ap.add_argument("--levels", default=None,
+                    help="absolute body levels instead of percentiles, the same on every pool: water=LOW,HIGH;food=LOW,HIGH")
     ap.add_argument("--permutations", type=int, default=2000)
     ap.add_argument("--boot", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=0)
@@ -139,6 +155,7 @@ def main(argv=None):
     if max(horizons) > age:
         raise SystemExit(f"a horizon of {max(horizons)} needs a state at age {age - max(horizons)} < 0")
     lo_pct, hi_pct = (float(v) for v in args.contrast.split(","))
+    levels = parse_levels(args.levels) if args.levels else None
     rng = np.random.default_rng(args.seed)
 
     loaded = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
@@ -170,7 +187,12 @@ def main(argv=None):
     patched = {}
     for variable in ("water", "food"):
         _, _, values = gp.body_contrast(pool_obs, pool_agents, variable, 0, 0)
-        low, high = np.percentile(values, [lo_pct, hi_pct])
+        if levels is None:
+            low, high = np.percentile(values, [lo_pct, hi_pct])
+        else:
+            low, high = levels[variable]
+            print(f"{variable}: fixed levels {low:g} and {high:g} are the pool's "
+                  f"{(values < low).mean():.0%} and {(values < high).mean():.0%} quantiles")
         lo_frames, hi_frames = frames.copy(), frames.copy()
         for t in range(frames.shape[1]):
             lo_frames[:, t], hi_frames[:, t], _ = gp.body_contrast(frames[:, t], agents, variable, low, high)

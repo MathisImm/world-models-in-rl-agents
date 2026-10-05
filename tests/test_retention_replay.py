@@ -4,6 +4,7 @@ import importlib.util
 import pathlib
 
 import numpy as np
+import pytest
 import torch
 
 _path = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "analysis" / "retention_replay.py"
@@ -65,3 +66,10 @@ def test_natural_retention_is_one_without_forgetting_and_zero_with_full_forgetti
         monkeypatch.setattr(rr, "run_forward", run)
         share = rr.natural_retention(None, np.zeros((5, 3, 1)), h0, c0, vectors, weights, bias, np.zeros(2))
         assert np.allclose(share, expected)
+
+
+def test_fixed_levels_parse_both_variables_and_refuse_anything_else():
+    assert rr.parse_levels("water=36,96;food=36,69") == {"water": (36.0, 96.0), "food": (36.0, 69.0)}
+    for bad in ("water=36,96", "water=96,36;food=36,69", "water=36,96;food=36,69;hp=1,2"):
+        with pytest.raises(SystemExit):
+            rr.parse_levels(bad)
