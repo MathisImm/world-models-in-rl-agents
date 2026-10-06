@@ -1445,3 +1445,21 @@ def test_the_worst_scramble_dose_is_found_at_any_angle_in_an_anisotropic_metric(
     worst = self._fade_worst_dose(cell, cell, np.zeros(2))
     at_180 = mahalanobis(min_norm_edit(cell, weights, bias, -cell, None), cov)
     assert worst > at_180 * 1.5
+
+
+def test_the_shadow_gap_log_records_every_check_before_the_guard_stops(tmp_path):
+    import numpy as np
+    import pytest
+
+    from rlmt_repro.collection.intervene import InterventionRollout
+
+    self = object.__new__(InterventionRollout)
+    self.shadow_gap_log = str(tmp_path / "gaps.csv")
+    open(self.shadow_gap_log, "w").write("header\n")
+    event = {"episode": 7, "agent": 2, "steps": [(0, 0), (0, 1)]}
+    shadow = np.array([0.5, 800.0, -2.0])
+    self._check_shadow_gap(shadow, shadow + np.array([0.0, 1e-3, 0.0]), "fade_000", event)
+    with pytest.raises(RuntimeError, match="drifted"):
+        self._check_shadow_gap(shadow, shadow + np.array([2e-3, 0.0, 0.0]), "fade_000", event)
+    lines = open(self.shadow_gap_log).read().splitlines()
+    assert len(lines) == 3 and lines[1].startswith("7,2,2,fade_000,") and lines[2].split(",")[5] == "0"

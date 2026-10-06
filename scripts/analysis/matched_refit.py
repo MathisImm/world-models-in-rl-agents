@@ -16,7 +16,13 @@ reads saved predictions and has exactly this problem). Two refits remove it:
   * per_bin  - one probe per bin, fitted and tested on that bin's records only: no shared average to shrink toward,
     fewer records per fit. Bins with fewer than MIN_FIT train records are left out.
 
-Per checkpoint, input, mode and bin: test records, mean error (tiles, Euclidean) and the share of predictions within
+--pool LABEL=DIR (repeatable) replaces --root/--run/--checkpoints: the same refits across different networks, e.g.
+the five seeds of B against those of unstructured 64 at update 2,000 (2026-10-06), so every network's probe is fitted
+on the same distance mix and a map difference cannot come from one map's agents making shorter trips. The labels
+take the place of the checkpoints in the output ("ckp" column); all pools must share the map geometry of
+--config-path.
+
+Per checkpoint (or pool), input, mode and bin: test records, mean error (tiles, Euclidean) and the share of predictions within
 45 degrees of the true direction (records with a non-zero offset). Ridge with L2 chosen on validation (closed form,
 analytic_probes); the probe of the agreed standards, so "beyond X" is c+X against c_shuffled+X in the same table.
 """
@@ -85,9 +91,10 @@ def scores(pred, true):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--root", required=True, help="the episodes directory holding <run>_<ckp6>/pool")
-    ap.add_argument("--run", required=True)
-    ap.add_argument("--checkpoints", required=True)
+    ap.add_argument("--root", help="the episodes directory holding <run>_<ckp6>/pool")
+    ap.add_argument("--run")
+    ap.add_argument("--checkpoints")
+    ap.add_argument("--pool", action="append", default=[], help="LABEL=DIR: balance across these pools instead")
     ap.add_argument("--config-path", required=True)
     ap.add_argument("--target", required=True)
     ap.add_argument("--fixed-age", type=int, required=True)
@@ -102,9 +109,25 @@ def main(argv=None):
     env = yaml.safe_load(open(args.config_path))["basic"]["env"]
     edges = [int(v) for v in args.edges.split(",")]
     labels = bin_labels(edges)
-    ckps = [int(v) for v in args.checkpoints.split(",")]
     inputs = args.inputs.split(",")
-    pool = lambda c: os.path.join(args.root, f"{args.run}_{c:06d}", "pool")
+    if args.pool:
+        if args.root or args.run or args.checkpoints:
+            raise SystemExit("give either --pool ... or --root, --run and --checkpoints, not both")
+        pools = dict(p.split("=", 1) for p in args.pool)
+        if len(pools) != len(args.pool):
+            raise SystemExit("--pool labels must be unique")
+        ckps = list(pools)
+        pool = pools.__getitem__
+        run_name = "pools"
+    else:
+        if not (args.root and args.run and args.checkpoints):
+            raise SystemExit("--root, --run and --checkpoints are required without --pool")
+        ckps = [int(v) for v in args.checkpoints.split(",")]
+        pool = lambda c: os.path.join(args.root, f"{args.run}_{c:06d}", "pool")
+        run_name = args.run
+    for c in ckps:
+        if not os.path.isdir(pool(c)):
+            raise SystemExit(f"{pool(c)}: no such pool")
 
     # pass 1: targets, bins and splits at every checkpoint; the common train / validation count per bin
     meta = {}
@@ -127,7 +150,7 @@ def main(argv=None):
     for c in ckps:
         y, ok, split, bb = meta[c]
         rec = load_records(pool(c), "fixed", args.split_seed, args.fixed_age)
-        rng = np.random.default_rng(args.seed + c)
+        rng = np.random.default_rng(args.seed + (c if isinstance(c, int) else ckps.index(c)))
         idx = {name: np.flatnonzero((split == name) & ok) for name in ("train", "validation", "test")}
         train = balanced_take(idx["train"], bb, quota["train"], rng)
         val = balanced_take(idx["validation"], bb, quota["validation"], rng)
@@ -149,7 +172,7 @@ def main(argv=None):
                 rows.append(dict(ckp=c, input=inp, mode="per_bin", bin=labels[b], n=len(te), error=e, within45=w,
                                  n_train=len(tr)))
         print(f"checkpoint {c} done", flush=True)
-    d = pd.DataFrame(rows).assign(run=args.run, target=args.target, age=args.fixed_age)
+    d = pd.DataFrame(rows).assign(run=run_name, target=args.target, age=args.fixed_age)
     d.to_csv(args.out_csv, index=False)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 400)

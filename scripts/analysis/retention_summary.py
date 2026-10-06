@@ -14,6 +14,7 @@ Run labels are the run names with --label-strip removed, so twins and partners l
 behind the regrowth, matched-level, width and seed retention results of 5-6 October.
 """
 import argparse
+import os
 import re
 
 import pandas as pd
@@ -23,12 +24,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("csvs", nargs="+")
     ap.add_argument("--horizon", type=int, default=8)
+    ap.add_argument("--label-from-file", action="store_true",
+                    help="label runs by their file name, for the same run at several checkpoints")
     ap.add_argument("--label-strip", default=r"^mt2_s64_|_s\d$", help="regex removed from run names for labels")
     args = ap.parse_args(argv)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 40)
     d = pd.concat([pd.read_csv(f).assign(file=f) for f in args.csvs], ignore_index=True)
-    d["label"] = [re.sub(args.label_strip, "", r) + ("" if "_s" not in f else "") for r, f in zip(d.run, d.file)]
+    if args.label_from_file:   # the same run at two checkpoints: label by file name (e.g. ..._002000_age16)
+        d["label"] = [re.sub(args.label_strip, "", os.path.basename(f).replace(".csv", "")) for f in d.file]
+    else:
+        d["label"] = [re.sub(args.label_strip, "", r) for r in d.run]
     if d.duplicated(["label", "target", "horizon", "body"]).any():
         raise SystemExit("two files give the same run label; pass --label-strip that keeps them apart")
     h = d[d.horizon == args.horizon].copy()
@@ -45,6 +51,10 @@ def main(argv=None):
     print(lv.round(0).to_string())
     m = h[(h.target == "nearest_water") & (h.body == "water")]
     print("\nthree measures, nearest water, water body: nudge / mean replacement / donor")
+    if not {"natural_high_minus_low", "donor_high_minus_low"} <= set(m.columns) or \
+            m[["natural_high_minus_low", "donor_high_minus_low"]].isna().any().any():
+        raise SystemExit("a file predates the mean-replacement and donor measures (retention_replay.py before "
+                         "2026-10-05): rerun it, or leave it out of this table")
     for _, r in m.iterrows():
         print(f"  {r.label:34s} {r.high_minus_low:+.3f} / {r.natural_high_minus_low:+.3f} / {r.donor_high_minus_low:+.3f}")
 

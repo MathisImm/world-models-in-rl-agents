@@ -23,7 +23,14 @@ import os
 import pandas as pd
 
 BASELINES = {"frame": "obs", "buffer8": "obs_hist8", "buffer16": "obs_hist16", "buffer32": "obs_hist32"}
-MODELS = {"position": "ridge_coord", "memory": "ridge"}
+MODELS = {"position": "ridge_coord", "memory": "ridge"}   # the primary probes; --model mlp for the robustness check
+PROBE_MODELS = ("primary", "mlp")
+# A cell is not reported (gain NaN, reason in "flag") when its test split is tiny or its shuffled control has broken
+# down: a control cannot be meaningfully worse than predicting a constant, so a shuffled error far above the constant
+# predictor's ("none") is a failed fit, and 1 - e(c+X)/e(shuffled) then measures the failure. Found 2026-10-06 on
+# structured 16 at age 64: 35 test records, shuffled error 25.5 tiles against 3.59 for the constant, "gain" 0.86.
+MIN_TEST_RECORDS = 100
+BROKEN_CONTROL_RATIO = 1.5
 
 
 def load(roots, part):
@@ -33,21 +40,40 @@ def load(roots, part):
     return pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
 
 
-def gains(d, part, baseline, state="c"):
+def gains(d, part, baseline, state="c", model="primary"):
     """state: the recurrent input, c or a width-matched projection of it (c_pca64, c_rand64), each against its own
-    shuffled version."""
+    shuffled version. model: "primary" (coordinate ridge for the position family, ridge for the memory targets) or
+    "mlp"; an MLP fitted with several refits is averaged over them."""
+    if model not in PROBE_MODELS:
+        raise ValueError(f"model must be one of {PROBE_MODELS}, got {model!r}")
     x = BASELINES[baseline]
-    e = d[(d.metric == "distance_error_tiles") & (d.stratum == "all") & (d.model == MODELS[part])]
+    name = MODELS[part] if model == "primary" else "mlp"
+    e = d[(d.metric == "distance_error_tiles") & (d.stratum == "all") & (d.model == name)]
+    if e.empty:
+        raise SystemExit(f"no {name} distance errors in these results")
     n_col = "n_test" if "n_test" in e.columns else "n"
+    # the constant predictor, whatever model the file fitted it under (MLP-only results carry none)
+    const = d[(d.metric == "distance_error_tiles") & (d.stratum == "all") & (d.input == "none")]
+    const = const.groupby(["run", "fixed_age", "target"]).value.mean()
     rows = []
     for (run, age, target), g in e.groupby(["run", "fixed_age", "target"]):
-        v = g.set_index("input").value
+        v = g.groupby("input").value.mean()   # one row per input, or one per refit
         a, b = f"{state}+{x}", f"{state}_shuffled+{x}"
         row = {"run": run, "age": age, "target": target, "n": int(g[n_col].iloc[0])}
         if a in v and b in v:
             row.update(gain=1 - v[a] / v[b], err_c_x=v[a], err_shuffled_x=v[b])
+            constant = const.get((run, age, target), float("nan"))
+            row.update(err_constant=constant, flag="")
+            if row["n"] < MIN_TEST_RECORDS:
+                row.update(gain=float("nan"), flag=f"{row['n']} test records (< {MIN_TEST_RECORDS})")
+            elif constant == constant and v[b] > BROKEN_CONTROL_RATIO * constant:
+                row.update(gain=float("nan"), flag=f"broken control: shuffled {v[b]:.2f} > {BROKEN_CONTROL_RATIO} x "
+                                                   f"constant {constant:.2f}")
+            elif constant != constant:
+                row["flag"] = "unchecked: no constant baseline in these results"
         else:
-            row.update(gain=float("nan"), err_c_x=float("nan"), err_shuffled_x=float("nan"), missing=f"{a}/{b}")
+            row.update(gain=float("nan"), err_c_x=float("nan"), err_shuffled_x=float("nan"), err_constant=float("nan"),
+                       missing=f"{a}/{b}", flag=f"missing {a}/{b}")
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -67,16 +93,24 @@ def main(argv=None):
     ap.add_argument("--baseline", choices=sorted(BASELINES), default=None,
                     help="default: frame for position, buffer8 for memory")
     ap.add_argument("--specificity", action="store_true")
+    ap.add_argument("--state", default="c", help="c, or a width-matched projection of it (c_pca64, c_rand64)")
+    ap.add_argument("--model", choices=PROBE_MODELS, default="primary",
+                    help="primary (ridge / coordinate ridge) or the MLP robustness check")
     args = ap.parse_args(argv)
     baseline = args.baseline or ("frame" if args.part == "position" else "buffer8")
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 2000)
     d = load(args.root, args.part)
-    g = gains(d, args.part, baseline)
-    print(f"gain of c beyond {baseline} ({BASELINES[baseline]}), {args.part}")
+    g = gains(d, args.part, baseline, state=args.state, model=args.model)
+    print(f"gain of {args.state} beyond {baseline} ({BASELINES[baseline]}), {args.part}, {args.model} probe")
     print(g.pivot_table(index=["target", "age"], columns="run", values="gain").round(2).to_string())
     print("\nerrors (tiles) and test records")
     print(g.round(2).to_string(index=False))
+    flagged = g[g.flag.fillna("").str.len() > 0] if "flag" in g else g.iloc[:0]
+    if len(flagged):
+        print("\nnot reported (gain set to NaN) or unchecked")
+        print(flagged[["run", "age", "target", "n", "err_c_x", "err_shuffled_x", "err_constant", "flag"]]
+              .round(2).to_string(index=False))
     if args.specificity:
         if args.part != "memory":
             raise SystemExit("--specificity needs --part memory")

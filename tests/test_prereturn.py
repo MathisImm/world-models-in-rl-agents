@@ -14,10 +14,52 @@ _spec.loader.exec_module(pr)
 def test_closer_is_the_manhattan_distance_gained_and_treated_is_compared_with_noop():
     n = 200
     d = pd.DataFrame({"arm": ["treated"] * n + ["noop"] * n, "episode": np.r_[np.arange(n), np.arange(n)] % 50,
-                      "home_dr": 6.0, "home_dc": -2.0, "drank": np.r_[np.ones(n), np.zeros(n)], "ate": 0.0,
+                      "home_dr": 6.0, "home_dc": -2.0, "drank": np.r_[np.ones(n), np.zeros(n)], "ate": 0.0, "resource": "water",
                       "dr_8": np.r_[np.full(n, 4.0), np.full(n, -2.0)], "dc_8": 0.0})
     assert np.allclose(pr.closer(d, 8)[:2], [4.0, 4.0]) and np.allclose(pr.closer(d, 8)[-1], -2.0)
     table, _ = pr.summarise(d, [8], np.random.default_rng(0), 100)
     t = table.set_index(["measure", "arm"])
     assert np.isclose(t.loc[("closer_8", "treated"), "minus_noop"], 6.0)
     assert np.isclose(t.loc[("drank", "treated"), "minus_noop"], 1.0)
+
+
+def test_a_foliage_file_is_refused_toward_home_and_scored_toward_its_own_target():
+    import numpy as np
+    import pandas as pd
+    import pytest
+
+    n = 40
+    d = pd.DataFrame({"arm": ["food"] * n + ["noop"] * n, "episode": np.r_[np.arange(n), np.arange(n)] % 20,
+                      "home_dr": 6.0, "home_dc": 0.0, "own_dr": 0.0, "own_dc": 5.0, "drank": 0.0, "ate": 1.0,
+                      "resource": "foliage", "dr_4": 0.0, "dc_4": np.r_[np.full(n, 3.0), np.zeros(n)]})
+    with pytest.raises(SystemExit, match="toward own"):
+        pr.summarise(d, [4], np.random.default_rng(0), 50)
+    table, _ = pr.summarise(d, [4], np.random.default_rng(0), 50, toward="own")
+    row = table[(table.measure == "closer_4") & (table.arm == "food")].iloc[0]
+    assert row.minus_noop == pytest.approx(3.0)
+
+
+def test_patch_destination_counts_outward_moves_against_noop():
+    import importlib.util
+    import pathlib
+
+    import numpy as np
+    import pandas as pd
+    import pytest
+
+    spec = importlib.util.spec_from_file_location(
+        "patch_destination", pathlib.Path(__file__).resolve().parents[1] / "scripts" / "analysis" / "patch_destination.py")
+    pdm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pdm)
+    n, k = 30, 4
+    row = {"own_dr": 0.0, "own_dc": 4.0, "foliage_dr": 0.0, "foliage_dc": 4.0, "home_dr": 4.0, "home_dc": 0.0,
+           "explored_dr": 0.0, "explored_dc": 1.0, "resource": "foliage", "ate": 0.0, "drank": 0.0}
+    row.update({f"back_d{a}_{j}": float("nan") for j in range(1, 17) for a in "rc"})
+    food = {f"d{a}_{j}": (0.0 if a == "r" else -float(j)) for j in range(1, k + 1) for a in "rc"}   # away from both
+    noop = {f"d{a}_{j}": (0.0 if a == "r" else float(j)) for j in range(1, k + 1) for a in "rc"}   # toward foliage
+    d = pd.DataFrame([dict(row, arm="food", episode=i, **food) for i in range(n)]
+                     + [dict(row, arm="noop", episode=i, **noop) for i in range(n)])
+    t = pdm.table(d, "food", [k], np.random.default_rng(0), 50).set_index("measure")
+    assert t.loc["closer_own", "minus_noop"] == pytest.approx(-8.0)     # -4 against +4 tiles toward the foliage
+    assert t.loc["outward", "minus_noop"] == pytest.approx(2.0)   # centre 1 tile ahead: +4 tiles away against +2
+    assert t.loc["moves", "minus_noop"] == pytest.approx(0.0)

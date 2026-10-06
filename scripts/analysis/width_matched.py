@@ -49,10 +49,11 @@ def main(argv=None):
         g = g.assign(k=g.run.map(wp.key), variant=label)
         frames.append(g[g.k.isin(set(map(wp.key, ps.load(args.projected, args.part).run)))])
     d = pd.concat(frames, ignore_index=True)
-    missing = d[d.gain.isna()]
+    missing = d[d["missing"].notna()] if "missing" in d else d.iloc[:0]
     if len(missing):
         raise SystemExit(f"inputs missing for {len(missing)} rows:\n{missing[['variant', 'run', 'age', 'target']]}")
-    d["cell"] = d.apply(lambda r: f"{r.gain:+.2f} ({r.err_c_x:.2f}/{r.err_shuffled_x:.2f})", axis=1)
+    d["cell"] = d.apply(lambda r: f"{r.gain:+.2f} ({r.err_c_x:.2f}/{r.err_shuffled_x:.2f})" if r.gain == r.gain
+                        else f"n/r: {r.flag}", axis=1)
     print(f"{args.part}: gain beyond {args.baseline}, g (error s+X / error s_shuffled+X, tiles)")
     for target, t in d.groupby("target"):
         print(f"\n== {target}")

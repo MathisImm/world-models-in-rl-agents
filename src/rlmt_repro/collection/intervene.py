@@ -813,7 +813,7 @@ class InterventionRollout(EpisodeCollector):
                  fade_hold=None,
                  sham_hold=False, freeze_actions=False, max_whitened=10.0, body_sigmas=BODY_SIGMAS,
                  lead_steps=4, max_path_collinearity=None, require_approach=False, approach_margin=0.5,
-                 max_distance=None,
+                 max_distance=None, shadow_gap_log=None,
                  body_direction=-1.0, **kwargs):
         super().__init__(**kwargs)
         if self.memoryless:
@@ -835,6 +835,12 @@ class InterventionRollout(EpisodeCollector):
             raise ValueError("interchange needs read-outs of the same target on c (--readout) and h (--readout-h)")
         check_hold(experiment, hold_steps, fade_hold, edit_state)
         self.fade_hold = fade_hold
+        self.shadow_gap_log = shadow_gap_log
+        if shadow_gap_log is not None:
+            if fade_hold != "shadow":
+                raise ValueError("--shadow-gap-log records the checks of a shadow hold: it needs --fade-hold shadow")
+            with open(shadow_gap_log, "w") as fh:
+                fh.write("episode,agent,step,arm,gap,unit,shadow,cell,shadow_max_abs,abs_gap_max\n")
         self.skipped_events = 0   # fade events skipped for every arm because one arm's write would exceed the cap
         self.skipped_marginal = 0  # body events of the marginal arm skipped because the drawn level is over the cap
         if edit_scheme not in EDIT_SCHEMES:
@@ -1564,9 +1570,17 @@ class InterventionRollout(EpisodeCollector):
         event.setdefault("shadow_decoded", []).append(tuple(float(v) for v in pad(natural)))
         return shadow, natural
 
-    @staticmethod
-    def _check_shadow_gap(shadow, cell, arm):
-        gap = float((np.abs(shadow - cell) / np.maximum(1.0, np.abs(shadow))).max())
+    def _check_shadow_gap(self, shadow, cell, arm, event=None):
+        relative = np.abs(shadow - cell) / np.maximum(1.0, np.abs(shadow))
+        gap = float(relative.max())
+        if getattr(self, "shadow_gap_log", None) and event is not None:
+            # Diagnosis (2026-10-06): every check of an unedited arm, so a failure can be read as growth over the hold
+            # or a jump on one unit. One line per check; the guard below still stops the run.
+            unit = int(relative.argmax())
+            with open(self.shadow_gap_log, "a") as fh:
+                fh.write(f"{event.get('episode', '')},{event['agent']},{len(event['steps'])},{arm},{gap:.6e},{unit},"
+                         f"{float(shadow[unit]):.6e},{float(cell[unit]):.6e},{float(np.abs(shadow).max()):.6e},"
+                         f"{float(np.abs(shadow - cell).max()):.6e}\n")
         if gap > SHADOW_TOLERANCE:
             raise RuntimeError(f"an unedited arm ({arm}) drifted {gap:.2e} (relative to the unit's size) from its "
                                f"shadow state; the shadow does not run the network's arithmetic")
@@ -1586,7 +1600,7 @@ class InterventionRollout(EpisodeCollector):
         if arm == "marginal":
             return min_norm_edit(cell, weights, bias, event["body_target"], axes)
         if not np.any(event["body_change"]):
-            self._check_shadow_gap(shadow, cell, arm)
+            self._check_shadow_gap(shadow, cell, arm, event)
         return min_norm_edit(cell, weights, bias, natural + event["body_change"], axes)
 
     def _shadow_fade_step(self, cell, event):
@@ -1606,7 +1620,7 @@ class InterventionRollout(EpisodeCollector):
             return min_norm_edit(cell, weights, bias, natural[:2] @ np.array([[c_, s_], [-s_, c_]]), axes)
         alpha = FADE_ALPHAS[[f"fade_{int(100 * a):03d}" for a in FADE_ALPHAS].index(arm)]
         if alpha == 0.0:
-            self._check_shadow_gap(shadow, cell, arm)
+            self._check_shadow_gap(shadow, cell, arm, event)
         mean_value = np.atleast_1d(self.state_mean @ weights + bias)
         return min_norm_edit(cell, weights, bias, (1.0 - alpha) * natural + alpha * mean_value, axes)
 
@@ -2283,6 +2297,8 @@ def parse_args(argv=None):
     p.add_argument("--intervention-seed", type=int, default=0)
     p.add_argument("--out-csv", required=True)
     p.add_argument("--debug", action="store_true")
+    p.add_argument("--shadow-gap-log", default=None,
+                   help="diagnosis: write every shadow-gap check of an unedited arm (alpha 0, sigma 0) to this csv")
     return p.parse_args(argv)
 
 
@@ -2306,7 +2322,7 @@ def main(argv=None):
         require_approach=args.require_approach, approach_margin=args.approach_margin,
         max_distance=args.max_distance,
         body_sigmas=tuple(float(v) for v in args.body_sigmas.split(",") if v),
-        body_direction=args.body_direction,
+        body_direction=args.body_direction, shadow_gap_log=args.shadow_gap_log,
         readout_h=None if args.readout_h is None else load_readout(args.readout_h, EDIT_TARGETS[args.edit_target],
                                                                    args.steer),
         state_stats_h=None if args.readout_h is None else load_state_stats(args.readout_h), state_stats=None if args.readout is None else load_state_stats(args.readout),

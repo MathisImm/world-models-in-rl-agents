@@ -16,6 +16,7 @@ more (treated - noop > 0) and thirsty agents shown a high level less (< 0); if t
 treated - noop is about 0.
 """
 import argparse
+import os
 
 import numpy as np
 import pandas as pd
@@ -23,13 +24,15 @@ import pandas as pd
 DRAWS = 2000
 
 
-def toward(d, k):
-    own = d[["own_dr", "own_dc"]].to_numpy(float)
+def toward(d, k, target="own"):
+    """Cosine of the displacement after k steps with the direction to the remembered water ("own") or foliage."""
+    own = d[[f"{target}_dr", f"{target}_dc"]].to_numpy(float)
     step = d[[f"dr_{k}", f"dc_{k}"]].to_numpy(float)
-    unit = own / np.linalg.norm(own, axis=1, keepdims=True)
+    length = np.linalg.norm(own, axis=1, keepdims=True)
+    unit = np.divide(own, length, out=np.full_like(own, np.nan), where=length > 0)
     norm = np.linalg.norm(step, axis=1)
     out = np.where(norm > 0, (step * unit).sum(1) / np.where(norm > 0, norm, 1), 0.0)
-    out[np.isnan(step).any(1)] = np.nan
+    out[np.isnan(step).any(1) | np.isnan(own).any(1) | (np.linalg.norm(own, axis=1) == 0)] = np.nan
     return out
 
 
@@ -63,6 +66,11 @@ def summarise(d, steps, rng):
         arms, episodes = part.arm.to_numpy(), part.episode.to_numpy()
         metrics = {f"toward_water_{k}": toward(part, k) for k in steps}
         metrics["drank"] = part.drank.to_numpy(float)
+        # the food arm is a hunger (or food-satiety) patch: score it on its own need too (2026-10-06); files written
+        # before intervene.py logged foliage and eating carry only the water measures
+        if {"foliage_dr", "foliage_dc", "ate"} <= set(part.columns):
+            metrics.update({f"toward_foliage_{k}": toward(part, k, "foliage") for k in steps})
+            metrics["ate"] = part.ate.to_numpy(float)
         for metric, values in metrics.items():
             for arm_name in ("treated", "food", "noop"):
                 m = (arms == arm_name) & ~np.isnan(values)
@@ -82,12 +90,26 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("csvs", nargs="+")
     ap.add_argument("--steps", default="2,4,8")
+    ap.add_argument("--compact", action="store_true",
+                    help="one line per file and need: drinking without the patch, treated - noop and food - noop for "
+                         "drinking and for heading toward water at the last step (seeds side by side)")
     args = ap.parse_args(argv)
     steps = [int(k) for k in args.steps.split(",") if k]
     rng = np.random.default_rng(0)
     out = pd.concat([pd.DataFrame(summarise(pd.read_csv(p), steps, rng)).assign(file=p) for p in args.csvs])
     pd.set_option("display.width", 220)
     pd.set_option("display.max_rows", 500)
+    if args.compact:
+        k = steps[-1]
+        out["label"] = out.file.map(lambda f: os.path.basename(f).replace(".csv", ""))
+        cell = lambda r: (f"{r.value:+.3f} [{r.ci_low:+.3f}, {r.ci_high:+.3f}]" if r.ci_low == r.ci_low
+                          else f"{r.value:.3f}")
+        out["cell"] = out.apply(cell, axis=1)
+        keep = out[(out.metric.isin(["drank", f"toward_water_{k}", "ate", f"toward_foliage_{k}"]))
+                   & out.contrast.isin(["noop mean", "treated - noop", "food - noop"])]
+        print(keep.pivot_table(index=["label", "need"], columns=["metric", "contrast"], values="cell",
+                               aggfunc="first").to_string())
+        return
     print(out.round(3).to_string(index=False))
 
 

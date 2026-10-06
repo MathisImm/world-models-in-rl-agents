@@ -34,3 +34,19 @@ def test_fit_predict_recovers_a_linear_offset():
     y = x[:, :2] * 3.0
     pred = mr.fit_predict(x, y, np.arange(400), np.arange(400, 500), np.arange(500, 600))
     assert np.abs(pred - y[500:]).mean() < 0.1
+
+
+def test_pool_mode_refuses_mixed_arguments_and_missing_pools(tmp_path):
+    import pytest
+    import yaml
+
+    cfg = tmp_path / "c.yaml"
+    cfg.write_text(yaml.safe_dump({"basic": {"env": {"map_size": 64, "map_center": 32}}}))
+    common = ["--config-path", str(cfg), "--target", "past_offset_8", "--fixed-age", "32", "--edges", "2,4",
+              "--inputs", "c", "--split-seed", "0", "--seed", "0", "--out-csv", str(tmp_path / "o.csv")]
+    with pytest.raises(SystemExit, match="not both"):
+        mr.main(["--pool", f"a={tmp_path}", "--run", "r"] + common)
+    with pytest.raises(SystemExit, match="no such pool"):
+        mr.main(["--pool", f"a={tmp_path / 'missing'}"] + common)
+    with pytest.raises(SystemExit, match="unique"):
+        mr.main(["--pool", f"a={tmp_path}", "--pool", f"a={tmp_path}"] + common)

@@ -3,7 +3,8 @@
     width_pairs.py --twins <probe root> --partners <probe root> [--partners ...]
                    [--twin-retention <csv> ...] [--partner-retention <csv> ...]
 
-Twins and partners are matched by run name with "_h256" removed. Probes (probe_summary.load): the gain beyond the
+Twins and partners are matched by run name with "_h256" removed. --model mlp reads the MLP robustness check instead of
+the ridge probes (R.1: does a non-linear probe close the partner-twin gap?). Probes (probe_summary.load): the gain beyond the
 frame for the position family and beyond an 8-frame buffer for the memory targets, twin / partner, plus the absolute
 errors of the spawn offset and test records - twin and partner have different pools, so their shuffled baselines
 differ and the gain alone mixes that in (not probe width: width_matched.py, 2026-10-06) - and the gain beyond a
@@ -38,6 +39,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--twins", action="append", required=True, help="one probe root per twin (repeatable)")
     ap.add_argument("--partners", action="append", required=True)
+    ap.add_argument("--model", choices=ps.PROBE_MODELS, default="primary")
     ap.add_argument("--twin-retention", nargs="*", default=[])
     ap.add_argument("--partner-retention", nargs="*", default=[])
     args = ap.parse_args(argv)
@@ -45,8 +47,10 @@ def main(argv=None):
     pd.set_option("display.max_rows", 500)
     for part, baselines in (("position", ("frame",)), ("memory", ("buffer8", "buffer32"))):
         tw, pa = ps.load(args.twins, part), ps.load(args.partners, part)
+        # one root may hold both widths (the MLP check, mlp_width_2ca731f): twins are the _h256 runs, partners the rest
+        tw, pa = tw[tw.run.str.contains("_h256")], pa[~pa.run.str.contains("_h256")]
         for b in baselines:
-            m = paired(ps.gains(tw, part, b), ps.gains(pa, part, b), "gain")
+            m = paired(ps.gains(tw, part, b, model=args.model), ps.gains(pa, part, b, model=args.model), "gain")
             if m.empty:
                 continue
             print(f"\n{part}: gain beyond {b}, 256 units / 64 units")

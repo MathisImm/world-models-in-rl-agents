@@ -13,6 +13,12 @@ tiles), and whether it drank or ate within the follow window; for every arm the 
 difference from noop with an interval from resampling episodes. Also treated minus the agent's own natural run (the
 "cf_" displacement of the replay), and the share of events whose replay agreed with the natural run up to the event.
 
+--toward own measures "closer" toward the event's own target instead of the main water (home): for the foliage
+variants (resource foliage; obs_patch rows leave edit_target empty) the target is the main foliage (the site eaten from in the most bouts), while
+"home" stays the main water in every file, so a foliage file scored toward home measures approach to water
+(2026-10-06). A foliage file is refused with --toward home. The hunger (or food-satiety) patch is the arm named "food"
+- "treated" always patches the water value.
+
 Reproduces the pilot numbers of 5 October (m64 / m96, thirst 12 steps before the turn: +4.1 / +5.7 tiles closer at
 8 steps, drinking +25 / +48 points), which were first computed inline.
 """
@@ -22,8 +28,8 @@ import numpy as np
 import pandas as pd
 
 
-def closer(d, k, prefix=""):
-    home = d[["home_dr", "home_dc"]].to_numpy(float)
+def closer(d, k, prefix="", toward="home"):
+    home = d[[f"{toward}_dr", f"{toward}_dc"]].to_numpy(float)
     disp = d[[f"{prefix}dr_{k}", f"{prefix}dc_{k}"]].to_numpy(float)
     return np.abs(home).sum(1) - np.abs(home - disp).sum(1)
 
@@ -43,14 +49,19 @@ def difference(values, arms, episodes, arm, reference, rng, draws):
     return v[a].mean() - v[~a].mean(), *np.percentile(boot, [2.5, 97.5])
 
 
-def summarise(d, steps, rng, draws):
-    for column in ("arm", "episode", "home_dr", "home_dc", "drank", "ate"):
+def summarise(d, steps, rng, draws, toward="home"):
+    for column in ("arm", "episode", "home_dr", "home_dc", "drank", "ate", "resource"):
         if column not in d.columns:
             raise SystemExit(f"no {column} column: not a pre-return obs_patch csv")
     if "noop" not in set(d.arm):
         raise SystemExit("no noop arm to compare with")
     arms, episodes = d.arm.to_numpy(), d.episode.to_numpy()
-    measures = {f"closer_{k}": closer(d, k) for k in steps}
+    if set(d.resource.dropna()) - {"water", "foliage"} or d.resource.isna().any():
+        raise SystemExit(f"resource must be water or foliage on every row, got {sorted(map(str, set(d.resource)))}")
+    if toward == "home" and "foliage" in set(d.resource):
+        raise SystemExit("a foliage pre-return file scored toward home measures approach to the main water; "
+                         "use --toward own for approach to the main foliage")
+    measures = {f"closer_{k}": closer(d, k, toward=toward) for k in steps}
     measures.update({"drank": d.drank.to_numpy(float), "ate": d.ate.to_numpy(float)})
     rows = []
     for name, values in measures.items():
@@ -64,7 +75,7 @@ def summarise(d, steps, rng, draws):
         if f"cf_dr_{k}" in d.columns:
             m = arms == "treated"
             natural.append({"step": k, "treated_minus_own_natural_run":
-                            float(np.nanmean(closer(d[m], k) - closer(d[m], k, "cf_")))})
+                            float(np.nanmean(closer(d[m], k, toward=toward) - closer(d[m], k, "cf_", toward)))})
     return pd.DataFrame(rows), pd.DataFrame(natural)
 
 
@@ -73,6 +84,8 @@ def main(argv=None):
     ap.add_argument("csvs", nargs="+")
     ap.add_argument("--steps", default="4,8,16")
     ap.add_argument("--draws", type=int, default=2000)
+    ap.add_argument("--toward", choices=("home", "own"), default="home",
+                    help="home: the main water; own: the event's target (the main foliage in foliage files)")
     args = ap.parse_args(argv)
     steps = [int(s) for s in args.steps.split(",")]
     rng = np.random.default_rng(0)
@@ -81,7 +94,7 @@ def main(argv=None):
         d = pd.read_csv(path)
         print(f"== {path}: {d.arm.value_counts().to_dict()}"
               + (f", replay agreed up to the event in {d.replay_prefix_ok.mean():.1%}" if "replay_prefix_ok" in d else ""))
-        table, natural = summarise(d, steps, rng, args.draws)
+        table, natural = summarise(d, steps, rng, args.draws, args.toward)
         print(table.round(3).to_string(index=False))
         if len(natural):
             print(natural.round(3).to_string(index=False))
