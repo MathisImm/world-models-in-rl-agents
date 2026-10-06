@@ -33,14 +33,16 @@ def load(roots, part):
     return pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
 
 
-def gains(d, part, baseline):
+def gains(d, part, baseline, state="c"):
+    """state: the recurrent input, c or a width-matched projection of it (c_pca64, c_rand64), each against its own
+    shuffled version."""
     x = BASELINES[baseline]
     e = d[(d.metric == "distance_error_tiles") & (d.stratum == "all") & (d.model == MODELS[part])]
     n_col = "n_test" if "n_test" in e.columns else "n"
     rows = []
     for (run, age, target), g in e.groupby(["run", "fixed_age", "target"]):
         v = g.set_index("input").value
-        a, b = f"c+{x}", f"c_shuffled+{x}"
+        a, b = f"{state}+{x}", f"{state}_shuffled+{x}"
         row = {"run": run, "age": age, "target": target, "n": int(g[n_col].iloc[0])}
         if a in v and b in v:
             row.update(gain=1 - v[a] / v[b], err_c_x=v[a], err_shuffled_x=v[b])

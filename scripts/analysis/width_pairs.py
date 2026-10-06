@@ -5,8 +5,9 @@
 
 Twins and partners are matched by run name with "_h256" removed. Probes (probe_summary.load): the gain beyond the
 frame for the position family and beyond an 8-frame buffer for the memory targets, twin / partner, plus the absolute
-errors of the spawn offset and test records - the shuffled baseline of a 256-unit state is noisier for the ridge than a
-64-unit one, so the gain alone overstates the difference (2026-10-05) - and the gain beyond a 32-frame buffer where
+errors of the spawn offset and test records - twin and partner have different pools, so their shuffled baselines
+differ and the gain alone mixes that in (not probe width: width_matched.py, 2026-10-06) - and the gain beyond a
+32-frame buffer where
 both pools keep 32 frames. Retention (optional): high minus low body level at horizon 8 and the share of a perturbation
 that survives, twin / partner. The analysis behind ledger framing#r-width.
 """
