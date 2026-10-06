@@ -11,6 +11,10 @@ Reads the output of matched_refit.py (one row per checkpoint, input, mode and di
     comparison to report (2026-10-05: within a bin the baseline is flat while c's error on long offsets doubles).
 
 X is obs_hist8 for path offsets and obs for the spawn offset (as fitted by matched_refit.py).
+
+--by-map: for the refit across networks (matched_refit.py --pool LABEL=DIR with labels <map>_s<seed>), group the
+pools into maps and print, per bin of true distance, the within-bin gain 1 - e(c+X)/e(c_shuffled+X) and both errors
+as mean [min, max] over seeds - the map contrast at equal distance mix (2026-10-06, refit_maps2000).
 """
 import argparse
 
@@ -33,12 +37,39 @@ def pooled(d, x):
     return pd.DataFrame(rows)
 
 
+def by_map(d, x, mode, name):
+    if f"c+{x}" not in set(d.input):
+        raise SystemExit(f"{name}: no c+{x} rows; use the baseline this refit was run with")
+    labels = d.ckp.astype(str)
+    if not labels.str.match(r".+_s\d+$").all():
+        raise SystemExit(f"{name}: --by-map needs pool labels <map>_s<seed>, got {sorted(set(labels))[:5]}")
+    d = d[d["mode"] == mode].assign(map=labels.str.replace(r"_s\d+$", "", regex=True))
+    a = d[d.input == f"c+{x}"].set_index(["ckp", "bin"])
+    b = d[d.input == f"c_shuffled+{x}"].set_index(["ckp", "bin"])
+    j = a[["map", "n", "error"]].join(b[["error"]], rsuffix="_shuffled").reset_index()
+    j["gain"] = 1 - j.error / j.error_shuffled
+    agg = j.groupby(["bin", "map"]).agg(gain=("gain", "mean"), lo=("gain", "min"), hi=("gain", "max"),
+                                         err=("error", "mean"), err_sh=("error_shuffled", "mean"), n=("n", "sum"),
+                                         seeds=("gain", "size")).reset_index()
+    agg["cell"] = agg.apply(lambda r: f"{r.gain:+.2f} [{r.lo:+.2f},{r.hi:+.2f}]  {r.err:.2f}/{r.err_sh:.2f}  "
+                                      f"n {int(r.n)}", axis=1)
+    order = sorted(set(agg.bin), key=lambda v: float(str(v).split("-")[0].rstrip("+")))
+    print(f"== {name} ({mode}): within-bin gain mean [min, max] over seeds, errors c+{x} / shuffled, test records")
+    print(agg.pivot_table(index="bin", columns="map", values="cell", aggfunc="first").loc[order].to_string())
+    print()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("csvs", nargs="+")
     ap.add_argument("--x", choices=("obs_hist8", "obs"), required=True, help="the baseline the refit used")
     ap.add_argument("--mode", choices=("balanced", "per_bin"), default="balanced")
+    ap.add_argument("--by-map", action="store_true", help="pools labelled <map>_s<seed>: summarise over seeds per map")
     args = ap.parse_args(argv)
+    if args.by_map:
+        for path in args.csvs:
+            by_map(pd.read_csv(path), args.x, args.mode, path)
+        return
     pd.set_option("display.width", 250)
     for path in args.csvs:
         d = pd.read_csv(path)
