@@ -28,3 +28,9 @@ the same date.
 - `2026-10-05_retrace_null_B.sh` - random-walk and shortest-path references for the returns on B
 - `2026-10-05_B_update200.sh` - B at update 200 (memory peak): collection, read-outs, path fade and thirst pre-return
 - `2026-10-05_trained_2000.sh` - the trained agents at update 2,000: B seeds 1-5 (Act 1 battery, Acts 2-3 core), neighbours seeds 1-5 and Original Hard seeds 1-2 (Act 1; core experiments on seed 1)
+- `2026-10-05_plateau_check.sh` - structured 16 at 2,000 against 5,000 (gate for the Layer 2 framing)
+- `2026-10-06_reruns.sh` - the night's failures: water fade B seed 2 shards 3/6/7 (relative shadow guard), BPTT-8 position battery
+- `2026-10-06_water_fade_B200.sh` - water fade on B at update 200 (Woody)
+- `2026-10-06_water_fade_B400.sh` - water fade on B at update 400 (Woody)
+- `2026-10-06_verify_analyses.sh` - the analyses first run inline on 5-6 October, re-run as committed scripts on a compute node
+- `2026-10-06_prereturn_neighbours.sh` - the seven remaining pre-return variants on both neighbours at 2,000 (Woody)

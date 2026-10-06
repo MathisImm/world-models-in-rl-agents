@@ -365,10 +365,28 @@ EDIT_SCHEMES = ("after_step", "prev_h_and_c")
 # kept on the shadow's value. alpha = 0 then
 # writes nothing and keeps the state equal to its shadow, which is checked at every step.
 FADE_HOLDS = ("pinned", "relative", "shadow")
-# Largest |c - shadow c| an alpha = 0 arm may show. The shadow runs the module's own forward (hooks bypassed), but on
-# one agent where the policy steps all agents at once, so float32 reductions differ; over a 16-step hold that reached
-# 1.0-1.7e-4 on the pilots (2026-10-04). A shadow fed the wrong input or state is off by orders more.
+# Largest |c - shadow c| / max(1, |shadow c|) an alpha = 0 arm may show. The shadow runs the module's own forward
+# (hooks bypassed), but on one agent where the policy steps all agents at once, so float32 reductions differ; over a
+# 16-step hold that reached 1.0-1.7e-4 on the pilots (2026-10-04). Cell units are unbounded - on B seed 2 at 2,000
+# they reach 889 - and float32 keeps about seven digits, so an absolute bound fails on large units by rounding alone
+# (1.5-2.2e-3 there, 2026-10-06): the gap is relative to the unit's size, floored at 1 so small units keep the
+# absolute bound. A shadow fed the wrong input or state is off by orders more.
 SHADOW_TOLERANCE = 1e-3
+
+
+def check_hold(experiment, hold_steps, fade_hold, edit_state):
+    """How a held fade or body ladder is re-applied: --fade-hold is required there and only there."""
+    if (experiment in ("fade", "body") and hold_steps > 0) != (fade_hold is not None):
+        raise ValueError("--fade-hold is required with --experiment fade or body and --hold-steps > 0, "
+                         "and only there")
+    if fade_hold is not None and fade_hold not in FADE_HOLDS:
+        raise ValueError(f"fade_hold must be one of {FADE_HOLDS}, got {fade_hold!r}")
+    if experiment == "body" and fade_hold not in (None, "shadow"):
+        # Until 2026-10-06 body events were never re-applied although --hold-steps was passed: every body ladder
+        # was a single write at the event. A held level is held against an unedited shadow, as the fades are.
+        raise ValueError("a held body ladder holds its level change against a shadow: use --fade-hold shadow")
+    if fade_hold == "shadow" and experiment == "fade" and edit_state != "c":
+        raise ValueError("--fade-hold shadow holds the read-out of c against a shadow c: use --edit-state c")
 
 
 def lstm_step(lstm, x, h, c):
@@ -815,13 +833,7 @@ class InterventionRollout(EpisodeCollector):
         if experiment == "interchange" and (readout is None or readout_h is None or state_stats is None
                                             or state_stats_h is None):
             raise ValueError("interchange needs read-outs of the same target on c (--readout) and h (--readout-h)")
-        if (experiment == "fade" and hold_steps > 0) != (fade_hold is not None):
-            raise ValueError("--fade-hold (pinned or relative) is required with --experiment fade and --hold-steps > 0, "
-                             "and only there")
-        if fade_hold is not None and fade_hold not in FADE_HOLDS:
-            raise ValueError(f"fade_hold must be one of {FADE_HOLDS}, got {fade_hold!r}")
-        if fade_hold == "shadow" and edit_state != "c":
-            raise ValueError("--fade-hold shadow holds the read-out of c against a shadow c: use --edit-state c")
+        check_hold(experiment, hold_steps, fade_hold, edit_state)
         self.fade_hold = fade_hold
         self.skipped_events = 0   # fade events skipped for every arm because one arm's write would exceed the cap
         self.skipped_marginal = 0  # body events of the marginal arm skipped because the drawn level is over the cap
@@ -1402,12 +1414,14 @@ class InterventionRollout(EpisodeCollector):
             delta = self._relative_fade_step(cell, event)
         elif self.fade_hold == "shadow" and "fade_arm" in event:
             delta = self._shadow_fade_step(cell, event)
+        elif self.fade_hold == "shadow" and "body_arm" in event:
+            delta = self._shadow_body_step(cell, event)
         elif event["hold_value"] is not None:
             delta = min_norm_edit(cell, weights, bias, held_target(event), axes)
         else:
             delta = event["hold_delta"]  # erasure arms without a value: repeat the step that removed the subspace
         step_dose = mahalanobis(delta, self.state_cov)
-        if "fade_arm" in event and step_dose > self.max_whitened:
+        if ("fade_arm" in event or "body_arm" in event) and step_dose > self.max_whitened:
             # A held fade step past the cap ends that event's hold, logged; the run goes on. Arm-dependent, so the
             # analyses report the share per arm and are run with these events kept and dropped (--ended-holds).
             event["hold_ended_at"] = len(event["steps"])
@@ -1534,20 +1548,52 @@ class InterventionRollout(EpisodeCollector):
         alpha = FADE_ALPHAS[[f"fade_{int(100 * a):03d}" for a in FADE_ALPHAS].index(arm)]
         return min_norm_edit(cell, weights, bias, (1.0 - alpha) * decoded + alpha * mean_value, axes)
 
-    def _shadow_fade_step(self, cell, event):
-        """One follow step of a shadow fade: step the unedited copy on this step's input, then hold the arm's level
-        relative to it."""
-        weights, bias, axes = self.readout
+    def _step_shadow(self, event):
+        """Step the event's unedited copy of (h, c) on this step's input; returns the edited tensor's shadow and what
+        the read-out says on it, and logs the latter."""
+        weights, bias, _ = self.readout
         x = self.before_head.last_x[event["agent"] - 1].reshape(1, -1)
         h_s, c_s = event["shadow"]
         with torch.no_grad():   # forward(), not __call__: the module's own kernel without the intervention hooks
             _, (h_s, c_s) = self.before_head.lstm.forward(x.to(h_s.dtype)[None], (h_s[None], c_s[None]))
             h_s, c_s = h_s[0], c_s[0]
         event["shadow"] = (h_s, c_s)
-        shadow = c_s.reshape(-1).cpu().numpy().astype(np.float64)
+        shadow = (h_s, c_s)[self.slot].reshape(-1).cpu().numpy().astype(np.float64)
         natural = np.atleast_1d(shadow @ weights + bias)
         pad = lambda v: np.asarray(v).reshape(-1)[:2] if np.asarray(v).size >= 2 else np.array([float(v[0]), np.nan])
         event.setdefault("shadow_decoded", []).append(tuple(float(v) for v in pad(natural)))
+        return shadow, natural
+
+    @staticmethod
+    def _check_shadow_gap(shadow, cell, arm):
+        gap = float((np.abs(shadow - cell) / np.maximum(1.0, np.abs(shadow))).max())
+        if gap > SHADOW_TOLERANCE:
+            raise RuntimeError(f"an unedited arm ({arm}) drifted {gap:.2e} (relative to the unit's size) from its "
+                               f"shadow state; the shadow does not run the network's arithmetic")
+
+    def _shadow_body_step(self, cell, event):
+        """One follow step of a held body ladder: the read-out is set to the shadow's level plus the level change
+        delivered at the event, so the dose stays fixed against the agent's own unedited course; marginal holds its
+        drawn level; blind keeps its complement displacement relative to the shadow with the read-out on the
+        shadow's value; sigma = 0 writes nothing and must track its shadow."""
+        weights, bias, axes = self.readout
+        shadow, natural = self._step_shadow(event)
+        arm = event["body_arm"]
+        if arm == "blind":
+            offset, projector = event["blind"]
+            moved = cell + projector @ (shadow + offset - cell)
+            return moved - cell + min_norm_edit(moved, weights, bias, natural, axes)
+        if arm == "marginal":
+            return min_norm_edit(cell, weights, bias, event["body_target"], axes)
+        if not np.any(event["body_change"]):
+            self._check_shadow_gap(shadow, cell, arm)
+        return min_norm_edit(cell, weights, bias, natural + event["body_change"], axes)
+
+    def _shadow_fade_step(self, cell, event):
+        """One follow step of a shadow fade: step the unedited copy on this step's input, then hold the arm's level
+        relative to it."""
+        weights, bias, axes = self.readout
+        shadow, natural = self._step_shadow(event)
         arm = event["fade_arm"]
         if arm == "blind":
             # the complement displacement is held fixed relative to the shadow, and what it leaks into the read-out
@@ -1560,10 +1606,7 @@ class InterventionRollout(EpisodeCollector):
             return min_norm_edit(cell, weights, bias, natural[:2] @ np.array([[c_, s_], [-s_, c_]]), axes)
         alpha = FADE_ALPHAS[[f"fade_{int(100 * a):03d}" for a in FADE_ALPHAS].index(arm)]
         if alpha == 0.0:
-            gap = float(np.abs(shadow - cell).max())
-            if gap > SHADOW_TOLERANCE:
-                raise RuntimeError(f"an alpha = 0 arm drifted {gap:.2e} from its shadow state; the shadow does not "
-                                   f"run the network's arithmetic")
+            self._check_shadow_gap(shadow, cell, arm)
         mean_value = np.atleast_1d(self.state_mean @ weights + bias)
         return min_norm_edit(cell, weights, bias, (1.0 - alpha) * natural + alpha * mean_value, axes)
 
@@ -1613,7 +1656,16 @@ class InterventionRollout(EpisodeCollector):
             else:
                 sigma = self.body_sigmas[-1] if arm == "blind" else self.body_sigmas[arms.index(arm)]
                 full = unit * (sigma / per_unit)
-            delta = subspace_edit(full, weights, self.state_cov, self.rng, self.state_chol) if arm == "blind" else full
+            shadow = blind = None
+            if self.fade_hold == "shadow":   # the unedited state this step, before anything is written
+                shadow = (state[0][:, aid - 1].reshape(1, -1).clone(), state[1][:, aid - 1].reshape(1, -1).clone())
+            if arm == "blind" and self.fade_hold == "shadow":
+                delta, projector = blind_offset(full, weights, self.state_cov, self.rng, self.state_chol)
+                blind = (delta, projector)
+            elif arm == "blind":
+                delta = subspace_edit(full, weights, self.state_cov, self.rng, self.state_chol)
+            else:
+                delta = full
             self._level_pool.append(float(np.atleast_1d(decoded)[0]))   # every observed level feeds the marginal
             edited = cell + delta
             self._write(state, aid, edited)
@@ -1628,6 +1680,8 @@ class InterventionRollout(EpisodeCollector):
                            "state_mahalanobis": self._state_plausibility(edited),
                            "hold_value": None if arm == "blind" else after, "hold_delta": delta,
                            "hold_sign": HOLD_MOVEMENT_SIGN[self.edit_target],
+                           "body_arm": arm, "body_change": after - decoded,
+                           "body_target": np.atleast_1d(target) if arm == "marginal" else None, "shadow": shadow, "blind": blind,
                            "context": getattr(self, "_context", {}).get(aid)})
         return events
 
@@ -1814,7 +1868,8 @@ class InterventionRollout(EpisodeCollector):
                     event["ate"] = event.get("ate", 0) or vitals[aid][1] > event["food_before"]
                     event["water_before"], event["food_before"] = vitals[aid][2], vitals[aid][1]
                     followed.append(event)
-                    if self.experiment in ("edit", "erase", "transplant", "fade") and len(event["steps"]) <= self.hold_steps \
+                    if self.experiment in ("edit", "erase", "transplant", "fade", "body") \
+                            and len(event["steps"]) <= self.hold_steps \
                             and "hold_ended_at" not in event:
                         held.append(event)  # written again before the head reads this step's state
             busy = {e["agent"] for e in pending} | {e["agent"] for e in events if e["episode"] == ep}
@@ -2216,7 +2271,8 @@ def parse_args(argv=None):
     p.add_argument("--fade-hold", choices=FADE_HOLDS, default=None,
                    help="fade with --hold-steps: re-pin the event's value (pinned), re-remove alpha of the current "
                         "read-out each step (relative), or hold (1 - alpha) times the value of an unedited shadow "
-                        "state plus alpha times the mean value (shadow); required there and only there")
+                        "state plus alpha times the mean value (shadow); body with --hold-steps: shadow only, the "
+                        "level change of the event held against an unedited shadow; required there and only there")
     p.add_argument("--freeze-actions", action="store_true",
                    help="replay the natural episode's actions instead of the policy's, so an edited agent sees "
                         "exactly the observations of the unedited run: what survives is the recurrence's own memory, "

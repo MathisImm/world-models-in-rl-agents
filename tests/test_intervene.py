@@ -1288,6 +1288,25 @@ def test_a_shadow_fade_holds_a_level_relative_to_the_unedited_state():
     assert np.allclose(after, shadow) and len(event["shadow_decoded"]) == 1
     with pytest.raises(RuntimeError, match="drifted"):
         run("fade_000", np.zeros(d))
+    # rounding on a large unit is not drift: the gap is relative to the unit's size (B seed 2 reaches |c| = 889)
+    big = rng.standard_normal(d)
+    big[0] = 800.0
+    def run_big(cell_offset):
+        h0, c0 = torch.randn(1, d, dtype=torch.float64), torch.tensor(big.reshape(1, d))
+        event = {"agent": 1, "arm": "fade_000", "fade_arm": "fade_000", "scramble_angle": float("nan"),
+                 "shadow": (h0, c0), "blind": None, "hold_value": None, "hold_delta": None, "steps": [(0, 0)]}
+        with torch.no_grad():
+            _, c_s = lstm_step(lstm, x, h0, c0)
+        cell = c_s.reshape(-1).numpy().copy()
+        cell[np.argmax(np.abs(cell))] += cell_offset
+        state = (torch.zeros(1, 1, d, dtype=torch.float64), torch.tensor(cell.reshape(1, 1, d)))
+        self._reapply(state, event)
+    with torch.no_grad():
+        big_next = lstm_step(lstm, x, torch.zeros(1, d, dtype=torch.float64), torch.tensor(big.reshape(1, d)))[1]
+    assert float(big_next.abs().max()) > 100              # the large unit survives the step, so the case is tested
+    run_big(2e-3)                                         # about 1e-5 of a large unit: rounding, passes
+    with pytest.raises(RuntimeError, match="drifted"):
+        run_big(5.0)                                      # a few per cent of it: a real mismatch still fails
     shadow, after, _ = run("fade_050", rng.standard_normal(d))
     assert np.allclose(after @ weights, 0.5 * (shadow @ weights), atol=1e-9)        # a level, not (1 - a) of now
     shadow, after, _ = run("scramble", rng.standard_normal(d), angle=np.pi / 2)
@@ -1298,6 +1317,72 @@ def test_a_shadow_fade_holds_a_level_relative_to_the_unedited_state():
     shadow, after, _ = run("blind", cell, blind=(offset, projector))
     assert np.allclose(after @ weights, shadow @ weights, atol=1e-9)                  # the read-out stays on the shadow
     assert np.linalg.norm(projector @ (after - shadow - offset)) < 0.5 * np.linalg.norm(projector @ (cell - shadow - offset))
+
+
+def test_a_held_body_ladder_keeps_its_level_change_against_the_shadow():
+    """Body events were never re-applied before 2026-10-06 (the hold list left out "body"). Held, a dose arm sets the
+    read-out to the shadow's level plus the change delivered at the event, on h or c; marginal holds its drawn level;
+    blind keeps the read-out on the shadow; sigma = 0 writes nothing and must track its shadow."""
+    import numpy as np
+    import pytest
+    import torch
+
+    from rlmt_repro.collection.intervene import InterventionRollout, blind_offset, lstm_step
+
+    torch.manual_seed(2)
+    d, n_in = 6, 4
+    lstm = torch.nn.LSTM(n_in, d).double()
+    rng = np.random.default_rng(4)
+    weights, bias = rng.standard_normal((d, 1)), np.zeros(1)
+    x = torch.randn(1, n_in, dtype=torch.float64)
+    for slot in (0, 1):
+        self = object.__new__(InterventionRollout)
+        self.fade_hold, self.max_whitened, self.experiment = "shadow", 10.0, "body"
+        self.readout, self.slot, self.state_cov = (weights, bias, None), slot, np.eye(d)
+        self.state_mean, self.state_chol, self.rng = np.zeros(d), None, np.random.default_rng(0)
+        self.before_head = type("H", (), {"sync_h": staticmethod(lambda state, index: None), "lstm": lstm,
+                                          "last_x": x})
+
+        def run(arm, cell, change=np.zeros(1), target=None, blind=None):
+            h0, c0 = torch.randn(1, d, dtype=torch.float64), torch.randn(1, d, dtype=torch.float64)
+            event = {"agent": 1, "arm": arm, "body_arm": arm, "body_change": change, "body_target": target,
+                     "shadow": (h0, c0), "blind": blind, "hold_value": None, "hold_delta": None, "steps": [(0, 0)]}
+            with torch.no_grad():
+                shadow = lstm_step(lstm, x, h0, c0)[slot].reshape(-1).numpy()
+            if cell is None:
+                cell = shadow.copy()
+            state = [torch.zeros(1, 1, d, dtype=torch.float64), torch.zeros(1, 1, d, dtype=torch.float64)]
+            state[slot] = torch.tensor(cell.reshape(1, 1, d))
+            self._reapply(state, event)
+            return shadow, state[slot][0, 0].numpy(), event
+
+        shadow, after, event = run("sigma_0", None)
+        assert np.allclose(after, shadow) and len(event["shadow_decoded"]) == 1
+        with pytest.raises(RuntimeError, match="drifted"):
+            run("sigma_0", np.zeros(d))
+        shadow, after, _ = run("sigma_1p2", rng.standard_normal(d), change=np.array([-3.0]))
+        assert np.allclose(after @ weights, shadow @ weights - 3.0, atol=1e-9)    # a change, not a fixed level
+        shadow, after, _ = run("marginal", rng.standard_normal(d), target=np.array([7.0]))
+        assert np.allclose(after @ weights, 7.0, atol=1e-9)
+        offset, projector = blind_offset(np.ones(d), weights, np.eye(d), np.random.default_rng(5))
+        shadow, after, _ = run("blind", rng.standard_normal(d), blind=(offset, projector))
+        assert np.allclose(after @ weights, shadow @ weights, atol=1e-9)
+
+
+def test_a_held_body_ladder_needs_the_shadow_hold():
+    import pytest
+
+    from rlmt_repro.collection.intervene import check_hold
+
+    check_hold("body", 16, "shadow", "h")
+    check_hold("body", 16, "shadow", "c")
+    check_hold("body", 0, None, "h")
+    with pytest.raises(ValueError, match="required"):
+        check_hold("body", 16, None, "h")
+    with pytest.raises(ValueError, match="use --fade-hold shadow"):
+        check_hold("body", 16, "relative", "c")
+    with pytest.raises(ValueError, match="use --edit-state c"):
+        check_hold("fade", 16, "shadow", "h")
 
 
 def test_fade_skips_an_event_for_every_arm_when_any_arm_would_exceed_the_cap():
