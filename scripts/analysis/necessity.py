@@ -77,6 +77,44 @@ def contrast(values, arms, episodes, arm, reference, rng, draws=DRAWS):
     return float(diff[0]), float(lo), float(hi), int(a.sum())
 
 
+# Behaviours the scramble arm is a floor for: a rotated value still points somewhere, so it removes approach to the
+# true target but not, e.g., how straight the agent walks (on the path fade, straightness gives "shares" of 4-11 because
+# scramble barely changes it; 2026-10-06). The share is reported only for these.
+SHARE_METRICS = {"water_fade": ("toward_own", "arrived", "drank"), "path_fade": ("forward",)}
+
+
+def share_accounted(values, arms, episodes, rng, floor="scramble", draws=DRAWS):
+    """The share of a behaviour the faded content accounts for (agreed 2026-10-04, results tree II.4):
+
+        share = (y(alpha = 0) - y(alpha = 1)) / (y(alpha = 0) - y(floor)),
+
+    the alpha = 1 effect over the gap between natural behaviour and a floor - by default the scramble arm, which keeps
+    the content's size and machinery but destroys its correspondence with the world. 1 means removing the content takes
+    the behaviour all the way down to the floor; 0 means removal changes nothing. All three means share each bootstrap
+    draw of episodes. Refused (None) when the gap's interval includes zero: the ratio is then not defined."""
+    names = ("fade_000", "fade_100", floor)
+    keep = ~np.isnan(values) & np.isin(arms, names)
+    values, arms, episodes = values[keep], arms[keep], episodes[keep]
+    masks = [arms == n for n in names]
+    if min(m.sum() for m in masks) < 50:
+        return None
+    unique, index = np.unique(episodes, return_inverse=True)
+    sums = [_episode_sums(np.where(m, values, 0.0), index, len(unique)) for m in masks]
+    counts = [_episode_sums(m.astype(float), index, len(unique)) for m in masks]
+    w = np.vstack([np.ones(len(unique)),
+                   *[np.bincount(rng.integers(0, len(unique), len(unique)), minlength=len(unique))
+                     for _ in range(draws)]]).astype(float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        m0, m1, mf = ((w @ s_) / (w @ c_) for s_, c_ in zip(sums, counts))
+        gap = m0 - mf
+        share = (m0 - m1) / gap
+    glo, ghi = np.nanpercentile(gap[1:], [2.5, 97.5])
+    if glo <= 0 <= ghi:
+        return None
+    lo, hi = np.nanpercentile(share[1:], [2.5, 97.5])
+    return float(share[0]), float(lo), float(hi), int(masks[1].sum())
+
+
 def outcomes(d, k, resource):
     """Per-event outcomes at follow step k: heading, arrival at the remembered cell, and consumption."""
     own = d[["own_dr", "own_dc"]].to_numpy(float)
@@ -234,6 +272,13 @@ def summarise(d, steps, rng, path):
                         rows.append({"run": run, "resource": resource, "need": need, "step": k, "metric": name,
                                      "arm": f"{other} - fade_000", "alpha": np.nan, "value": point,
                                      "ci_low": lo, "ci_high": hi, "events": n})
+                fit = (share_accounted(values, arms, part.episode.to_numpy(), rng)
+                       if name in SHARE_METRICS["water_fade"] else None)
+                if fit is not None:
+                    point, lo, hi, n = fit
+                    rows.append({"run": run, "resource": resource, "need": need, "step": k, "metric": name,
+                                 "arm": "share accounted (scramble floor)", "alpha": np.nan, "value": point,
+                                 "ci_low": lo, "ci_high": hi, "events": n})
                 # The fit that separates the two: the ladder and blind on how much was actually removed and how hard
                 # the write was. Blind writes the full dose and removes nothing, so the two come apart. Scramble is
                 # left out: it rotates rather than removes, and "removed along the original direction" would count
@@ -265,6 +310,35 @@ def ended_holds(d, mode, name):
     return (d if mode == "keep" else d[~ended]), share
 
 
+SHADOW_DRIFT = ("keep", "drop")
+SHADOW_TOLERANCE = 1e-3     # collection/intervene.py SHADOW_TOLERANCE
+SHADOW_FLAG_LIMIT = 0.05    # collection/intervene.py SHADOW_FLAG_LIMIT
+
+
+def shadow_drift(d, mode, name):
+    """Events whose unedited arm drifted from its shadow by more than the tolerance (intervene.py records the largest
+    gap of every alpha = 0 / sigma = 0 event since 2026-10-07; rounding amplified along an unstable unit, about one
+    event in 500 on B seed 2). Prints the count per arm; refuses when more than SHADOW_FLAG_LIMIT of the measured
+    events are flagged, which a shadow running the wrong arithmetic would produce; with flagged events, the caller
+    must say whether to keep or drop them. Only unedited arms can be measured, so read the results both ways."""
+    if "shadow_gap_max" not in d.columns:
+        print(f"{name}: no shadow_gap_max column (collected before 2026-10-07; drift then stopped the run)")
+        return d
+    gap = pd.to_numeric(d.shadow_gap_max, errors="coerce")
+    measured, flagged = gap.notna(), gap > SHADOW_TOLERANCE
+    counts = pd.DataFrame({"measured": measured.groupby(d.arm).sum(), "flagged": flagged.groupby(d.arm).sum()})
+    print(f"{name}: unedited events drifting more than {SHADOW_TOLERANCE:g} from the shadow\n"
+          f"{counts[counts.measured > 0].to_string()}\n")
+    if measured.sum() and flagged.sum() / measured.sum() > SHADOW_FLAG_LIMIT:
+        raise SystemExit(f"{name}: {flagged.sum()} of {measured.sum()} unedited events drift from their shadow - "
+                         "more than rare rounding growth; the shadow does not run the network's arithmetic")
+    if not flagged.any():
+        return d
+    if mode not in SHADOW_DRIFT:
+        raise SystemExit(f"{name}: {flagged.sum()} events drift from their shadow; pass --shadow-drift keep or drop")
+    return d if mode == "keep" else d[~flagged]
+
+
 def pooled_runs(paths):
     """One frame per run, with every shard of that run pooled.
 
@@ -294,6 +368,10 @@ def main(argv=None):
     ap.add_argument("--steps", default="4,8,16")
     ap.add_argument("--ended-holds", choices=ENDED_HOLDS, required=True,
                     help="keep or drop events whose hold was ended by the dose cap")
+    ap.add_argument("--shadow-drift", choices=SHADOW_DRIFT, default=None,
+                    help="keep or drop events whose unedited arm drifted from its shadow; required when there are any")
+    ap.add_argument("--compact", type=int, default=None, metavar="STEP",
+                    help="one line per run at this follow step instead of the full table")
     ap.add_argument("--split-alignment", action="store_true",
                     help="report every result separately by how aligned the remembered resource is with the 8-step "
                          "path offset (|cos| < 0.5, 0.5-0.9, >= 0.9)")
@@ -304,6 +382,7 @@ def main(argv=None):
     for name, d in pooled_runs(args.csvs):
         d, share = ended_holds(d, args.ended_holds, name)
         print(f"{name}: share of events whose hold ended at the dose cap, by arm\n{share.round(4).to_string()}\n")
+        d = shadow_drift(d, args.shadow_drift, name)
         if not args.split_alignment:
             frames.append(pd.DataFrame(summarise(d, steps, rng, name)).assign(file=name))
             continue
@@ -318,7 +397,29 @@ def main(argv=None):
     out = pd.concat(frames)
     pd.set_option("display.width", 220)
     pd.set_option("display.max_rows", 800)
+    if args.compact is not None:
+        compact(out, args.compact)
+        return
     print(out.round(3).to_string(index=False))
+
+
+def compact(out, k):
+    """One line per run (and need, and alignment if split) at follow step k: drinking and heading toward the remembered
+    target at alpha 0 and 1, their slope on alpha, scramble against alpha 0, and the share accounted for."""
+    o = out[out.step == k]
+    if o.empty:
+        raise SystemExit(f"no rows at step {k}; pass a step that is in --steps")
+    keys = ["file", "need"] + (["alignment"] if "alignment" in o.columns else [])
+    cell = lambda r: (f"{r.value:+.3f} [{r.ci_low:+.3f}, {r.ci_high:+.3f}]" if r.ci_low == r.ci_low
+                      else f"{r.value:.3f}")
+    o = o.assign(cell=o.apply(cell, axis=1))
+    for metric in ("drank", "toward_own"):
+        t = o[(o.metric == metric) & o.arm.isin(["fade_000", "fade_100", "slope on alpha", "scramble - fade_000",
+                                                  "share accounted (scramble floor)"])]
+        print(f"\n== {metric}, step {k}")
+        cols = ["fade_000", "fade_100", "slope on alpha", "scramble - fade_000", "share accounted (scramble floor)"]
+        # a share refused for this metric (gap to the floor includes zero) shows as NaN, not as a missing column
+        print(t.pivot_table(index=keys, columns="arm", values="cell", aggfunc="first").reindex(columns=cols).to_string())
 
 
 if __name__ == "__main__":

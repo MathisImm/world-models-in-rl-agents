@@ -144,3 +144,58 @@ def test_path_alignment_is_the_absolute_cosine_of_resource_and_path_offsets_and_
     assert np.allclose(got[:3], [1.0, 0.0, np.sqrt(0.5)]) and np.isnan(got[3])
     with pytest.raises(SystemExit):
         nec.path_alignment(d.drop(columns="past8_dc"))
+
+
+def test_share_accounted_is_the_alpha_one_effect_over_the_gap_to_the_floor():
+    import numpy as np
+
+    rng = np.random.default_rng(0)
+    n = 300
+    arms = np.repeat(["fade_000", "fade_100", "scramble"], n)
+    episodes = np.tile(np.arange(n) % 60, 3)
+    values = np.r_[np.full(n, 1.0), np.full(n, 0.4), np.full(n, 0.0)] + rng.normal(0, 0.05, 3 * n)
+    point, lo, hi, events = nec.share_accounted(values, arms, episodes, rng)
+    assert abs(point - 0.6) < 0.03 and lo < 0.6 < hi and events == n
+    flat = np.r_[np.full(n, 1.0), np.full(n, 0.4), np.full(n, 1.0)] + rng.normal(0, 0.05, 3 * n)
+    assert nec.share_accounted(flat, arms, episodes, rng) is None    # no gap to the floor: undefined
+
+
+def test_shadow_drift_reports_requires_a_choice_and_refuses_a_broken_shadow():
+    import numpy as np
+    import pandas as pd
+    import pytest
+
+    n = 1000
+    arms = np.where(np.arange(n) % 2, "fade_000", "fade_100")
+    gap = np.where(arms == "fade_000", 1e-6, np.nan)
+    d = pd.DataFrame({"arm": arms, "shadow_gap_max": gap})
+    assert len(nec.shadow_drift(d, None, "clean")) == n                  # nothing flagged: no choice needed
+    rare = d.copy()
+    rare.loc[1, "shadow_gap_max"] = 2e-3                                   # one unedited event drifts
+    with pytest.raises(SystemExit, match="--shadow-drift"):
+        nec.shadow_drift(rare, None, "rare")
+    assert len(nec.shadow_drift(rare, "keep", "rare")) == n and len(nec.shadow_drift(rare, "drop", "rare")) == n - 1
+    broken = d.copy()
+    broken.loc[broken.arm == "fade_000", "shadow_gap_max"] = 0.5          # every unedited event drifts
+    with pytest.raises(SystemExit, match="wrong arithmetic|does not run"):
+        nec.shadow_drift(broken, "keep", "broken")
+    old = d.drop(columns="shadow_gap_max")
+    assert len(nec.shadow_drift(old, None, "old")) == n                    # files from before the change pass as they are
+
+
+def test_trip_phase_is_relative_to_the_main_water():
+    import importlib.util
+    import pathlib
+
+    import numpy as np
+    import pandas as pd
+
+    spec = importlib.util.spec_from_file_location(
+        "path_fade", pathlib.Path(__file__).resolve().parents[1] / "scripts" / "analysis" / "path_fade.py")
+    pf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pf)
+    d = pd.DataFrame({"home_dr": [0.0, 0.0, np.nan], "home_dc": [10.0, 2.0, np.nan],
+                      "past8_dr": [0.0, 0.0, 0.0], "past8_dc": [6.0, -6.0, 3.0]})
+    # 1: home 10 east, 8 steps ago it stood 6 east: then 4 from home, now 10 - walking away (outbound)
+    # 2: home 2 east, 8 steps ago 6 west: then 8 from home, now 2 - walking toward it (inbound)
+    assert list(pf.trip_phase(d)) == ["outbound", "inbound", "no main water"]

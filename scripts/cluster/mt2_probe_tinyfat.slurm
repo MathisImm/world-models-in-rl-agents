@@ -3,7 +3,7 @@
 #SBATCH --time=24:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=32
+#SBATCH --cpus-per-task=24
 #SBATCH --output=<CLUSTER_HOME>/logs/mt2/probe_%x_%j.log
 #SBATCH --export=NONE
 #
@@ -19,6 +19,8 @@
 #       --mlp-max-epochs 100 --mlp-patience 10 --rff-dim 2048 --out-dir <root>/probes/chain_job_273_010000
 #
 # Relative paths are relative to the repository checkout.
+# 24 CPUs, not 32: the broadwell256 and long256 nodes have 24 cores, and with 32 a job can only wait for the busy
+# work partition (2026-10-07: 158 jobs pending while 13 broadwell and long256 nodes stood idle).
 set -euo pipefail
 unset SLURM_EXPORT_ENV
 

@@ -371,7 +371,13 @@ FADE_HOLDS = ("pinned", "relative", "shadow")
 # they reach 889 - and float32 keeps about seven digits, so an absolute bound fails on large units by rounding alone
 # (1.5-2.2e-3 there, 2026-10-06): the gap is relative to the unit's size, floored at 1 so small units keep the
 # absolute bound. A shadow fed the wrong input or state is off by orders more.
+# Since 2026-10-07 the gap is recorded, not enforced: on B seed 2 a rounding difference of 1e-7 grew 2-3x per step along
+# one unstable unit to 1.5e-3 by step 15 (about one event in 500; 99.9 % of checks below 3e-5), stopping whole shards.
+# Every unedited arm's event now carries its largest gap (shadow_gap_max, shadow_gap_step); the analyses report the
+# events over SHADOW_TOLERANCE per arm, need --shadow-drift keep|drop when there are any, and refuse when more than
+# SHADOW_FLAG_LIMIT of the unedited events are flagged - what a shadow running the wrong arithmetic would produce.
 SHADOW_TOLERANCE = 1e-3
+SHADOW_FLAG_LIMIT = 0.05
 
 
 def check_hold(experiment, hold_steps, fade_hold, edit_state):
@@ -1581,9 +1587,8 @@ class InterventionRollout(EpisodeCollector):
                 fh.write(f"{event.get('episode', '')},{event['agent']},{len(event['steps'])},{arm},{gap:.6e},{unit},"
                          f"{float(shadow[unit]):.6e},{float(cell[unit]):.6e},{float(np.abs(shadow).max()):.6e},"
                          f"{float(np.abs(shadow - cell).max()):.6e}\n")
-        if gap > SHADOW_TOLERANCE:
-            raise RuntimeError(f"an unedited arm ({arm}) drifted {gap:.2e} (relative to the unit's size) from its "
-                               f"shadow state; the shadow does not run the network's arithmetic")
+        if event is not None and gap > event.get("shadow_gap_max", -1.0):
+            event["shadow_gap_max"], event["shadow_gap_step"] = gap, len(event["steps"])
 
     def _shadow_body_step(self, cell, event):
         """One follow step of a held body ladder: the read-out is set to the shadow's level plus the level change
@@ -1747,7 +1752,7 @@ class InterventionRollout(EpisodeCollector):
                    "resource", "donor_need", "mode", "patch_variable", "patch_true",
                    "patch_value",
                    "prior_events", "replay_prefix_ok", "donor_replay_prefix_ok", "held_whitened", "edit_scheme",
-                   "fade_hold", "hold_ended_at",
+                   "fade_hold", "hold_ended_at", "shadow_gap_max", "shadow_gap_step",
                    "edit_whitened_h", "held_whitened_h", "frozen_actions", "move_tv", "move_toward_injected",
                    "move_toward_own", "state_mahalanobis", "natural_mahalanobis",
                    "scramble_angle"]
@@ -2134,6 +2139,7 @@ class InterventionRollout(EpisodeCollector):
                "prior_events": event.get("prior_events", ""), **self._replay_columns(event),
                "held_whitened": event.get("held_whitened", ""), "edit_scheme": self.edit_scheme,
                "fade_hold": self.fade_hold or "", "hold_ended_at": event.get("hold_ended_at", ""),
+               "shadow_gap_max": event.get("shadow_gap_max", ""), "shadow_gap_step": event.get("shadow_gap_step", ""),
                "frozen_actions": int(self.freeze_actions),
                "edit_whitened_h": event.get("edit_whitened_h", ""), "held_whitened_h": event.get("held_whitened_h", ""),
                "move_tv": event.get("move_tv", ""),

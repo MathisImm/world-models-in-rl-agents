@@ -20,7 +20,9 @@ Outcomes over the first k follow steps, counted on moves (stays and blocked move
 Momentum and avoidance are kept apart by reporting onto_trail twice: as is, and with straightness as a covariate, since
 a straighter agent re-enters its trail less without avoiding anything (outbound_avoidance.py).
 
-Reported per need class and step: arm means, the slope on alpha, blind and scramble against alpha = 0, all with
+Reported per need class and step: arm means, the slope on alpha, blind and scramble against alpha = 0, the share of the
+behaviour the trace accounts for (necessity.share_accounted, scramble as the floor; forward only, the one outcome scramble
+is a floor for), all with
 episode-bootstrap intervals; shards of one run are pooled (necessity.pooled_runs).
 """
 import argparse
@@ -105,6 +107,12 @@ def summarise(d, steps, rng, name):
                         rows.append({"run": name, "need": need, "step": k, "metric": metric,
                                      "arm": f"{other} - fade_000", "value": fit[0], "ci_low": fit[1],
                                      "ci_high": fit[2], "events": fit[3]})
+                fit = (nec.share_accounted(values, arms, episodes, rng)
+                       if metric in nec.SHARE_METRICS["path_fade"] else None)
+                if fit is not None:
+                    rows.append({"run": name, "need": need, "step": k, "metric": metric,
+                                 "arm": "share accounted (scramble floor)", "value": fit[0], "ci_low": fit[1],
+                                 "ci_high": fit[2], "events": fit[3]})
             # Avoidance net of directedness: alpha and straightness together, on the ladder arms.
             ladder = np.isfinite(alpha)
             both = nec.partial_slopes(np.where(ladder, got["onto_trail"], np.nan),
@@ -122,6 +130,14 @@ def main(argv=None):
     ap.add_argument("--steps", default="4,8,16")
     ap.add_argument("--ended-holds", choices=nec.ENDED_HOLDS, required=True,
                     help="keep or drop events whose hold was ended by the dose cap")
+    ap.add_argument("--split-phase", action="store_true",
+                    help="report every result separately by trip phase: outbound, inbound (relative to the main water) "
+                         "or no main water yet")
+    ap.add_argument("--context", action="store_true", help="print the situation at the event per need first")
+    ap.add_argument("--compact", type=int, default=None, metavar="STEP",
+                    help="one line per run and need at this follow step instead of the full table")
+    ap.add_argument("--shadow-drift", choices=nec.SHADOW_DRIFT, default=None,
+                    help="keep or drop events whose unedited arm drifted from its shadow; required when there are any")
     args = ap.parse_args(argv)
     steps = [int(s) for s in args.steps.split(",") if s]
     rng = np.random.default_rng(0)
@@ -129,11 +145,74 @@ def main(argv=None):
     for name, d in nec.pooled_runs(args.csvs):
         d, share = nec.ended_holds(d, args.ended_holds, name)
         print(f"{name}: share of events whose hold ended at the dose cap, by arm\n{share.round(4).to_string()}\n")
-        frames.append(pd.DataFrame(summarise(d, steps, rng, name)))
+        d = nec.shadow_drift(d, args.shadow_drift, name)
+        if args.context:
+            context(d, name)
+        if not args.split_phase:
+            frames.append(pd.DataFrame(summarise(d, steps, rng, name)))
+            continue
+        phase = trip_phase(d)
+        for p_ in PHASES:
+            if (phase == p_).sum():
+                frames.append(pd.DataFrame(summarise(d[phase == p_], steps, rng, f"{name} [{p_}]")))
     out = pd.concat(frames)
     pd.set_option("display.width", 220)
     pd.set_option("display.max_rows", 800)
+    if args.compact is not None:
+        compact(out, args.compact)
+        return
     print(out.round(4).to_string(index=False))
+
+
+PHASES = ("outbound", "inbound", "no main water")
+
+
+def trip_phase(d):
+    """Where the agent is on its trip at the event, from its main water (the water drunk from in the most bouts,
+    "home"): outbound if it is farther from it than 8 steps ago, inbound if nearer, level counts as outbound only when
+    it moved at all (walking events always did). Agents with no main water yet are their own class."""
+    home = d[["home_dr", "home_dc"]].to_numpy(float)
+    past = d[["past8_dr", "past8_dc"]].to_numpy(float)
+    now, then = np.abs(home).sum(1), np.abs(home - past).sum(1)
+    phase = np.where(now > then, "outbound", "inbound")
+    return np.where(np.isnan(home).any(1), "no main water", phase)
+
+
+def context(d, name):
+    """The situation at the event, per need: steps since the last drink, distance to the last drinking site and to the
+    main water, distance to the nearest remembered foliage, how far it walked in 8 steps, and the trip phase."""
+    dist = lambda prefix: np.abs(d[[f"{prefix}_dr", f"{prefix}_dc"]].to_numpy(float)).sum(1)
+    c = pd.DataFrame({"need": d.need, "since_drink": d.since_drink, "to_last_drink": dist("last_drink"),
+                      "to_main_water": dist("home"), "to_foliage": dist("foliage"), "walked_8": dist("past8"),
+                      "phase": trip_phase(d)})
+    t = c.groupby("need").agg(events=("need", "size"), since_drink=("since_drink", "median"),
+                              to_last_drink=("to_last_drink", "median"), to_main_water=("to_main_water", "median"),
+                              to_foliage=("to_foliage", "median"), walked_8=("walked_8", "median"))
+    t = t.join(pd.crosstab(c.need, c.phase, normalize="index").round(2))
+    print(f"{name}: situation at the event (medians; phase shares)\n{t.to_string()}\n")
+
+
+def compact(out, k):
+    """One line per run and need at follow step k: forward, straightness and trail re-entry at alpha 0 and 1, the share
+    of forward progress the trace accounts for, and how far a scramble turns the agent (runs side by side)."""
+    o = out[out.step == k]
+    if o.empty:
+        raise SystemExit(f"no rows at step {k}; pass a step that is in --steps")
+    def get(metric, arm, field="value"):
+        r = o[(o.metric == metric) & (o.arm == arm)].set_index(["run", "need"])[field]
+        return r
+    t = pd.DataFrame({
+        "forward a0": get("forward", "fade_000"), "forward a1": get("forward", "fade_100"),
+        "share": get("forward", "share accounted (scramble floor)"),
+        "share lo": get("forward", "share accounted (scramble floor)", "ci_low"),
+        "share hi": get("forward", "share accounted (scramble floor)", "ci_high"),
+        "straight a0": get("straight", "fade_000"), "straight a1": get("straight", "fade_100"),
+        "trail a0": get("onto_trail", "fade_000"), "trail a1": get("onto_trail", "fade_100"),
+        "scramble turn": get("turn_toward_installed", "scramble"),
+        "events a0": get("forward", "fade_000", "events")})
+    print(f"step {k}: forward per move, share of it the trace accounts for [interval], straightness, trail re-entry, "
+          f"scramble turn (cosine difference, -2..2)")
+    print(t.round(2).to_string())
 
 
 if __name__ == "__main__":

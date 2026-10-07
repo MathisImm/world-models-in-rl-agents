@@ -88,6 +88,7 @@ def summarise(d, steps, rng, path):
                 for label, (point, lo, hi, n) in zip(("slope on delivered", "slope on written"), fit):
                     rows.append({**base, "step": "window", "metric": name, "arm": label, "value": point,
                                  "ci_low": lo, "ci_high": hi, "events": n, "dose": np.nan})
+            rows += contrasts(values, part, episodes, rng, {**base, "step": "window", "metric": name})
         for k in steps:
             values = toward_own(part, k)
             for arm, sub in part.groupby("arm"):
@@ -101,6 +102,22 @@ def summarise(d, steps, rng, path):
                 for label, (point, lo, hi, n) in zip(("slope on delivered", "slope on written"), fit):
                     rows.append({**base, "step": k, "metric": "toward_own", "arm": label, "value": point,
                                  "ci_low": lo, "ci_high": hi, "events": n, "dose": np.nan})
+            rows += contrasts(values, part, episodes, rng, {**base, "step": k, "metric": "toward_own"})
+    return rows
+
+
+def contrasts(values, part, episodes, rng, base):
+    """The largest dose and the blind arm (same write, read-out untouched) against sigma = 0, with episode intervals
+    (2026-10-07): the effect of moving the decoded level, and of writing that much without moving it."""
+    arms = part.arm.to_numpy()
+    top = max((a for a in set(arms) if a.startswith("sigma_")), key=lambda a: float(a[6:].replace("p", ".")))
+    rows = []
+    for arm in (top, "blind"):
+        fit = _nec.contrast(values, arms, episodes, arm, "sigma_0", rng)
+        if fit is not None:
+            point, lo, hi, n = fit
+            rows.append({**base, "arm": f"{arm} - sigma_0", "value": point, "ci_low": lo, "ci_high": hi,
+                         "events": n, "dose": np.nan})
     return rows
 
 
@@ -108,10 +125,16 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("csvs", nargs="+")
     ap.add_argument("--steps", default="4,8,16")
+    ap.add_argument("--shadow-drift", choices=_nec.SHADOW_DRIFT, default=None,
+                    help="held ladders: keep or drop sigma-0 events that drifted from their shadow (required if any)")
     args = ap.parse_args(argv)
     steps = [int(s) for s in args.steps.split(",") if s]
     rng = np.random.default_rng(0)
-    out = pd.concat([pd.DataFrame(summarise(pd.read_csv(p), steps, rng, p)).assign(file=p) for p in args.csvs])
+    frames = []
+    for p in args.csvs:
+        d = _nec.shadow_drift(pd.read_csv(p), args.shadow_drift, p)
+        frames.append(pd.DataFrame(summarise(d, steps, rng, p)).assign(file=p))
+    out = pd.concat(frames)
     pd.set_option("display.width", 220)
     pd.set_option("display.max_rows", 600)
     print(out.round(3).to_string(index=False))

@@ -1255,7 +1255,7 @@ def test_a_shadow_fade_holds_a_level_relative_to_the_unedited_state():
     import pytest
     import torch
 
-    from rlmt_repro.collection.intervene import InterventionRollout, blind_offset, lstm_step
+    from rlmt_repro.collection.intervene import SHADOW_TOLERANCE, InterventionRollout, blind_offset, lstm_step
 
     torch.manual_seed(1)
     d, n_in = 6, 4
@@ -1286,8 +1286,8 @@ def test_a_shadow_fade_holds_a_level_relative_to_the_unedited_state():
 
     shadow, after, event = run("fade_000", None)
     assert np.allclose(after, shadow) and len(event["shadow_decoded"]) == 1
-    with pytest.raises(RuntimeError, match="drifted"):
-        run("fade_000", np.zeros(d))
+    _, _, drifted = run("fade_000", np.zeros(d))          # recorded on the event, the run goes on (2026-10-07)
+    assert drifted["shadow_gap_max"] > SHADOW_TOLERANCE and drifted["shadow_gap_step"] == 1
     # rounding on a large unit is not drift: the gap is relative to the unit's size (B seed 2 reaches |c| = 889)
     big = rng.standard_normal(d)
     big[0] = 800.0
@@ -1301,12 +1301,12 @@ def test_a_shadow_fade_holds_a_level_relative_to_the_unedited_state():
         cell[np.argmax(np.abs(cell))] += cell_offset
         state = (torch.zeros(1, 1, d, dtype=torch.float64), torch.tensor(cell.reshape(1, 1, d)))
         self._reapply(state, event)
+        return event["shadow_gap_max"]
     with torch.no_grad():
         big_next = lstm_step(lstm, x, torch.zeros(1, d, dtype=torch.float64), torch.tensor(big.reshape(1, d)))[1]
     assert float(big_next.abs().max()) > 100              # the large unit survives the step, so the case is tested
-    run_big(2e-3)                                         # about 1e-5 of a large unit: rounding, passes
-    with pytest.raises(RuntimeError, match="drifted"):
-        run_big(5.0)                                      # a few per cent of it: a real mismatch still fails
+    assert run_big(2e-3) <= SHADOW_TOLERANCE              # about 1e-5 of a large unit: rounding, not flagged
+    assert run_big(5.0) > SHADOW_TOLERANCE                # a few per cent of it: a real mismatch is flagged
     shadow, after, _ = run("fade_050", rng.standard_normal(d))
     assert np.allclose(after @ weights, 0.5 * (shadow @ weights), atol=1e-9)        # a level, not (1 - a) of now
     shadow, after, _ = run("scramble", rng.standard_normal(d), angle=np.pi / 2)
@@ -1327,7 +1327,7 @@ def test_a_held_body_ladder_keeps_its_level_change_against_the_shadow():
     import pytest
     import torch
 
-    from rlmt_repro.collection.intervene import InterventionRollout, blind_offset, lstm_step
+    from rlmt_repro.collection.intervene import SHADOW_TOLERANCE, InterventionRollout, blind_offset, lstm_step
 
     torch.manual_seed(2)
     d, n_in = 6, 4
@@ -1358,8 +1358,8 @@ def test_a_held_body_ladder_keeps_its_level_change_against_the_shadow():
 
         shadow, after, event = run("sigma_0", None)
         assert np.allclose(after, shadow) and len(event["shadow_decoded"]) == 1
-        with pytest.raises(RuntimeError, match="drifted"):
-            run("sigma_0", np.zeros(d))
+        _, _, drifted = run("sigma_0", np.zeros(d))
+        assert drifted["shadow_gap_max"] > SHADOW_TOLERANCE
         shadow, after, _ = run("sigma_1p2", rng.standard_normal(d), change=np.array([-3.0]))
         assert np.allclose(after @ weights, shadow @ weights - 3.0, atol=1e-9)    # a change, not a fixed level
         shadow, after, _ = run("marginal", rng.standard_normal(d), target=np.array([7.0]))
@@ -1459,7 +1459,7 @@ def test_the_shadow_gap_log_records_every_check_before_the_guard_stops(tmp_path)
     event = {"episode": 7, "agent": 2, "steps": [(0, 0), (0, 1)]}
     shadow = np.array([0.5, 800.0, -2.0])
     self._check_shadow_gap(shadow, shadow + np.array([0.0, 1e-3, 0.0]), "fade_000", event)
-    with pytest.raises(RuntimeError, match="drifted"):
-        self._check_shadow_gap(shadow, shadow + np.array([2e-3, 0.0, 0.0]), "fade_000", event)
+    self._check_shadow_gap(shadow, shadow + np.array([2e-3, 0.0, 0.0]), "fade_000", event)
+    assert event["shadow_gap_max"] > 1e-3 and event["shadow_gap_step"] == 2      # recorded, no stop
     lines = open(self.shadow_gap_log).read().splitlines()
     assert len(lines) == 3 and lines[1].startswith("7,2,2,fade_000,") and lines[2].split(",")[5] == "0"
