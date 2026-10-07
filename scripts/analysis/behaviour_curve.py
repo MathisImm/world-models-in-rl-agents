@@ -26,6 +26,11 @@ def main(argv=None):
     if d.empty:
         raise SystemExit("no trip-level summary rows (unit trips, distance/split/thirst all) in these files")
     d["seed"] = d.run.map(lambda r: re.search(r"_s(\d+)$", r).group(1))
+    # runs of different networks with the same seed (B and its memoryless control, 2026-10-07) stay apart
+    d["map"] = d.run.map(lambda r: re.sub(r"_s\d+$", "", r).replace("mt2_s64_", "").replace("mt2_t1_", ""))
+    dup = d.groupby(["map", "seed", "ckp", "metric"]).size()
+    if (dup > 1).any():
+        raise SystemExit(f"two files give the same map, seed and checkpoint:\n{dup[dup > 1]}")
     metrics = args.metrics.split(",")
     missing = sorted(set(metrics) - set(d.metric))
     if missing:
@@ -35,10 +40,10 @@ def main(argv=None):
         t = d[d.metric == m].copy()
         t["cell"] = t.apply(lambda r: f"{r.value:.2f} [{r.ci_low:.2f}, {r.ci_high:.2f}]", axis=1)
         print(f"\n== {m}")
-        print(t.pivot_table(index="ckp", columns="seed", values="cell", aggfunc="first").to_string())
+        print(t.pivot_table(index="ckp", columns=["map", "seed"], values="cell", aggfunc="first").to_string())
     trips = d[d.metric == metrics[0]].assign(per_life=lambda x: x.n / x.n_lives)
     print("\n== trips per life (lives with a trip)")
-    print(trips.pivot_table(index="ckp", columns="seed", values="per_life").round(1).to_string())
+    print(trips.pivot_table(index="ckp", columns=["map", "seed"], values="per_life").round(1).to_string())
 
 
 if __name__ == "__main__":
