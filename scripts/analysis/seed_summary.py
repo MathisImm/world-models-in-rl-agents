@@ -1,13 +1,14 @@
 """Probe gains across independently trained seeds: mean and range per map, target and age.
 
     seed_summary.py --root <probe-round dir> [--root ...] --part position|memory [--baseline frame|buffer8|...]
-                    [--errors]
+                    [--errors] [--model primary|mlp]
 
 Runs are grouped into maps by removing the seed (and checkpoint) from the run name (..._s<k>[_<update>]). Per map, target
 and age: the gain g = 1 - e(c+X)/e(c_shuffled+X) as mean [min, max] over seeds and the number of seeds, with the
 tables' rules for tiny splits and broken controls applied per seed (probe_summary.gains; a withheld seed is not
 counted). --errors adds the mean errors behind the gains (c+X, shuffled control, constant predictor), so a difference
-between maps can be traced to the state or to the baseline. Behind the Act 1 results at update 2,000 (results tree
+between maps can be traced to the state or to the baseline. --model mlp reads the MLP probes (the robustness check)
+next to the primary ones (coordinate ridge / ridge). Behind the Act 1 results at update 2,000 (results tree
 I.1.c, I.1.g, I.1.d).
 """
 import argparse
@@ -46,17 +47,18 @@ def main(argv=None):
     ap.add_argument("--part", choices=sorted(ps.MODELS), required=True)
     ap.add_argument("--baseline", choices=sorted(ps.BASELINES), default=None)
     ap.add_argument("--errors", action="store_true")
+    ap.add_argument("--model", choices=ps.PROBE_MODELS, default="primary")
     args = ap.parse_args(argv)
     baseline = args.baseline or ("frame" if args.part == "position" else "buffer8")
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 1000)
-    g = ps.gains(ps.load(args.root, args.part), args.part, baseline)
+    g = ps.gains(ps.load(args.root, args.part), args.part, baseline, model=args.model)
     s = summarise(g)
     if s.empty:
-        raise SystemExit(f"no reportable {args.part} gains beyond {baseline} in {args.root}: check that these probe rounds "
+        raise SystemExit(f"no reportable {args.part} gains ({args.model} probe) beyond {baseline} in {args.root}: check that these probe rounds "
                          f"fit the {baseline} control for this part")
     s["cell"] = s.apply(lambda r: f"{r['mean']:+.2f} [{r.lo:+.2f},{r.hi:+.2f}] {int(r.seeds)}", axis=1)
-    print(f"gain of c beyond {baseline}, {args.part}: mean [min, max] over seeds, number of seeds")
+    print(f"gain of c beyond {baseline}, {args.part}, {args.model} probe: mean [min, max] over seeds, number of seeds")
     print(s.pivot_table(index=["target", "age"], columns="map", values="cell", aggfunc="first").to_string())
     if args.errors:
         s["errs"] = s.apply(lambda r: f"{r.err_c_x:.2f}/{r.err_shuffled_x:.2f}/{r.err_constant:.2f}", axis=1)
