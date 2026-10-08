@@ -25,6 +25,7 @@ import pandas as pd
 BASELINES = {"frame": "obs", "buffer8": "obs_hist8", "buffer16": "obs_hist16", "buffer32": "obs_hist32"}
 MODELS = {"position": "ridge_coord", "memory": "ridge"}   # the primary probes; --model mlp for the robustness check
 PROBE_MODELS = ("primary", "mlp")
+MLP_MODELS = {"position": "mlp_coord", "memory": "mlp"}   # the non-linear counterparts of MODELS
 # A cell is not reported (gain NaN, reason in "flag") when its test split is tiny or its shuffled control has broken
 # down: a control cannot be meaningfully worse than predicting a constant, so a shuffled error far above the constant
 # predictor's ("none") is a failed fit, and 1 - e(c+X)/e(shuffled) then measures the failure. Found 2026-10-06 on
@@ -43,14 +44,20 @@ def load(roots, part):
 def gains(d, part, baseline, state="c", model="primary"):
     """state: the recurrent input, c or a width-matched projection of it (c_pca64, c_rand64), each against its own
     shuffled version. model: "primary" (coordinate ridge for the position family, ridge for the memory targets) or
-    "mlp"; an MLP fitted with several refits is averaged over them."""
+    "mlp"; an MLP fitted with several refits is averaged over them. For the position family the MLP is the coordinate
+    regression (mlp_coord): the class-based "mlp" there fails the path-plus-spawn control and is refused. An MLP gain is
+    also withheld when its shuffled control errs above the constant predictor - a non-linear fit worse than the mean
+    has overfitted its baseline, which inflates the gain (2026-10-08). The constant comes from any model's "none" input
+    in the loaded roots, so MLP-only rounds are read together with the ridge round of the same runs."""
     if model not in PROBE_MODELS:
         raise ValueError(f"model must be one of {PROBE_MODELS}, got {model!r}")
     x = BASELINES[baseline]
-    name = MODELS[part] if model == "primary" else "mlp"
+    name = MODELS[part] if model == "primary" else MLP_MODELS[part]
     e = d[(d.metric == "distance_error_tiles") & (d.stratum == "all") & (d.model == name)]
     if e.empty:
-        raise SystemExit(f"no {name} distance errors in these results")
+        hint = ("; the position-family \"mlp\" in these results is a classifier over cells - rerun with mlp_coord"
+                if model == "mlp" and part == "position" and (d.model == "mlp").any() else "")
+        raise SystemExit(f"no {name} distance errors in these results{hint}")
     n_col = "n_test" if "n_test" in e.columns else "n"
     # the constant predictor, whatever model the file fitted it under (MLP-only results carry none)
     const = d[(d.metric == "distance_error_tiles") & (d.stratum == "all") & (d.input == "none")]
@@ -68,6 +75,9 @@ def gains(d, part, baseline, state="c", model="primary"):
                 row.update(gain=float("nan"), flag=f"{row['n']} test records (< {MIN_TEST_RECORDS})")
             elif constant == constant and v[b] > BROKEN_CONTROL_RATIO * constant:
                 row.update(gain=float("nan"), flag=f"broken control: shuffled {v[b]:.2f} > {BROKEN_CONTROL_RATIO} x "
+                                                   f"constant {constant:.2f}")
+            elif model == "mlp" and constant == constant and v[b] > constant:
+                row.update(gain=float("nan"), flag=f"MLP control above the constant: shuffled {v[b]:.2f} > "
                                                    f"constant {constant:.2f}")
             elif constant != constant:
                 row["flag"] = "unchecked: no constant baseline in these results"

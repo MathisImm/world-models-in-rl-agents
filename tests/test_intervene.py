@@ -865,6 +865,32 @@ def test_the_run_writes_every_episode_as_it_finishes_and_keeps_no_rows(tmp_path)
     assert rows[0]["dr_2"] == "" and "cf_dr_2" in rows[0]
 
 
+def test_a_continuation_runs_only_the_remaining_episodes(tmp_path):
+    """A shard stopped by the time limit is completed by a second job over the episodes it did not reach (same
+    seeds: every episode reseeds from collection_seed and its index); a start outside the design is refused."""
+    import csv
+
+    import pytest
+
+    from rlmt_repro.collection.intervene import InterventionRollout
+
+    self = object.__new__(InterventionRollout)
+    self.fade_hold, self.max_whitened, self.max_path_collinearity = None, 10.0, None
+    self.state_cov = self.state_mean = None
+    self.require_approach, self.approach_margin, self.max_distance = False, 0.5, None
+    self.follow_steps, self.replay, self.debug, self.experiment = 2, False, False, "edit"
+    started = []
+    self._intervene_episode = lambda ep: started.append(ep) or [{"episode": ep, "agent": 1}]
+    out = tmp_path / "rest.csv"
+    self.run(5, str(out), first_episode=3)
+    assert started == [3, 4]
+    with open(out) as fh:
+        assert [r["episode"] for r in csv.DictReader(fh)] == ["3", "4"]
+    for bad in (5, -1):
+        with pytest.raises(SystemExit, match="first-episode"):
+            self.run(5, str(tmp_path / f"bad{bad}.csv"), first_episode=bad)
+
+
 def test_every_held_arm_is_re_installed_as_a_value_and_not_repeated_as_a_step():
     """Repeating the random step re-applied the whole dose at every held step; with a per-step gain near 0.6 that is
     a geometric series, and on m64 the held placebo took 14.5 standard deviations over 8 steps against the treated

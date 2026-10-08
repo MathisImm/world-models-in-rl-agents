@@ -1,6 +1,6 @@
 """Pre-return patches: does the perceived body level move when the agent turns home?
 
-    prereturn.py <obs_patch csv> [<obs_patch csv> ...] [--steps 4,8,16] [--draws 2000]
+    prereturn.py <obs_patch csv> [<obs_patch csv> ...] [--steps 4,8,16] [--draws 2000] [--pool]
 
 Rows come from collection/intervene.py --experiment obs_patch --eligibility pre_return --replay: each life is first
 run without intervention to find when the agent turns back toward its main water (the water cell drunk from in the
@@ -18,6 +18,10 @@ variants (resource foliage; obs_patch rows leave edit_target empty) the target i
 "home" stays the main water in every file, so a foliage file scored toward home measures approach to water
 (2026-10-06). A foliage file is refused with --toward home. The hunger (or food-satiety) patch is the arm named "food"
 - "treated" always patches the water value.
+
+--pool: the files are parts of one run (a shard stopped by the time limit and its continuation over the remaining
+episodes, intervene.py --first-episode): they are analysed together, with episodes re-keyed by file, and refused
+unless they agree on run, checkpoint and design.
 
 Reproduces the pilot numbers of 5 October (m64 / m96, thirst 12 steps before the turn: +4.1 / +5.7 tiles closer at
 8 steps, drinking +25 / +48 points), which were first computed inline.
@@ -79,6 +83,25 @@ def summarise(d, steps, rng, draws, toward="home"):
     return pd.DataFrame(rows), pd.DataFrame(natural)
 
 
+POOL_STRIDE = 10 ** 6
+POOL_KEYS = ("run", "ckp", "experiment", "edit_target", "resource", "timing")
+
+
+def pooled(paths):
+    """One frame from the parts of one run, episodes re-keyed by file; refused unless the parts agree on the design."""
+    frames = []
+    for i, path in enumerate(paths):
+        d = pd.read_csv(path)
+        if d.episode.max() >= POOL_STRIDE:
+            raise SystemExit(f"{path}: episode numbers reach {d.episode.max()}, beyond the pool stride")
+        frames.append(d.assign(episode=d.episode + i * POOL_STRIDE))
+    for key in POOL_KEYS:
+        values = {tuple(sorted(map(str, set(f[key])))) for f in frames if key in f}
+        if len(values) > 1:
+            raise SystemExit(f"the files differ in {key} ({sorted(values)}); they are not one run")
+    return pd.concat(frames, ignore_index=True)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("csvs", nargs="+")
@@ -86,12 +109,13 @@ def main(argv=None):
     ap.add_argument("--draws", type=int, default=2000)
     ap.add_argument("--toward", choices=("home", "own"), default="home",
                     help="home: the main water; own: the event's target (the main foliage in foliage files)")
+    ap.add_argument("--pool", action="store_true", help="the files are parts of one run: analyse them together")
     args = ap.parse_args(argv)
     steps = [int(s) for s in args.steps.split(",")]
     rng = np.random.default_rng(0)
     pd.set_option("display.width", 200)
-    for path in args.csvs:
-        d = pd.read_csv(path)
+    parts = [(" + ".join(args.csvs), pooled(args.csvs))] if args.pool else [(p, pd.read_csv(p)) for p in args.csvs]
+    for path, d in parts:
         print(f"== {path}: {d.arm.value_counts().to_dict()}"
               + (f", replay agreed up to the event in {d.replay_prefix_ok.mean():.1%}" if "replay_prefix_ok" in d else ""))
         table, natural = summarise(d, steps, rng, args.draws, args.toward)

@@ -63,3 +63,24 @@ def test_patch_destination_counts_outward_moves_against_noop():
     assert t.loc["closer_own", "minus_noop"] == pytest.approx(-8.0)     # -4 against +4 tiles toward the foliage
     assert t.loc["outward", "minus_noop"] == pytest.approx(2.0)   # centre 1 tile ahead: +4 tiles away against +2
     assert t.loc["moves", "minus_noop"] == pytest.approx(0.0)
+
+
+def test_prereturn_pools_a_stopped_shard_and_its_continuation(tmp_path):
+    import importlib.util
+    import pathlib
+
+    import pandas as pd
+    import pytest
+
+    spec = importlib.util.spec_from_file_location(
+        "prereturn", pathlib.Path(__file__).resolve().parents[1] / "scripts" / "analysis" / "prereturn.py")
+    pr = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pr)
+    a, b, c = tmp_path / "a.csv", tmp_path / "b.csv", tmp_path / "c.csv"
+    pd.DataFrame({"run": ["r", "r"], "ckp": [5000, 5000], "episode": [0, 1], "arm": ["noop", "treated"]}).to_csv(a, index=False)
+    pd.DataFrame({"run": ["r"], "ckp": [5000], "episode": [2], "arm": ["noop"]}).to_csv(b, index=False)
+    pd.DataFrame({"run": ["r"], "ckp": [2000], "episode": [2], "arm": ["noop"]}).to_csv(c, index=False)
+    d = pr.pooled([str(a), str(b)])
+    assert list(d.episode) == [0, 1, 2 + pr.POOL_STRIDE]
+    with pytest.raises(SystemExit, match="differ in ckp"):
+        pr.pooled([str(a), str(c)])

@@ -37,7 +37,7 @@ def test_width_pairs_splits_one_root_holding_both_widths(tmp_path, capsys):
     wp = _module("width_pairs")
     for run, err in (("mt2_s64_x_h256_s1", 1.0), ("mt2_s64_x_s1", 3.0)):
         for part, inputs, model, target in (("memory", ("c+obs_hist8", "c_shuffled+obs_hist8"), "mlp", "past_offset_8"),
-                                            ("position", ("c+obs", "c_shuffled+obs"), "mlp", "spawn_offset")):
+                                            ("position", ("c+obs", "c_shuffled+obs"), "mlp_coord", "spawn_offset")):
             out = tmp_path / part / "age_32" / run
             out.mkdir(parents=True)
             r = rows(run, model, dict(zip(inputs, (err, 4.0))))
@@ -77,3 +77,17 @@ def test_readout_consistency_cosines_ignore_scale_and_see_rotation():
     assert np.allclose(rc.principal_cosines(a, 3.0 * a, chol), 1.0)          # same subspace, any scale
     a2 = np.linalg.qr(rng.standard_normal((6, 6)))[0]
     assert np.allclose(rc.principal_cosines(a2[:, :2], a2[:, 2:4], chol), 0.0, atol=1e-9)
+
+
+def test_position_mlp_is_the_coordinate_regression_and_an_overfitted_control_is_withheld():
+    ps = _module("probe_summary")
+    classifier = pd.DataFrame(rows("r", "mlp", {"c+obs": 2.0, "c_shuffled+obs": 4.0}))
+    with pytest.raises(SystemExit, match="classifier over cells - rerun with mlp_coord"):
+        ps.gains(classifier, "position", "frame", model="mlp")
+    d = pd.DataFrame(rows("r", "mlp_coord", {"c+obs": 2.0, "c_shuffled+obs": 4.0})
+                     + rows("r", "ridge_coord", {"none": 3.5}))
+    g = ps.gains(d, "position", "frame", model="mlp")
+    assert g.gain.isna().all() and "MLP control above the constant" in g.flag.item()
+    d = pd.DataFrame(rows("r", "mlp_coord", {"c+obs": 2.0, "c_shuffled+obs": 3.0})
+                     + rows("r", "ridge_coord", {"none": 3.5}))
+    assert ps.gains(d, "position", "frame", model="mlp").gain.item() == pytest.approx(1 / 3)

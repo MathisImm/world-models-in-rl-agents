@@ -1739,9 +1739,14 @@ class InterventionRollout(EpisodeCollector):
             events.append(event)
         return events
 
-    def run(self, n_episodes, out_csv):
+    def run(self, n_episodes, out_csv, first_episode=0):
+        """Episodes first_episode .. n_episodes - 1. Every episode reseeds the environment and the policy from
+        collection_seed and its index, so a shard stopped by the time limit is completed by a second job over the
+        remaining episodes (--first-episode); only the stream that draws intervention moments and arms restarts."""
         if os.path.exists(out_csv):
             raise SystemExit(f"{out_csv} exists; choose a new file")
+        if not 0 <= first_episode < n_episodes:
+            raise SystemExit(f"--first-episode {first_episode} must lie in [0, --episodes {n_episodes})")
         fields = (["experiment", "timing", "edit_target", "run", "ckp", "episode", "agent", "donor", "tick", "arm", "need", "own_dr", "own_dc",
                    "injected_dr", "injected_dc", "distance", "edit_norm", "decoded_before_dr", "decoded_before_dc",
                    "decoded_after_dr", "decoded_after_dc", "decoded_h_before_dr", "decoded_h_before_dc",
@@ -1772,7 +1777,7 @@ class InterventionRollout(EpisodeCollector):
         with open(out_csv, "w", newline="") as fh:
             writer = csv.DictWriter(fh, fieldnames=fields)
             writer.writeheader()
-            for ep in range(n_episodes):
+            for ep in range(first_episode, n_episodes):
                 start = time.time()
                 if self.replay:  # the natural run of the same episode first: same seeds, no intervention
                     self._record_only = True
@@ -2252,6 +2257,9 @@ def parse_args(argv=None):
     p.add_argument("--device", choices=["cpu", "cuda"], required=True)
     p.add_argument("--map-seed", type=int, default=None)
     p.add_argument("--episodes", type=int, required=True)
+    p.add_argument("--first-episode", type=int, default=0,
+                   help="start at this episode index: completes a shard stopped by the time limit (same seeds as the "
+                        "episodes the original job did not reach; write to a new --out-csv)")
     p.add_argument("--collection-seed", type=int, required=True)
     p.add_argument("--follow-steps", type=int, default=8)
     p.add_argument("--min-distance", type=int, default=3,
@@ -2340,7 +2348,7 @@ def main(argv=None):
         maps_path=os.path.join(args.maps_dir, args.run_id, "pool"), debug=args.debug, mode="pool",
         ckp=args.ckp, map_seed=map_seed, device=args.device,
     )
-    rollout.run(args.episodes, args.out_csv)
+    rollout.run(args.episodes, args.out_csv, first_episode=args.first_episode)
 
 
 if __name__ == "__main__":

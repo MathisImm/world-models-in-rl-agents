@@ -78,14 +78,14 @@ def test_position_probes_recover_an_encoded_position_and_controls_do_not(tmp_pat
     acc = {}
     for inp in ("c", "none", "h"):
         x = probe_input(rec, inp, MAP_SIZE, MAP_CENTER, 8)
-        for model in ("linear", "ridge", "rff", "mlp"):
+        for model in ("linear", "ridge", "rff", "mlp", "mlp_coord"):
             if inp == "none" and model == "rff":
                 continue
             result = run_position(rec, splits, x, model, _space_for(x, splits, model), MAP_SIZE, MAP_CENTER, "cpu", 0,
                                   MLP_ARGS)
             acc[inp, model] = _metrics(result)["accuracy_per_coordinate", "all"]
             assert len(result[1]["pred"]) == len(splits["test"])
-    for model in ("linear", "ridge", "mlp"):
+    for model in ("linear", "ridge", "mlp", "mlp_coord"):
         assert acc["c", model] > 0.9, (model, acc)
     assert acc["c", "rff"] > 0.6, acc
     assert all(acc[inp, m] < 0.25 for inp in ("none", "h") for m in ("linear", "ridge")), acc  # chance 1/9
@@ -261,9 +261,10 @@ def test_coordinate_ridge_passes_the_path_plus_spawn_control_on_400_lives_where_
 def test_coordinate_ridge_refuses_targets_that_are_not_positions():
     import pytest as _pytest
     from rlmt_repro.probing import episode_probes
-    with _pytest.raises(SystemExit, match="ridge_coord fits coordinates"):
+    for coord in ("ridge_coord", "mlp_coord"):
+      with _pytest.raises(SystemExit, match=f"{coord} fits coordinates"):
         episode_probes.main(["--episodes-dir", "x", "--config-path", "x", "--run-id", "r", "--ckp", "1",
-                             "--record-set", "sampled", "--targets", "water", "--inputs", "c", "--models", "ridge_coord",
+                             "--record-set", "sampled", "--targets", "water", "--inputs", "c", "--models", coord,
                              "--split-seed", "0", "--refits", "1", "--out-dir", "x", "--queries-per-class", "1",
                              "--query-dim", "4", "--mlp-batch-size", "8", "--mlp-max-steps", "1",
                              "--mlp-eval-every", "1", "--mlp-patience", "1", "--mlp-lrs", "1e-3",

@@ -14,7 +14,11 @@ Models
     MLP probe) instead of the whole-map readout
   * mlp: two hidden layers of 256 units, AdamW with a step budget and early stopping on the validation score, learning
     rate and weight decay chosen on validation (fit_mlp); body state with a Huber loss on standardised targets; tile
-    type from [state, query position]
+    type from [state, query position]; for the position family a classifier over cells per coordinate (the class-based
+    probe that fails the path-plus-spawn control, kept for the old comparisons)
+  * mlp_coord: the same MLP as a regression on the position coordinates as numbers (Huber loss on standardised
+    coordinates, early stopping on validation distance, predictions rounded and clipped to the grid as ridge_coord's),
+    for position, spawn position and spawn offset only - the non-linear counterpart of ridge_coord (2026-10-08)
 
 Inputs are the recorded ones (episode_data.INPUTS) plus controls: "none" (an empty input, so the probe can only
 learn a constant, or for tile type the position prior of each cell), "agent_position" (the true position; for tile
@@ -56,9 +60,9 @@ TARGETS = ("position", "spawn_position", "spawn_offset", "hp", "food", "water", 
 #   spawn_offset   - displacement from the spawn cell: path integration alone, no map anchor needed;
 #   spawn_position - the spawn cell itself: the anchor alone, constant within a life.
 # The ratio for each is built against the same observation baselines as "position", so the three are comparable.
-MODELS = ("linear", "ridge", "ridge_coord", "rff", "mlp")
+MODELS = ("linear", "ridge", "ridge_coord", "rff", "mlp", "mlp_coord")
 POSITION_TARGETS = ("position", "spawn_position", "spawn_offset")
-SEEDED_MODELS = ("rff", "mlp")  # refits change the random features or the initialisation
+SEEDED_MODELS = ("rff", "mlp", "mlp_coord")  # refits change the random features or the initialisation
 RECENCY_BINS = ((1, 1), (2, 3), (4, 8), (9, 32), (33, None))  # steps since a seen tile was last in view
 LAMBDAS = (100.0, 10.0, 1.0, 0.1, 1e-2, 1e-3, 1e-4)  # logistic/ridge (linear model), strongest first
 RESULT_FIELDS = ["run", "ckp", "record_set", "fixed_age", "query_frame", "target", "input", "input_contains_target", "model",
@@ -355,6 +359,16 @@ def run_position(records, splits, x, model, space_for, map_size, map_center, dev
         out, sel = fit_mlp(f(x[s["train"]]), l(y[s["train"]]), f(x[s["validation"]]), l(y[s["validation"]]),
                            f(x[s["test"]]), loss, score, 2 * n_classes, seed, **mlp_args)
         pred = out.view(-1, n_classes, 2).argmax(1).cpu().numpy()
+    elif model == "mlp_coord":
+        yf = y.astype(np.float32)
+        mean, std = yf[s["train"]].mean(0), np.maximum(yf[s["train"]].std(0), 1e-6)
+        z = lambda a: f((a - mean) / std)
+        scale = torch.as_tensor(std, device=device)
+        loss = lambda o, yy: nn.functional.smooth_l1_loss(o, yy, beta=1.0)   # Huber, standardised coordinates
+        score = lambda o, yy: -float((((o - yy) * scale) ** 2).sum(1).sqrt().mean())   # validation distance, tiles
+        out, sel = fit_mlp(f(x[s["train"]]), z(yf[s["train"]]), f(x[s["validation"]]), z(yf[s["validation"]]),
+                           f(x[s["test"]]), loss, score, 2, seed, **mlp_args)
+        pred = np.clip(np.rint(out.cpu().numpy() * std + mean), 0, n_classes - 1).astype(np.int64)
     elif model == "ridge_coord":
         (pred,), sel = _analytic(model, space_for,
                                  lambda space: analytic.position_coordinates(space, y, n_classes, s))
@@ -532,8 +546,9 @@ def main(argv=None):
     models = _subset(args.models, MODELS, "models")
     if targets == ["tile_type"] and models == ["linear"]:
         raise SystemExit("tile_type has no linear model; use ridge, rff or mlp")
-    if "ridge_coord" in models and any(t not in POSITION_TARGETS for t in targets):
-        raise SystemExit(f"ridge_coord fits coordinates and takes only {', '.join(POSITION_TARGETS)} as targets")
+    for coord in ("ridge_coord", "mlp_coord"):
+        if coord in models and any(t not in POSITION_TARGETS for t in targets):
+            raise SystemExit(f"{coord} fits coordinates and takes only {', '.join(POSITION_TARGETS)} as targets")
     if ("tile_type" in targets) != (args.query_frame is not None):
         raise SystemExit("--query-frame is required with the tile_type target and only there")
     if ("tile_type" in targets) != (args.query_strata is not None):
