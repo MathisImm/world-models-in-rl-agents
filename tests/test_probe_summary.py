@@ -65,3 +65,15 @@ def test_gains_withholds_tiny_splits_and_broken_controls():
     assert g.gain.isna()["tiny"] and "test records" in g.flag["tiny"]
     assert g.gain.isna()["broken"] and "broken control" in g.flag["broken"]
     assert g.gain["noconst"] == pytest.approx(1 - 3.5 / 4.0) and g.flag["noconst"].startswith("unchecked")
+
+
+def test_readout_consistency_cosines_ignore_scale_and_see_rotation():
+    import numpy as np
+
+    rc = _module("readout_consistency")
+    rng = np.random.default_rng(0)
+    a = rng.standard_normal((6, 2))
+    chol = np.linalg.cholesky(np.eye(6))
+    assert np.allclose(rc.principal_cosines(a, 3.0 * a, chol), 1.0)          # same subspace, any scale
+    a2 = np.linalg.qr(rng.standard_normal((6, 6)))[0]
+    assert np.allclose(rc.principal_cosines(a2[:, :2], a2[:, 2:4], chol), 0.0, atol=1e-9)
