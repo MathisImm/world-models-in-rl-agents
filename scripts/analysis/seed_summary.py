@@ -52,6 +52,9 @@ def main(argv=None):
     pd.set_option("display.max_rows", 1000)
     g = ps.gains(ps.load(args.root, args.part), args.part, baseline)
     s = summarise(g)
+    if s.empty:
+        raise SystemExit(f"no reportable {args.part} gains beyond {baseline} in {args.root}: check that these probe rounds "
+                         f"fit the {baseline} control for this part")
     s["cell"] = s.apply(lambda r: f"{r['mean']:+.2f} [{r.lo:+.2f},{r.hi:+.2f}] {int(r.seeds)}", axis=1)
     print(f"gain of c beyond {baseline}, {args.part}: mean [min, max] over seeds, number of seeds")
     print(s.pivot_table(index=["target", "age"], columns="map", values="cell", aggfunc="first").to_string())
