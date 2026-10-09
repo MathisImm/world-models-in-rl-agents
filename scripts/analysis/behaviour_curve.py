@@ -15,12 +15,10 @@ import pandas as pd
 DEFAULT = "share_returned,share_drank_elsewhere,share_ended,return_steps,efficiency,retrace_share,novel_share"
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("csvs", nargs="+")
-    ap.add_argument("--metrics", default=DEFAULT)
-    args = ap.parse_args(argv)
-    d = pd.concat([pd.read_csv(f) for f in args.csvs], ignore_index=True)
+def load(csvs):
+    """The trip-level summary rows (unit trips, every distance, split and thirst) of excursion files, with map and seed
+    columns; refuses two files for the same map, seed and checkpoint."""
+    d = pd.concat([pd.read_csv(f) for f in csvs], ignore_index=True)
     d = d[(d.unit == "trips") & (d.distance.astype(str) == "all") & (d.split.astype(str) == "all")
           & (d.thirst.astype(str) == "all")]
     if d.empty:
@@ -31,6 +29,15 @@ def main(argv=None):
     dup = d.groupby(["map", "seed", "ckp", "metric"]).size()
     if (dup > 1).any():
         raise SystemExit(f"two files give the same map, seed and checkpoint:\n{dup[dup > 1]}")
+    return d
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("csvs", nargs="+")
+    ap.add_argument("--metrics", default=DEFAULT)
+    args = ap.parse_args(argv)
+    d = load(args.csvs)
     metrics = args.metrics.split(",")
     missing = sorted(set(metrics) - set(d.metric))
     if missing:

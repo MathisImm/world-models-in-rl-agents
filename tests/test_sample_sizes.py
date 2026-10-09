@@ -44,6 +44,26 @@ def test_shard_status_reads_episodes_from_the_log_and_keeps_the_last_resubmissio
     assert by_job["13"]["log_missing"] and by_job["13"]["completed_episodes"] == ""
 
 
+def test_shard_status_finds_a_deferred_continuation_through_its_log(tmp_path):
+    ss = _module("shard_status")
+    out = f"{WORK}/interventions/x_1234567/run_fade_shard1.csv"
+    cont = ("/usr/bin/sbatch --dependency=afterany:11 --job-name=wf_1_cont scripts/cluster/mt2_continue_tinyfat.slurm "
+            f"/logs/intervene_wf_1_11.log --experiment fade --episodes 2500 --debug --out-csv {out}")
+    (tmp_path / "intervene_wf_1_cont_21.log").write_text(
+        f"continuation of /logs/intervene_wf_1_11.log: episodes 2-2499 -> {out[:-4]}_from2.csv\n"
+        "episode 2: 4 events so far\nepisode 2499: 900 events so far\n"
+        f"900 events -> {out[:-4]}_from2.csv\n")
+    (tmp_path / "intervene_wf_2_cont_22.log").write_text(
+        "/logs/intervene_wf_2_12.log: the first job finished; nothing to continue\n")
+    rows = ss.status([f"21|wf_1_cont|COMPLETED|2026-10-09T10:00:00|{cont}\n",
+                      f"22|wf_2_cont|COMPLETED|2026-10-09T10:00:00|{cont.replace('wf_1', 'wf_2')}\n",
+                      f"23|wf_3_cont|PENDING|Unknown|{cont.replace('wf_1', 'wf_3')}\n"], str(tmp_path))
+    assert len(rows) == 1      # nothing to continue, and not started yet: no shard
+    r = rows[0]
+    assert r["out_csv"] == f"{out[:-4]}_from2.csv" and r["requested_episodes"] == 2500
+    assert (r["completed_episodes"], r["finished"]) == (2500, True)
+
+
 def _shard(path, rows, gz=False):
     text = "arm,episode,shadow_gap_max\n" + "".join(f"{a},{e},{g}\n" for a, e, g in rows)
     if gz:

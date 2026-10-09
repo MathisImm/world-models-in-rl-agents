@@ -30,8 +30,33 @@ FIELDS = ["out_csv", "job_id", "name", "state", "end", "requested_episodes", "co
           "events_logged", "log_missing", "superseded"]
 
 
+CONTINUED = re.compile(r"^continuation of \S+: episodes \d+-\d+ -> (\S+)$")
+NOTHING = re.compile(r"the first job finished; nothing to continue$")
+
+
+def deferred_csv(path):
+    """The file a deferred continuation (mt2_continue_tinyfat.slurm) writes, from its log; None when it had nothing
+    to continue or has not started."""
+    if not os.path.exists(path):
+        return None
+    with open(path, errors="replace") as fh:
+        for line in fh:
+            m = CONTINUED.match(line.strip())
+            if m:
+                return m.group(1)
+            if NOTHING.search(line.strip()):
+                return None
+    return None
+
+
 def submit_args(line):
-    """--episodes and --out-csv from a submit line, or None if it is not an intervention job."""
+    """--episodes and --out-csv from a submit line, or None if it is not an intervention job. For a deferred
+    continuation (mt2_continue_tinyfat.slurm) the file is only known from its log: out-csv is returned as None."""
+    if "mt2_continue_tinyfat.slurm" in line:
+        words = shlex.split(line)
+        if "--episodes" not in words:
+            raise ValueError(f"continuation job without --episodes: {line[:200]}")
+        return int(words[words.index("--episodes") + 1]), None
     if "mt2_intervene_tinyfat.slurm" not in line:
         return None
     words = shlex.split(line)
@@ -75,6 +100,10 @@ def status(sacct_lines, log_dir):
             continue
         requested, out = parsed
         log = os.path.join(log_dir, f"intervene_{name}_{job}.log")
+        if out is None:                       # deferred continuation: its file is in its log, or there is none yet
+            out = deferred_csv(log)
+            if out is None:
+                continue
         row = {"out_csv": out, "job_id": job, "name": name, "state": state, "end": end,
                "requested_episodes": requested, "superseded": False}
         if os.path.exists(log):

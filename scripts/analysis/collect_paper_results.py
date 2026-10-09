@@ -7,8 +7,9 @@
 The manifest has one row per item: where it goes (section main|appendix, place act1..act3 or an appendix section),
 the results-tree node and claim it supports, the files (glob patterns relative to the cluster work directory, ';'
 between patterns, ** allowed), files to exclude from them, the summary commands that produce the reported numbers
-(' ;; ' between commands) and a status (ready|pending). Only CSV, TXT and JSON files are collected; probe predictions
-(.npz), pools and checkpoints stay on the cluster.
+(' ;; ' between commands) and a status (ready|pending). Only CSV, TXT, JSON and episode (.pt) files are collected, and
+an episode file only where a pattern names it (Fig. 1 draws single recorded lives); probe predictions (.npz), whole
+pools and checkpoints stay on the cluster.
 
 Layout: <dest>/<section>/<place>/<item>/raw/<path as on the cluster> and .../summary/<k>.txt, plus
 <dest>/MANIFEST.csv (the manifest with file counts, bytes, commit and time of the pull), <dest>/CHECKSUMS.csv
@@ -33,7 +34,7 @@ import subprocess
 import sys
 import time
 
-KEEP = (".csv", ".txt", ".json")
+KEEP = (".csv", ".txt", ".json", ".pt")
 SECTIONS = ("main", "appendix")
 STATUSES = ("ready", "pending")
 COLUMNS = ["item", "section", "place", "tree", "claim", "files", "exclude", "summaries", "status"]
@@ -87,7 +88,7 @@ def assign(rows, listing):
             hits = [f for f in found[(r["item"], k)] if f.endswith(KEEP)]
             hits = [f for f in hits if not any(fnmatch.fnmatch(f, x) for x in r["excludes"])]
             if not hits:
-                raise ValueError(f"{r['item']}: pattern {p!r} matches no CSV, TXT or JSON file")
+                raise ValueError(f"{r['item']}: pattern {p!r} matches no CSV, TXT, JSON or episode file")
             keep.update(hits)
         for f in keep:
             if f in owner:

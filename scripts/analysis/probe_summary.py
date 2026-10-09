@@ -25,6 +25,7 @@ import pandas as pd
 BASELINES = {"frame": "obs", "buffer8": "obs_hist8", "buffer16": "obs_hist16", "buffer32": "obs_hist32"}
 MODELS = {"position": "ridge_coord", "memory": "ridge"}   # the primary probes; --model mlp for the robustness check
 PROBE_MODELS = ("primary", "mlp")
+MLP_CONTROL_RATIO = 1.05   # see gains(): an MLP shuffled control above this times the constant has overfitted
 MLP_MODELS = {"position": "mlp_coord", "memory": "mlp"}   # the non-linear counterparts of MODELS
 # A cell is not reported (gain NaN, reason in "flag") when its test split is tiny or its shuffled control has broken
 # down: a control cannot be meaningfully worse than predicting a constant, so a shuffled error far above the constant
@@ -46,8 +47,10 @@ def gains(d, part, baseline, state="c", model="primary"):
     shuffled version. model: "primary" (coordinate ridge for the position family, ridge for the memory targets) or
     "mlp"; an MLP fitted with several refits is averaged over them. For the position family the MLP is the coordinate
     regression (mlp_coord): the class-based "mlp" there fails the path-plus-spawn control and is refused. An MLP gain is
-    also withheld when its shuffled control errs above the constant predictor - a non-linear fit worse than the mean
-    has overfitted its baseline, which inflates the gain (2026-10-08). The constant comes from any model's "none" input
+    also withheld when its shuffled control errs more than MLP_CONTROL_RATIO above the constant predictor - a
+    non-linear fit worse than the mean has overfitted its baseline, which inflates the gain (2026-10-08: the class-based
+    position MLP erred 28-34 % above it); a baseline that knows nothing lands at the constant within noise, so the
+    margin is 5 %. The constant comes from any model's "none" input
     in the loaded roots, so MLP-only rounds are read together with the ridge round of the same runs."""
     if model not in PROBE_MODELS:
         raise ValueError(f"model must be one of {PROBE_MODELS}, got {model!r}")
@@ -76,9 +79,9 @@ def gains(d, part, baseline, state="c", model="primary"):
             elif constant == constant and v[b] > BROKEN_CONTROL_RATIO * constant:
                 row.update(gain=float("nan"), flag=f"broken control: shuffled {v[b]:.2f} > {BROKEN_CONTROL_RATIO} x "
                                                    f"constant {constant:.2f}")
-            elif model == "mlp" and constant == constant and v[b] > constant:
+            elif model == "mlp" and constant == constant and v[b] > MLP_CONTROL_RATIO * constant:
                 row.update(gain=float("nan"), flag=f"MLP control above the constant: shuffled {v[b]:.2f} > "
-                                                   f"constant {constant:.2f}")
+                                                   f"{MLP_CONTROL_RATIO} x constant {constant:.2f}")
             elif constant != constant:
                 row["flag"] = "unchecked: no constant baseline in these results"
         else:

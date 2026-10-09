@@ -1,0 +1,159 @@
+"""The numbers drawn in Fig. 2 (Act 1), as tidy CSVs, from the collected paper results.
+
+    figdata_act1.py --results <Paper/paper_results> --out-dir <dir>
+
+Reads the items of rl-mt-repro/paper/results_manifest.csv (m1_memory_B, m1_memoryless, m1_returns, m1_training,
+m1_environment, a6_training_u64) through the analysis scripts' own functions and writes one CSV per panel:
+
+  b_age.csv        gain of c beyond the frame, position family, per seed and age, B and the memoryless control
+  c_bound.csv      gain of c beyond 8/16/32-frame buffers for the 8/16/32-step path offsets, per seed and age (B)
+  d_returns.csv    trip outcomes per seed, B and the memoryless control (excursion summaries)
+  e_training.csv   errors of c+X and of the shuffled control within the 12-20-tile bin of the 16-step offset at age 32,
+                   per checkpoint and seed, B and unstructured 64 (per-bin refit)
+  e_returns.csv    share of trips returning to the main water per checkpoint and seed, B and unstructured 64
+  f_env.csv        within-bin gain at age 64 (8-step offset at 2-8 tiles; spawn offset, all bins), per network, four
+                   maps, from the refit across 20 networks; and the share returned per network
+Every file a panel needs must exist; a missing one stops the script (2026-10-08).
+"""
+import argparse
+import glob
+import importlib.util
+import os
+import re
+
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ANALYSIS = os.path.join(os.path.dirname(HERE), "analysis")
+
+
+def _module(name):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(ANALYSIS, f"{name}.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+ps, bc = _module("probe_summary"), _module("behaviour_curve")
+SEED = re.compile(r"_s(\d+)(_\d{6})?$")
+MAPS = {"structds_tiles0064": "B", "structds_tiles0045": "s45", "unstr_tiles0064": "u64", "unstr_tiles0045": "u45",
+        "structds_tiles0064_nomem": "memoryless"}
+
+
+def files(pattern, at_least=1):
+    found = sorted(glob.glob(pattern))
+    if len(found) < at_least:
+        raise SystemExit(f"expected at least {at_least} files for {pattern}, found {len(found)}")
+    return found
+
+
+def item(results, section, place, name):
+    path = os.path.join(results, section, place, name, "raw")
+    if not os.path.isdir(path):
+        raise SystemExit(f"{path} missing: collect it first (collect_paper_results.py)")
+    return path
+
+
+def run_map(run):
+    base = SEED.sub("", run).replace("mt2_s64_", "")
+    if base not in MAPS:
+        raise SystemExit(f"{run}: map {base!r} not known")
+    return MAPS[base], int(SEED.search(run).group(1))
+
+
+def gains(root, part, baseline):
+    g = ps.gains(ps.load([root], part), part, baseline)
+    g[["map", "seed"]] = g.run.apply(lambda r: pd.Series(run_map(r)))
+    return g.assign(baseline=baseline)
+
+
+def within_bin(csv, bins, label_map):
+    """1 - sum n e(c+X) / sum n e(shuffled) over the given bins (per-bin refit), per network label."""
+    d = pd.read_csv(csv)
+    d = d[(d["mode"] == "per_bin") & d["bin"].isin(bins)]
+    x = d.input.str.extract(r"^c\+(.*)$")[0].dropna().unique()
+    if len(x) != 1:
+        raise SystemExit(f"{csv}: expected one c+X input, got {x}")
+    x = x[0]
+    rows = []
+    for ckp, g in d.groupby("ckp"):
+        a, b = g[g.input == f"c+{x}"].set_index("bin"), g[g.input == f"c_shuffled+{x}"].set_index("bin")
+        common = a.index.intersection(b.index)
+        w = a.loc[common, "n"]
+        m, s = label_map(ckp)
+        rows.append({"map": m, "seed": s, "gain": 1 - (a.loc[common, "error"] * w).sum() / (b.loc[common, "error"] * w).sum(),
+                     "n": int(w.sum())})
+    return pd.DataFrame(rows)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--results", required=True)
+    ap.add_argument("--out-dir", required=True)
+    args = ap.parse_args(argv)
+    os.makedirs(args.out_dir, exist_ok=True)
+    R = args.results
+    mem = os.path.join(item(R, "main", "act1", "m1_memory_B"), "probe_round2000_fa99519")
+    nomem = os.path.join(item(R, "main", "act1", "m1_memoryless"), "probe_round_nomem2000_73fe140")
+
+    # b: position family by age
+    b = pd.concat([gains(mem, "position", "frame"), gains(nomem, "position", "frame")])
+    b[["map", "seed", "target", "age", "gain", "err_c_x", "err_shuffled_x", "n", "flag"]].to_csv(
+        os.path.join(args.out_dir, "b_age.csv"), index=False)
+
+    # c: the bound
+    c = pd.concat([gains(mem, "memory", f"buffer{k}") for k in (8, 16, 32)])
+    c = c[c.target.str.startswith("past_offset_") & (c["map"] == "B")]
+    c[["seed", "target", "age", "baseline", "gain", "err_c_x", "err_shuffled_x", "n", "flag"]].to_csv(
+        os.path.join(args.out_dir, "c_bound.csv"), index=False)
+
+    # d: returns, B against the memoryless control
+    ret = item(R, "main", "act1", "m1_returns")
+    exc = files(os.path.join(ret, "behaviour_maps2000_6dae119", "mt2_s64_structds_tiles0064_s?_002000_excursions.csv"), 5) \
+        + files(os.path.join(ret, "act1_controls_73fe140", "mt2_s64_structds_tiles0064_nomem_s?_002000_excursions.csv"), 5)
+    d = bc.load(exc)
+    d = d[d.metric.isin(["share_returned", "efficiency", "retrace_share", "share_ended"])]
+    d = d.assign(map=d["map"].map({"structds_tiles0064": "B", "structds_tiles0064_nomem": "memoryless"}),
+                 per_life=d.n / d.n_lives)
+    d[["map", "seed", "metric", "value", "ci_low", "ci_high", "per_life"]].to_csv(
+        os.path.join(args.out_dir, "d_returns.csv"), index=False)
+
+    # e: training, within the 12-20-tile bin of the 16-step offset at age 32
+    tr, u64 = item(R, "main", "act1", "m1_training"), item(R, "appendix", "A6_training", "a6_training_u64")
+    parts = []
+    for m, pat in (("B", os.path.join(tr, "matched_refit_3f98818", "B_s?_past_offset_16_age32.csv")),
+                   ("u64", os.path.join(u64, "trainlen_u64_s?_f9d5585", "refit", "u64_s?_past_offset_16_age32.csv"))):
+        for f in files(pat, 3):
+            t = pd.read_csv(f)
+            t = t[(t["mode"] == "per_bin") & (t["bin"] == "12-20") & t.input.isin(["c+obs_hist8", "c_shuffled+obs_hist8"])]
+            seed = int(re.search(r"_s(\d)_past", os.path.basename(f)).group(1))
+            parts.append(t.assign(map=m, seed=seed)[["map", "seed", "ckp", "input", "error", "n"]])
+    pd.concat(parts).to_csv(os.path.join(args.out_dir, "e_training.csv"), index=False)
+    curve = bc.load(files(os.path.join(tr, "behaviour_curve_222d629", "*_excursions.csv"), 3)
+                    + files(os.path.join(u64, "trainlen_u64_s?_f9d5585", "behaviour", "*_excursions.csv"), 3))
+    curve = curve[curve.metric == "share_returned"].assign(
+        map=lambda x: x["map"].map({"structds_tiles0064": "B", "unstr_tiles0064": "u64"}))
+    if curve["map"].isna().any():
+        raise SystemExit("unexpected map in the training excursions")
+    curve[["map", "seed", "ckp", "value", "ci_low", "ci_high"]].to_csv(os.path.join(args.out_dir, "e_returns.csv"),
+                                                                      index=False)
+
+    # f: environment at matched distance, and returns per map
+    env = item(R, "main", "act1", "m1_environment")
+    label = lambda k: (k.split("_s")[0], int(k.split("_s")[1]))
+    f8 = within_bin(os.path.join(env, "refit_maps2000_u45_6dae119", "past_offset_8_age64.csv"), ["2-4", "4-6", "6-8"], label)
+    fs = within_bin(os.path.join(env, "refit_maps2000_u45_6dae119", "spawn_offset_age64.csv"),
+                    ["0-5", "5-10", "10-20", "20-30", "30+"], label)
+    f = pd.concat([f8.assign(target="8-step path (2-8 tiles)"), fs.assign(target="spawn offset")])
+    ex = bc.load(files(os.path.join(env, "behaviour_maps2000_6dae119", "*_002000_excursions.csv"), 15)
+                 + files(os.path.join(ret, "behaviour_maps2000_6dae119", "mt2_s64_structds_tiles0064_s?_002000_excursions.csv"), 5))
+    ex = ex[ex.metric == "share_returned"].assign(map=lambda x: x["map"].map(
+        {"structds_tiles0064": "B", "structds_tiles0045": "s45", "unstr_tiles0064": "u64", "unstr_tiles0045": "u45"}),
+        seed=lambda x: x.seed.astype(int))
+    f = pd.concat([f, ex[["map", "seed", "value"]].rename(columns={"value": "gain"}).assign(target="returned")])
+    f.to_csv(os.path.join(args.out_dir, "f_env.csv"), index=False)
+    print(f"wrote b_age, c_bound, d_returns, e_training, e_returns, f_env to {args.out_dir}")
+
+
+if __name__ == "__main__":
+    main()
