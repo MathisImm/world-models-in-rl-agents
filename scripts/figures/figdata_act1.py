@@ -7,7 +7,7 @@ m1_environment, a6_training_u64) through the analysis scripts' own functions and
 
   b_age.csv        gain of c beyond the frame, position family, per seed and age, B and the memoryless control
   c_bound.csv      gain of c beyond 8/16/32-frame buffers for the 8/16/32-step path offsets, the nearest water and
-                   foliage out of view and the main water, per seed and age (B to 256; the memoryless control beyond 8)
+                   foliage out of view and the main water, per seed and age (B and the memoryless control to 256)
   c_view.csv       the same targets beyond the current view only, ages 16-256, B and the memoryless control
   d_returns.csv    trip outcomes per seed, B and the memoryless control (excursion summaries)
   e_training.csv   errors of c+X and of the shuffled control within the 12-20-tile bin of the 16-step offset at age 32,
@@ -109,6 +109,7 @@ def main(argv=None):
 
     ages = os.path.join(item(R, "main", "act1", "m1_memory_ages"), "probe_ages_66607ef")    # 128, 256; memory_view
     home = os.path.join(item(R, "main", "act1", "m1_home_water"), "probe_home_0ad4f63")     # the main water, 16-256
+    nmbuf = os.path.join(item(R, "main", "act1", "m1_memoryless_buffers"), "probe_nomem_buffers_e5a6873")  # 16/32 views
 
     # b: position family by age (8-64 from the probe rounds, 128 and 256 from probe_ages; B and memoryless)
     b = pd.concat([gains(mem, "position", "frame"), gains(nomem, "position", "frame"), gains(ages, "position", "frame")])
@@ -117,8 +118,11 @@ def main(argv=None):
 
     # c: beyond the buffers (8/16/32 views), and c_view: beyond the current view, for the path offsets, the nearest
     # water and foliage and the main water, ages 16-256, B and memoryless
-    c = pd.concat([gains(r, "memory", f"buffer{k}") for r in (mem, nomem, ages, home) for k in (8, 16, 32)
-                   if not (r == nomem and k != 8)])
+    c = pd.concat([gains(r, "memory", f"buffer{k}") for r in (mem, nomem, ages, home, nmbuf) for k in (8, 16, 32)
+                   if not (r == nomem and k != 8) and not (r == nmbuf and k == 8)])
+    dup = c.duplicated(["map", "seed", "target", "age", "baseline"])
+    if dup.any():
+        raise SystemExit(f"c_bound: {dup.sum()} cells fitted in more than one round")
     c = c[c.target.str.startswith("past_offset_") | c.target.str.startswith("nearest_") | (c.target == "home_water")]
     c[["map", "seed", "target", "age", "baseline", "gain", "err_c_x", "err_shuffled_x", "n", "flag"]].to_csv(
         os.path.join(args.out_dir, "c_bound.csv"), index=False)
