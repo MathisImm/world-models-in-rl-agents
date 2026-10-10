@@ -40,7 +40,7 @@ def _module(name):
 
 
 ps, bc, rs = _module("probe_summary"), _module("behaviour_curve"), _module("refit_summary")
-B_REFIT = "matched_refit_3f98818"     # B seeds 1-3 from update 100; matched_refit_B_full_b63cb9e (from 0) when it lands
+B_REFIT = "matched_refit_B_full_b63cb9e"   # B seeds 1-3 over every checkpoint from update 0 (9 Oct; replaces 3f98818)
 SEED = re.compile(r"_s(\d+)(_\d{6})?$")
 MAPS = {"structds_tiles0064": "B", "structds_tiles0045": "s45", "unstr_tiles0064": "u64", "unstr_tiles0045": "u45",
         "structds_tiles0064_nomem": "memoryless"}

@@ -82,5 +82,36 @@ def test_prereturn_pools_a_stopped_shard_and_its_continuation(tmp_path):
     pd.DataFrame({"run": ["r"], "ckp": [2000], "episode": [2], "arm": ["noop"]}).to_csv(c, index=False)
     d = pr.pooled([str(a), str(b)])
     assert list(d.episode) == [0, 1, 2 + pr.POOL_STRIDE]
+    e, f = tmp_path / "e.csv", tmp_path / "f.csv"          # an empty design column (obs_patch: edit_target) is no clash
+    pd.DataFrame({"run": ["r"] * 2, "ckp": [5000] * 2, "episode": [0, 1], "arm": ["noop"] * 2,
+                  "edit_target": [float("nan")] * 2}).to_csv(e, index=False)
+    pd.DataFrame({"run": ["r"], "ckp": [5000], "episode": [0], "arm": ["noop"],
+                  "edit_target": [float("nan")]}).to_csv(f, index=False)
+    assert len(pr.pooled([str(e), str(f)])) == 3
     with pytest.raises(SystemExit, match="differ in ckp"):
         pr.pooled([str(a), str(c)])
+
+
+def test_patch_destination_pools_a_stopped_shard_and_its_continuation(tmp_path, capsys):
+    import importlib.util
+    import pathlib
+
+    import pandas as pd
+
+    spec = importlib.util.spec_from_file_location(
+        "patch_destination", pathlib.Path(__file__).resolve().parents[1] / "scripts" / "analysis" / "patch_destination.py")
+    pdm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pdm)
+    k = 4
+    row = {"run": "r", "ckp": 2000, "need": "fed", "own_dr": 0.0, "own_dc": 4.0, "foliage_dr": 0.0, "foliage_dc": 4.0,
+           "home_dr": 4.0, "home_dc": 0.0, "explored_dr": 0.0, "explored_dc": 1.0, "resource": "foliage",
+           "ate": 0.0, "drank": 0.0}
+    row.update({f"back_d{a}_{j}": float("nan") for j in range(1, 17) for a in "rc"})
+    step = {f"d{a}_{j}": (0.0 if a == "r" else float(j)) for j in range(1, k + 1) for a in "rc"}
+    part = lambda eps: pd.DataFrame([dict(row, arm=arm, episode=e, **step) for e in eps for arm in ("food", "noop")])
+    a, b = tmp_path / "shard.csv", tmp_path / "shard_from3.csv"
+    part(range(3)).to_csv(a, index=False)
+    part(range(3, 5)).to_csv(b, index=False)
+    pdm.main([str(a), str(b), "--pool", "--steps", "2,4", "--draws", "20"])
+    out = capsys.readouterr().out
+    assert out.count("== ") == 1 and "(5 events)" in out

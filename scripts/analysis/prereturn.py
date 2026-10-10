@@ -96,7 +96,7 @@ def pooled(paths):
             raise SystemExit(f"{path}: episode numbers reach {d.episode.max()}, beyond the pool stride")
         frames.append(d.assign(episode=d.episode + i * POOL_STRIDE))
     for key in POOL_KEYS:
-        values = {tuple(sorted(map(str, set(f[key])))) for f in frames if key in f}
+        values = {tuple(sorted(map(str, set(f[key].dropna())))) for f in frames if key in f}   # NaN != NaN in a set
         if len(values) > 1:
             raise SystemExit(f"the files differ in {key} ({sorted(values)}); they are not one run")
     return pd.concat(frames, ignore_index=True)

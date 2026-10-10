@@ -40,12 +40,20 @@ def main(argv=None):
     ap.add_argument("--twins", action="append", required=True, help="one probe root per twin (repeatable)")
     ap.add_argument("--partners", action="append", required=True)
     ap.add_argument("--model", choices=ps.PROBE_MODELS, default="primary")
+    ap.add_argument("--parts", default="position,memory",
+                    help="probe families to pair; the MLP check reads the memory targets from the regression MLP and "
+                         "the position family from mlp_coord, in two calls (10 Oct)")
     ap.add_argument("--twin-retention", nargs="*", default=[])
     ap.add_argument("--partner-retention", nargs="*", default=[])
     args = ap.parse_args(argv)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 500)
+    parts = args.parts.split(",")
+    if not set(parts) <= {"position", "memory"}:
+        raise SystemExit(f"--parts takes position and/or memory, got {args.parts}")
     for part, baselines in (("position", ("frame",)), ("memory", ("buffer8", "buffer32"))):
+        if part not in parts:
+            continue
         tw, pa = ps.load(args.twins, part), ps.load(args.partners, part)
         # one root may hold both widths (the MLP check, mlp_width_2ca731f): twins are the _h256 runs, partners the rest
         tw, pa = tw[tw.run.str.contains("_h256")], pa[~pa.run.str.contains("_h256")]

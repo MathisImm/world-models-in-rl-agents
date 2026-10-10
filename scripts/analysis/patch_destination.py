@@ -1,6 +1,6 @@
 """Where do agents go when a pre-return patch changes their perceived body state?
 
-    patch_destination.py <obs_patch csv> [...] [--arm food] [--steps 4,8,16,24] [--draws 2000]
+    patch_destination.py <obs_patch csv> [...] [--arm food] [--steps 4,8,16,24] [--draws 2000] [--pool]
 
 Rows come from collection/intervene.py --experiment obs_patch: the pre-return patches (--eligibility pre_return
 --replay, prereturn.py) or the observation patch at any moment with a remembered water out of view (obs_patch.py;
@@ -21,7 +21,8 @@ they go instead. Per follow step k, the chosen arm against noop (episode interva
     came);
   * ate, drank - within the follow window.
 
-Reported overall and by the agent's true need at the event.
+Reported overall and by the agent's true need at the event. --pool: the files are parts of one run (a shard stopped by
+the time limit and its continuation), analysed together as prereturn.py --pool does (2026-10-10).
 """
 import argparse
 import importlib.util
@@ -99,12 +100,13 @@ def main(argv=None):
     ap.add_argument("--arm", default="food", help="the arm compared with noop (food: the hunger / food-satiety patch)")
     ap.add_argument("--steps", default="4,8,16,24")
     ap.add_argument("--draws", type=int, default=2000)
+    ap.add_argument("--pool", action="store_true", help="the files are parts of one run: analyse them together")
     args = ap.parse_args(argv)
     steps = [int(s) for s in args.steps.split(",")]
     pd.set_option("display.width", 220)
     pd.set_option("display.max_rows", 500)
-    for path_ in args.csvs:
-        d = pd.read_csv(path_)
+    parts = [(" + ".join(args.csvs), pr.pooled(args.csvs))] if args.pool else [(p, pd.read_csv(p)) for p in args.csvs]
+    for path_, d in parts:
         for column in ("arm", "episode", "need", "resource", "explored_dr", "back_dr_16", f"dr_{max(steps)}"):
             if column not in d.columns:
                 raise SystemExit(f"{path_}: no {column} column")
