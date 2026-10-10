@@ -48,11 +48,14 @@ def main(argv=None):
     ap.add_argument("--baseline", choices=sorted(ps.BASELINES), default=None)
     ap.add_argument("--errors", action="store_true")
     ap.add_argument("--model", choices=ps.PROBE_MODELS, default="primary")
+    ap.add_argument("--folder", default=None,
+                    help="results folder under each root when it is not named after --part (memory_view: the memory "
+                         "targets fitted beyond the current view only, 2026-10-10)")
     args = ap.parse_args(argv)
     baseline = args.baseline or ("frame" if args.part == "position" else "buffer8")
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 1000)
-    g = ps.gains(ps.load(args.root, args.part), args.part, baseline, model=args.model)
+    g = ps.gains(ps.load(args.root, args.folder or args.part), args.part, baseline, model=args.model)
     s = summarise(g)
     if s.empty:
         raise SystemExit(f"no reportable {args.part} gains ({args.model} probe) beyond {baseline} in {args.root}: check that these probe rounds "

@@ -63,14 +63,21 @@ def band(ax, d, colour, value="gain", alpha=0.22):
     ax.plot(g.mean().index, g.mean().values, color=colour, lw=0.7, zorder=2)
 
 
+def control(ax, d, marker, dodge=1.0):
+    """The memoryless control of one target beyond the current view: grey, thin, the target's marker, mean +- s.d."""
+    g = d.groupby("age").gain
+    ax.errorbar([a * dodge for a in g.mean().index], g.mean().values, yerr=g.std(ddof=1).values, color=st.CONTROL,
+                lw=0.8, marker=marker, ms=1.8, elinewidth=0.5, capsize=0.8, capthick=0.5, zorder=2)
+
+
 def seeds(ax, d, colour, ls, label, marker="o", dodge=1.0):
     """The mean +- s.d. over seeds of one target (the line carries the legend entry; no seed dots since 9 Oct). Targets of one network differ
     by shade, line style and marker, never by hue: hue marks the network (panels d, e)."""
     ages = sorted(d.age.unique())
     mean = [d[d.age == a].gain.mean() for a in ages]
     sd = [d[d.age == a].gain.std(ddof=1) for a in ages]          # over seeds: the replicates are trained networks
-    ax.errorbar([a * dodge for a in ages], mean, yerr=sd, color=colour, lw=1.1, ls=ls, marker=marker, ms=2.4, elinewidth=0.7, capsize=1.2,
-                capthick=0.7, zorder=4, label=label)
+    ax.errorbar([a * dodge for a in ages], mean, yerr=sd, color=colour, lw=1.1, ls=ls, marker=marker, ms=2.4,
+                elinewidth=0.7, capsize=1.2, capthick=0.7, zorder=4, label=label)
 
 
 def main(argv=None):
@@ -80,45 +87,65 @@ def main(argv=None):
     args = ap.parse_args(argv)
     st.setup()
     read = lambda f: pd.read_csv(os.path.join(args.data, f))
-    b, c, eg, er, es, f = (read(x) for x in ("b_age.csv", "c_bound.csv", "e_gain.csv", "e_returns.csv", "e_survival.csv",
-                                             "f_env.csv"))
+    b, c, v, eg, er, es, f = (read(x) for x in ("b_age.csv", "c_bound.csv", "c_view.csv", "e_gain.csv", "e_returns.csv",
+                                                "e_survival.csv", "f_env.csv"))
     fig = plt.figure(figsize=(st.DOUBLE, 120 * st.MM))
     outer = fig.add_gridspec(2, 1, hspace=0.6, height_ratios=[1, 1.05], left=0.075, right=0.985, top=0.94,
                              bottom=0.09)
 
     # row 1: three questions - where it is, where it has been, what it has seen (titles are in the caption)
     r1 = outer[0].subgridspec(1, 3, wspace=0.3)
-    leg = dict(frameon=False, fontsize=5.5, handlelength=3.0, labelspacing=0.25, borderaxespad=0.2)
+    leg = dict(frameon=False, fontsize=5.3, handlelength=2.6, labelspacing=0.2, borderaxespad=0.2)
+    AGES = (8, 16, 32, 64, 128, 256)
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
     ax = fig.add_subplot(r1[0])
-    for t, name, col, ls, mk, dg in (("position", "position", st.BLUE_RAMP[4], "-", "o", 0.95),
-                                     ("spawn_offset", "spawn offset", st.BLUE_RAMP[2], "--", "s", 1.05)):
-        seeds(ax, b[(b["map"] == "B") & (b.target == t)], col, ls, name, mk, dg)
-    for k, (t, ls) in enumerate((("position", "-"), ("spawn_offset", "--"))):   # the control, per target
-        mem = b[(b["map"] == "memoryless") & (b.target == t)].groupby("age").gain
-        ax.errorbar(mem.mean().index, mem.mean().values, yerr=mem.std(ddof=1).values, color=st.CONTROL, lw=0.9, ls=ls,
-                    elinewidth=0.6, capsize=1.0, capthick=0.6, zorder=2, label="memoryless" if k == 0 else None)
-    age_axis(ax)
+    for t, name, col, mk, dg in (("position", "position", st.BLUE_RAMP[4], "o", 0.95),
+                                 ("spawn_offset", "spawn offset", st.BLUE_RAMP[2], "s", 1.05)):
+        seeds(ax, b[(b["map"] == "B") & (b.target == t)], col, "-", name, mk, dg)
+        control(ax, b[(b["map"] == "memoryless") & (b.target == t)], mk, dg)
+    age_axis(ax, AGES)
     ax.set_ylim(-0.02, 0.65)
     ax.set_ylabel("gain beyond the view")
-    ax.legend(loc="upper right", **leg)
+    ax.legend(handles=[Line2D([], [], color=st.BLUE_RAMP[4], lw=1.1, marker="o", ms=2.4, label="position"),
+                       Line2D([], [], color=st.BLUE_RAMP[2], lw=1.1, marker="s", ms=2.4, label="spawn offset"),
+                       Line2D([], [], color=st.CONTROL, lw=0.8, label="memoryless")],
+              loc="upper right", **leg)
     st.panel_label(ax, "a")
-    buf = c[c.baseline == "buffer32"]
+
+    def two_baselines(ax_, targets, style_legend):
+        """Each target beyond the current view (solid) and beyond the last 32 views (dashed); the memoryless control
+        beyond the view in grey, per target with the target's marker (one convention for a-c)."""
+        handles = []
+        for t, name, col, mk, dg, view_only in targets:
+            control(ax_, v[(v["map"] == "memoryless") & (v.target == t)], mk, dg)
+            seeds(ax_, v[(v["map"] == "B") & (v.target == t)], col, "-", None, mk, dg)
+            if not view_only:
+                bb = c[(c["map"] == "B") & (c.target == t) & (c.baseline == "buffer32")]
+                seeds(ax_, bb, col, "--", None, mk, dg)
+            handles.append(Line2D([], [], color=col, lw=1.1, marker=mk, ms=2.4, label=name))
+        if style_legend:      # the line styles once, for b and c, stacked above this panel's targets
+            styles = ax_.legend(handles=[Line2D([], [], color=st.INK2, lw=1.1, ls="-", label="beyond the view"),
+                                         Line2D([], [], color=st.INK2, lw=1.1, ls="--", label="beyond the last 32 views"),
+                                         Line2D([], [], color=st.CONTROL, lw=0.8, label="memoryless, beyond the view")],
+                                loc="upper left", **leg)
+            ax_.add_artist(styles)
+            ax_.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, 0.8), **leg)
+        else:
+            ax_.legend(handles=handles, loc="upper right", **leg)
+        age_axis(ax_, AGES[1:])
+        ax_.set_ylim(-0.02, 0.75)
+        ax_.set_yticks([0, 0.2, 0.4, 0.6])
+
     ax_b = fig.add_subplot(r1[1])
-    for t, name, col, dg in (("past_offset_8", "8 steps back", st.BLUE_RAMP[1], 0.93),
-                             ("past_offset_16", "16 steps back", st.BLUE_RAMP[2], 1.0),
-                             ("past_offset_32", "32 steps back", st.BLUE_RAMP[4], 1.075)):
-        seeds(ax_b, buf[buf.target == t], col, "-", name, dodge=dg)
-    ax_b.set_ylabel("gain beyond the last 32 views")
-    ax_b.legend(loc="upper right", **leg)
+    two_baselines(ax_b, (("past_offset_8", "8 steps back", st.BLUE_RAMP[2], "o", 0.95, False),
+                         ("past_offset_32", "32 steps back", st.BLUE_RAMP[4], "s", 1.05, False)), False)
+    ax_b.set_ylabel("gain")
     st.panel_label(ax_b, "b")
     ax_c = fig.add_subplot(r1[2], sharey=ax_b)
-    seeds(ax_c, buf[buf.target == "nearest_water"], st.BLUE_RAMP[4], "-", "nearest water", "o", 0.95)
-    seeds(ax_c, buf[buf.target == "nearest_foliage"], st.BLUE_RAMP[2], "--", "nearest foliage", "s", 1.05)
-    ax_c.legend(loc="upper right", **leg)
+    two_baselines(ax_c, (("home_water", "main water", st.BLUE_RAMP[4], "o", 0.95, False),
+                         ("nearest_foliage", "nearest foliage", st.BLUE_RAMP[2], "s", 1.05, False)), True)
     st.panel_label(ax_c, "c")
-    for a in (ax_b, ax_c):
-        age_axis(a, (16, 32, 64))
-    ax_b.set_ylim(-0.01, 0.32)
 
     # row 2: d over training (two lags, the return strip below), e between maps
     r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.45, 1.2])
@@ -129,9 +156,10 @@ def main(argv=None):
     lags = (("past_offset_8", "-", "8 steps back at age 16"), ("past_offset_16", "--", "16 steps back at age 32"))
 
     def mean_sd(ax_, g, col, ls="-"):
+        """Mean +- s.d. over seeds; small dots mark the checkpoints measured (lines only connect them)."""
         m, sd = g.mean(), g.std(ddof=1)
         ax_.fill_between(m.index, (m - sd).values, (m + sd).values, color=col, alpha=0.15, lw=0)
-        ax_.plot(m.index, m.values, color=col, lw=1.1, ls=ls)
+        ax_.plot(m.index, m.values, color=col, lw=1.1, ls=ls, marker="o", ms=2.4, mew=0)
 
     bins = {}
     for t, ls, _ in lags:

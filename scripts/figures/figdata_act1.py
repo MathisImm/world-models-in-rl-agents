@@ -6,8 +6,9 @@ Reads the items of rl-mt-repro/paper/results_manifest.csv (m1_memory_B, m1_memor
 m1_environment, a6_training_u64) through the analysis scripts' own functions and writes one CSV per panel:
 
   b_age.csv        gain of c beyond the frame, position family, per seed and age, B and the memoryless control
-  c_bound.csv      gain of c beyond 8/16/32-frame buffers for the 8/16/32-step path offsets and the nearest water and
-                   foliage out of view, per seed and age (B)
+  c_bound.csv      gain of c beyond 8/16/32-frame buffers for the 8/16/32-step path offsets, the nearest water and
+                   foliage out of view and the main water, per seed and age (B to 256; the memoryless control beyond 8)
+  c_view.csv       the same targets beyond the current view only, ages 16-256, B and the memoryless control
   d_returns.csv    trip outcomes per seed, B and the memoryless control (excursion summaries)
   e_training.csv   errors of c+X and of the shuffled control within the 12-20-tile bin of the 16-step offset at age 32,
                    per checkpoint and seed, B and unstructured 64 (per-bin refit)
@@ -71,8 +72,8 @@ def run_map(run):
     return MAPS[base], int(SEED.search(run).group(1))
 
 
-def gains(root, part, baseline):
-    g = ps.gains(ps.load([root], part), part, baseline)
+def gains(root, part, baseline, folder=None):
+    g = ps.gains(ps.load([root], folder or part), part, baseline)
     g[["map", "seed"]] = g.run.apply(lambda r: pd.Series(run_map(r)))
     return g.assign(baseline=baseline)
 
@@ -106,16 +107,25 @@ def main(argv=None):
     mem = os.path.join(item(R, "main", "act1", "m1_memory_B"), "probe_round2000_fa99519")
     nomem = os.path.join(item(R, "main", "act1", "m1_memoryless"), "probe_round_nomem2000_73fe140")
 
-    # b: position family by age
-    b = pd.concat([gains(mem, "position", "frame"), gains(nomem, "position", "frame")])
+    ages = os.path.join(item(R, "main", "act1", "m1_memory_ages"), "probe_ages_66607ef")    # 128, 256; memory_view
+    home = os.path.join(item(R, "main", "act1", "m1_home_water"), "probe_home_0ad4f63")     # the main water, 16-256
+
+    # b: position family by age (8-64 from the probe rounds, 128 and 256 from probe_ages; B and memoryless)
+    b = pd.concat([gains(mem, "position", "frame"), gains(nomem, "position", "frame"), gains(ages, "position", "frame")])
     b[["map", "seed", "target", "age", "gain", "err_c_x", "err_shuffled_x", "n", "flag"]].to_csv(
         os.path.join(args.out_dir, "b_age.csv"), index=False)
 
-    # c: the bound
-    c = pd.concat([gains(mem, "memory", f"buffer{k}") for k in (8, 16, 32)])
-    c = c[(c.target.str.startswith("past_offset_") | c.target.str.startswith("nearest_")) & (c["map"] == "B")]
-    c[["seed", "target", "age", "baseline", "gain", "err_c_x", "err_shuffled_x", "n", "flag"]].to_csv(
+    # c: beyond the buffers (8/16/32 views), and c_view: beyond the current view, for the path offsets, the nearest
+    # water and foliage and the main water, ages 16-256, B and memoryless
+    c = pd.concat([gains(r, "memory", f"buffer{k}") for r in (mem, nomem, ages, home) for k in (8, 16, 32)
+                   if not (r == nomem and k != 8)])
+    c = c[c.target.str.startswith("past_offset_") | c.target.str.startswith("nearest_") | (c.target == "home_water")]
+    c[["map", "seed", "target", "age", "baseline", "gain", "err_c_x", "err_shuffled_x", "n", "flag"]].to_csv(
         os.path.join(args.out_dir, "c_bound.csv"), index=False)
+    v = pd.concat([gains(ages, "memory", "frame", folder="memory_view"), gains(ages, "memory", "frame"),
+                   gains(home, "memory", "frame")])
+    v[["map", "seed", "target", "age", "baseline", "gain", "err_c_x", "err_shuffled_x", "n", "flag"]].to_csv(
+        os.path.join(args.out_dir, "c_view.csv"), index=False)
 
     # d: returns, B against the memoryless control
     ret = item(R, "main", "act1", "m1_returns")
@@ -199,7 +209,7 @@ def main(argv=None):
         seed=lambda x: x.seed.astype(int))
     f = pd.concat([f, ex[["map", "seed", "value"]].rename(columns={"value": "gain"}).assign(target="returned")])
     f.to_csv(os.path.join(args.out_dir, "f_env.csv"), index=False)
-    print(f"wrote b_age, c_bound, d_returns, e_training, e_gain, e_gain_bins, e_returns, e_survival, f_env to "
+    print(f"wrote b_age, c_bound, c_view, d_returns, e_training, e_gain, e_gain_bins, e_returns, e_survival, f_env to "
           f"{args.out_dir}")
 
 
