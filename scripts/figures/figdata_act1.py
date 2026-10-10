@@ -14,15 +14,17 @@ m1_environment, a6_training_u64) through the analysis scripts' own functions and
                    per checkpoint and seed, B and unstructured 64 (per-bin refit)
   e_gain.csv       over training, the within-bin gain averaged with equal weight per distance bin (balanced refit,
                    refit_summary.bin_mean_gain) over the bins with 100 test records at every checkpoint of every
-                   network compared, for the 8-step offset at age 16 and the 16-step offset at age 32,
+                   network compared, from 2 tiles up (common_bins), for the 8-step offset at age 16 and the 16-step offset at age 32,
                    per checkpoint and seed, B and unstructured 64
   e_gain_bins.csv  the same within-bin gain in every distance bin, with its test records (the supplement: every bin shows
                    the shape; bins under 100 records are not used in the main panel)
   e_returns.csv    share of trips returning to the main water per checkpoint and seed, B and unstructured 64
   e_survival.csv   median life and the share alive at age 64 per checkpoint and seed, B and unstructured 64 seeds 1-3
                    (survival.py, Kaplan-Meier; a5_survival)
-  f_env.csv        within-bin gain at age 64 (8-step offset at 2-8 tiles; spawn offset, all bins), per network, four
-                   maps, from the refit across 20 networks; and the share returned per network
+  f_env.csv        Fig. 2e: the 8-step offset beyond 8 views at ages 16, 32 and 64, averaged with equal weight over the
+                   bins common to all 20 networks at every age (common_bins, the rule of e_gain), per network, four
+                   maps, from the balanced refit across the networks on d's edges; and the share of trips returned
+                   per network (stated in the text)
 Every file a panel needs must exist; a missing one stops the script (2026-10-08).
 """
 import argparse
@@ -76,6 +78,19 @@ def gains(root, part, baseline, folder=None):
     g = ps.gains(ps.load([root], folder or part), part, baseline)
     g[["map", "seed"]] = g.run.apply(lambda r: pd.Series(run_map(r)))
     return g.assign(baseline=baseline)
+
+
+EDGE = 2   # bins below 2 tiles are an edge effect of a probe fitted across distances (negative gains; figS_act1 c)
+
+
+def common_bins(tables, x):
+    """The bins of true distance used for a comparison (Fig. 2d and e, one rule): at least 100 test records for c+X at
+    every checkpoint or network of every table compared (refit_summary.well_sampled_bins), from EDGE tiles up."""
+    common = set.intersection(*(set(rs.well_sampled_bins(t, x)) for t in tables))
+    bins = sorted(b for b in common if float(b.split("-")[0].rstrip("+")) >= EDGE)
+    if not bins:
+        raise SystemExit(f"no bin from {EDGE} tiles with 100 test records in every table compared")
+    return bins
 
 
 def within_bin(csv, bins, label_map):
@@ -160,12 +175,10 @@ def main(argv=None):
                                                             f"u64_s?_{target}_age{age}.csv")))
                  for f in files(pat, 3)]
         tables = {f: pd.read_csv(f) for _, f in found}
-        common = set.intersection(*(set(rs.well_sampled_bins(t, "obs_hist8")) for t in tables.values()))
-        if not common:
-            raise SystemExit(f"{target} at age {age}: no bin with 100 test records at every checkpoint of every network")
+        common = common_bins(tables.values(), "obs_hist8")
         for m, f in found:
             seed = int(re.search(r"_s(\d)_past", os.path.basename(f)).group(1))
-            g = rs.bin_mean_gain(tables[f], "obs_hist8", "balanced", bins=sorted(common))
+            g = rs.bin_mean_gain(tables[f], "obs_hist8", "balanced", bins=common)
             parts.append(g.assign(map=m, seed=seed, target=target, age=age))
     pd.concat(parts)[["map", "seed", "target", "age", "ckp", "gain", "bins", "n"]].to_csv(
         os.path.join(args.out_dir, "e_gain.csv"), index=False)
@@ -199,19 +212,28 @@ def main(argv=None):
     surv[["map", "seed", "ckp", "median", "alive_64", "lives"]].to_csv(os.path.join(args.out_dir, "e_survival.csv"),
                                                                     index=False)
 
-    # f: environment at matched distance, and returns per map
-    env = item(R, "main", "act1", "m1_environment")
-    label = lambda k: (k.split("_s")[0], int(k.split("_s")[1]))
-    f8 = within_bin(os.path.join(env, "refit_maps2000_u45_6dae119", "past_offset_8_age64.csv"), ["2-4", "4-6", "6-8"], label)
-    fs = within_bin(os.path.join(env, "refit_maps2000_u45_6dae119", "spawn_offset_age64.csv"),
-                    ["0-5", "5-10", "10-20", "20-30", "30+"], label)
-    f = pd.concat([f8.assign(target="8-step path (2-8 tiles)"), fs.assign(target="spawn offset")])
+    # e (written as f_env.csv): between maps, the 8-step offset beyond 8 views at ages 16, 32 and 64 within the bins of
+    # true distance common to all 20 networks at every age (the rule of panel d; balanced refit across the networks), and the
+    # share of trips returning to the main water per network
+    env = item(R, "main", "act1", "m1_environment")    # the excursions per map
+    eb_root = os.path.join(item(R, "main", "act1", "m1_environment_bins"), "refit_maps2000_d_edges_09e5df5")  # d's edges
+    T = {age: pd.read_csv(os.path.join(eb_root, f"past_offset_8_age{age}.csv")) for age in (16, 32, 64)}
+    eb = common_bins(T.values(), "obs_hist8")
+    parts = []
+    for age, t in T.items():
+        g = rs.bin_mean_gain(t, "obs_hist8", "balanced", bins=eb)
+        g[["map", "seed"]] = g.ckp.apply(lambda k: pd.Series((k.split("_s")[0], int(k.split("_s")[1]))))
+        parts.append(g.assign(measure="8 steps back", age=age))
+    f = pd.concat(parts)
+    if f.gain.isna().any() or set(f["map"]) != set(MAPS.values()) - {"memoryless"}:
+        raise SystemExit("f_env: a network lacks a common bin, or the maps are not the four of the comparison")
     ex = bc.load(files(os.path.join(env, "behaviour_maps2000_6dae119", "*_002000_excursions.csv"), 15)
                  + files(os.path.join(ret, "behaviour_maps2000_6dae119", "mt2_s64_structds_tiles0064_s?_002000_excursions.csv"), 5))
     ex = ex[ex.metric == "share_returned"].assign(map=lambda x: x["map"].map(
         {"structds_tiles0064": "B", "structds_tiles0045": "s45", "unstr_tiles0064": "u64", "unstr_tiles0045": "u45"}),
         seed=lambda x: x.seed.astype(int))
-    f = pd.concat([f, ex[["map", "seed", "value"]].rename(columns={"value": "gain"}).assign(target="returned")])
+    f = pd.concat([f[["map", "seed", "measure", "age", "gain", "bins", "n"]],
+                   ex[["map", "seed"]].assign(measure="returned", gain=ex.value.to_numpy())])
     f.to_csv(os.path.join(args.out_dir, "f_env.csv"), index=False)
     print(f"wrote b_age, c_bound, c_view, d_returns, e_training, e_gain, e_gain_bins, e_returns, e_survival, f_env to "
           f"{args.out_dir}")

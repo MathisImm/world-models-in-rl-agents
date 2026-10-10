@@ -20,10 +20,12 @@ are drawn by figS_behaviour.py.
       network (balanced refit, refit_summary.bin_mean_gain), for 8 steps back at age 16 (solid) and 16 steps back at
       age 32 (dashed), B and unstructured 64 (hue), mean +- s.d. over three seeds; below, the share of trips returning
       to the main water on the same checkpoints (the median life over training is in the supplement);
-  (e) between maps at matched distance: within-bin gain at age 64 (8-step path at 2-8 tiles; spawn offset) on B,
-      structured 45 and unstructured 64 and 45, next to each map's share of trips returning to the main water.
+  (e) between maps: the 8-step offset beyond 8 views at ages 16, 32 and 64, within the bin of d's 8-step line (the bins
+      with 100 test records in every network, from 2 tiles up; balanced refit across the 20 networks at 2,000), on B,
+      structured 45 and unstructured 64 and 45 (hue), mean +- s.d. over five seeds (each map's share of trips returned
+      is stated in the text; f_env.csv keeps it).
 
-Seeds as open dots, means as lines or bars.
+Means +- s.d. over seeds.
 """
 import argparse
 import os
@@ -38,8 +40,7 @@ BLUE = st.MAP_COLOURS["B"]
 LAST = 2000   # the training panel ends at update 2,000: 3,000 and 5,000 exist for seed 1 only (the longer-training check)
 TARGETS = [("position", "position"), ("spawn_offset", "spawn offset")]
 MAPS = ["B", "s45", "u64", "u45"]
-ENV = [("8-step path (2-8 tiles)", "8 steps back\nat age 64"), ("spawn offset", "spawn offset\nat age 64"),
-       ("returned", "returned\n(share of trips)")]
+NAMES = {"B": "B", "s45": "structured 45", "u64": "unstructured 64", "u45": "unstructured 45"}
 BUFFERS = [("buffer8", "8 views", st.BLUE_RAMP[1]), ("buffer16", "16 views", st.BLUE_RAMP[2]),
            ("buffer32", "32 views", st.BLUE_RAMP[4])]
 
@@ -141,7 +142,7 @@ def main(argv=None):
     st.panel_label(ax_c, "c")
 
     # row 2: d over training (two lags, the return strip below), e between maps
-    r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.45, 1.2])
+    r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.6, 1])
     rd = r2[0].subgridspec(2, 1, hspace=0.15, height_ratios=[2.9, 1])
     ax = fig.add_subplot(rd[0])
     strip_r = fig.add_subplot(rd[1], sharex=ax)
@@ -188,29 +189,27 @@ def main(argv=None):
     for a in (ax, strip_r):
         a.yaxis.set_label_coords(-0.085, 0.5)
 
-    # e: between maps at matched distance, with each map's return share
-    re_ = r2[1].subgridspec(1, 3, wspace=0.35)
-    first = None
-    for k, (t, name) in enumerate(ENV):
-        ax = fig.add_subplot(re_[k], sharey=first if k == 1 else None)
-        first = ax if k == 0 else first
-        for i, m in enumerate(MAPS):
-            v = f[(f["map"] == m) & (f.target == t)].gain.to_numpy(float)
-            if not len(v):
-                raise SystemExit(f"f_env.csv has no '{t}' rows for {m}")
-            ax.scatter(np.full(len(v), i) + np.linspace(-0.1, 0.1, len(v)), v, s=5, facecolor="none",
-                       edgecolor=st.MAP_COLOURS[m], lw=0.5, zorder=3)
-            ax.plot([i - 0.25, i + 0.25], [v.mean()] * 2, color=st.MAP_COLOURS[m], lw=1.3, zorder=4)
-        ax.set_xticks(range(len(MAPS)))
-        ax.set_xticklabels(MAPS, rotation=90, fontsize=5.3)
-        ax.set_xlim(-0.6, len(MAPS) - 0.4)
-        ax.set_ylim(0, 0.55)
-        ax.set_title(name, color=st.INK, fontsize=5.8)
-        if k == 0:
-            ax.set_ylabel("gain at matched distance")
-            st.panel_label(ax, "e", x=-0.7)
-        if k == 1:
-            ax.tick_params(labelleft=False)
+    # e: between maps - the 8-step offset beyond 8 views at ages 16, 32 and 64 (the bin rule and line style of d's 8-step
+    # line), one line per map (hue, as in d), mean +- s.d. over five seeds (the share of trips returned per map is in
+    # the text: d's strip already shows B against unstructured 64)
+    ax = fig.add_subplot(r2[1])
+    g8 = f[f.measure == "8 steps back"]
+    eb = sorted(set(g8.bins))
+    if len(eb) != 1:
+        raise SystemExit(f"f_env.csv: the maps were averaged over different bins {eb}")
+    for i, m in enumerate(MAPS):
+        d_ = g8[g8["map"] == m].groupby("age").gain
+        dg = 1 + 0.035 * (i - 1.5)
+        ax.errorbar([a_ * dg for a_ in d_.mean().index], d_.mean().values, yerr=d_.std(ddof=1).values,
+                    color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, elinewidth=0.7, capsize=1.2, capthick=0.7,
+                    label=NAMES[m])
+    age_axis(ax, (16, 32, 64))
+    ax.set_ylim(-0.01, 0.3)
+    ax.set_yticks([0, 0.1, 0.2, 0.3])
+    ax.set_ylabel("gain beyond 8 views")
+    ax.legend(loc="upper left", frameon=False, fontsize=5.3, handlelength=2.2, labelspacing=0.25,
+              title=f"8 steps back ({eb[0].replace(',', ', ')} tiles)", title_fontsize=5.3, alignment="left")
+    st.panel_label(ax, "e", x=-0.22)
     st.save(fig, args.out)
     print(f"wrote {args.out}")
 
