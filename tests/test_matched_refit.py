@@ -50,3 +50,23 @@ def test_pool_mode_refuses_mixed_arguments_and_missing_pools(tmp_path):
         mr.main(["--pool", f"a={tmp_path / 'missing'}"] + common)
     with pytest.raises(SystemExit, match="unique"):
         mr.main(["--pool", f"a={tmp_path}", "--pool", f"a={tmp_path}"] + common)
+
+
+def test_bin_mean_gain_weights_bins_equally_and_refuses_missing_bins():
+    import importlib.util, pathlib
+    import pandas as pd
+    p = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "analysis" / "refit_summary.py"
+    spec = importlib.util.spec_from_file_location("refit_summary", p)
+    rs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rs)
+    rows = []
+    for ckp, bins in ((100, {"0-2": (1.0, 2.0, 10), "2-5": (3.0, 4.0, 1000)}), (200, {"0-2": (1.0, 2.0, 10)})):
+        for b, (e_c, e_s, n) in bins.items():
+            rows += [dict(ckp=ckp, input="c+obs_hist8", mode="balanced", bin=b, n=n, error=e_c),
+                     dict(ckp=ckp, input="c_shuffled+obs_hist8", mode="balanced", bin=b, n=n, error=e_s)]
+    g = rs.bin_mean_gain(pd.DataFrame(rows), "obs_hist8").set_index("ckp")
+    assert g.loc[100, "gain"] == pytest.approx((0.5 + 0.25) / 2)     # not weighted by the 10 against 1000 records
+    assert pd.isna(g.loc[200, "gain"])
+    assert rs.well_sampled_bins(pd.DataFrame(rows), "obs_hist8") == []      # 0-2 has 10 records, 2-5 lacks ckp 200
+    g = rs.bin_mean_gain(pd.DataFrame(rows), "obs_hist8", bins=["0-2"]).set_index("ckp")
+    assert g.loc[200, "gain"] == pytest.approx(0.5)

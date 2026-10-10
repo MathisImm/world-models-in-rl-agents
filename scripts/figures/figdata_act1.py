@@ -6,10 +6,15 @@ Reads the items of rl-mt-repro/paper/results_manifest.csv (m1_memory_B, m1_memor
 m1_environment, a6_training_u64) through the analysis scripts' own functions and writes one CSV per panel:
 
   b_age.csv        gain of c beyond the frame, position family, per seed and age, B and the memoryless control
-  c_bound.csv      gain of c beyond 8/16/32-frame buffers for the 8/16/32-step path offsets, per seed and age (B)
+  c_bound.csv      gain of c beyond 8/16/32-frame buffers for the 8/16/32-step path offsets and the nearest water and
+                   foliage out of view, per seed and age (B)
   d_returns.csv    trip outcomes per seed, B and the memoryless control (excursion summaries)
   e_training.csv   errors of c+X and of the shuffled control within the 12-20-tile bin of the 16-step offset at age 32,
                    per checkpoint and seed, B and unstructured 64 (per-bin refit)
+  e_gain.csv       over training, the within-bin gain averaged with equal weight per distance bin (balanced refit,
+                   refit_summary.bin_mean_gain) over the bins with 100 test records at every checkpoint of every
+                   network compared, for the 8-step offset at age 16 and the 16-step offset at age 32,
+                   per checkpoint and seed, B and unstructured 64
   e_returns.csv    share of trips returning to the main water per checkpoint and seed, B and unstructured 64
   f_env.csv        within-bin gain at age 64 (8-step offset at 2-8 tiles; spawn offset, all bins), per network, four
                    maps, from the refit across 20 networks; and the share returned per network
@@ -34,7 +39,8 @@ def _module(name):
     return m
 
 
-ps, bc = _module("probe_summary"), _module("behaviour_curve")
+ps, bc, rs = _module("probe_summary"), _module("behaviour_curve"), _module("refit_summary")
+B_REFIT = "matched_refit_3f98818"     # B seeds 1-3 from update 100; matched_refit_B_full_b63cb9e (from 0) when it lands
 SEED = re.compile(r"_s(\d+)(_\d{6})?$")
 MAPS = {"structds_tiles0064": "B", "structds_tiles0045": "s45", "unstr_tiles0064": "u64", "unstr_tiles0045": "u45",
         "structds_tiles0064_nomem": "memoryless"}
@@ -103,7 +109,7 @@ def main(argv=None):
 
     # c: the bound
     c = pd.concat([gains(mem, "memory", f"buffer{k}") for k in (8, 16, 32)])
-    c = c[c.target.str.startswith("past_offset_") & (c["map"] == "B")]
+    c = c[(c.target.str.startswith("past_offset_") | c.target.str.startswith("nearest_")) & (c["map"] == "B")]
     c[["seed", "target", "age", "baseline", "gain", "err_c_x", "err_shuffled_x", "n", "flag"]].to_csv(
         os.path.join(args.out_dir, "c_bound.csv"), index=False)
 
@@ -121,7 +127,7 @@ def main(argv=None):
     # e: training, within the 12-20-tile bin of the 16-step offset at age 32
     tr, u64 = item(R, "main", "act1", "m1_training"), item(R, "appendix", "A6_training", "a6_training_u64")
     parts = []
-    for m, pat in (("B", os.path.join(tr, "matched_refit_3f98818", "B_s?_past_offset_16_age32.csv")),
+    for m, pat in (("B", os.path.join(tr, B_REFIT, "B_s?_past_offset_16_age32.csv")),
                    ("u64", os.path.join(u64, "trainlen_u64_s?_f9d5585", "refit", "u64_s?_past_offset_16_age32.csv"))):
         for f in files(pat, 3):
             t = pd.read_csv(f)
@@ -129,6 +135,22 @@ def main(argv=None):
             seed = int(re.search(r"_s(\d)_past", os.path.basename(f)).group(1))
             parts.append(t.assign(map=m, seed=seed)[["map", "seed", "ckp", "input", "error", "n"]])
     pd.concat(parts).to_csv(os.path.join(args.out_dir, "e_training.csv"), index=False)
+    parts = []
+    for target, age in (("past_offset_8", 16), ("past_offset_16", 32)):
+        found = [(m, f) for m, pat in (("B", os.path.join(tr, B_REFIT, f"B_s?_{target}_age{age}.csv")),
+                                       ("u64", os.path.join(u64, "trainlen_u64_s?_f9d5585", "refit",
+                                                            f"u64_s?_{target}_age{age}.csv")))
+                 for f in files(pat, 3)]
+        tables = {f: pd.read_csv(f) for _, f in found}
+        common = set.intersection(*(set(rs.well_sampled_bins(t, "obs_hist8")) for t in tables.values()))
+        if not common:
+            raise SystemExit(f"{target} at age {age}: no bin with 100 test records at every checkpoint of every network")
+        for m, f in found:
+            seed = int(re.search(r"_s(\d)_past", os.path.basename(f)).group(1))
+            g = rs.bin_mean_gain(tables[f], "obs_hist8", "balanced", bins=sorted(common))
+            parts.append(g.assign(map=m, seed=seed, target=target, age=age))
+    pd.concat(parts)[["map", "seed", "target", "age", "ckp", "gain", "bins", "n"]].to_csv(
+        os.path.join(args.out_dir, "e_gain.csv"), index=False)
     curve = bc.load(files(os.path.join(tr, "behaviour_curve_222d629", "*_excursions.csv"), 3)
                     + files(os.path.join(u64, "trainlen_u64_s?_f9d5585", "behaviour", "*_excursions.csv"), 3))
     curve = curve[curve.metric == "share_returned"].assign(
@@ -152,7 +174,7 @@ def main(argv=None):
         seed=lambda x: x.seed.astype(int))
     f = pd.concat([f, ex[["map", "seed", "value"]].rename(columns={"value": "gain"}).assign(target="returned")])
     f.to_csv(os.path.join(args.out_dir, "f_env.csv"), index=False)
-    print(f"wrote b_age, c_bound, d_returns, e_training, e_returns, f_env to {args.out_dir}")
+    print(f"wrote b_age, c_bound, d_returns, e_training, e_gain, e_returns, f_env to {args.out_dir}")
 
 
 if __name__ == "__main__":

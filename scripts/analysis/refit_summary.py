@@ -37,6 +37,37 @@ def pooled(d, x):
     return pd.DataFrame(rows)
 
 
+def well_sampled_bins(d, x, mode="balanced", min_records=100):
+    """The bins of true distance with at least min_records test records for c+X at every checkpoint (the probe
+    standard withholds cells below 100 test records)."""
+    d = d[(d["mode"] == mode) & (d.input == f"c+{x}")]
+    n = d.pivot_table(index="ckp", columns="bin", values="n", aggfunc="first")
+    return sorted(n.columns[(n.fillna(0) >= min_records).all()])
+
+
+def bin_mean_gain(d, x, mode="balanced", bins=None):
+    """Per checkpoint, the within-bin gains 1 - e(c+X)/e(c_shuffled+X) averaged with equal weight per bin of true
+    distance (9 October, Fig. 2's training panel). The pooled gain weights the bins by each checkpoint's own test records,
+    which shift toward short offsets with training; equal weights keep the distance mix out of the curve. bins: the bins
+    to average (default all; pass the well-sampled bins common to every network compared). A checkpoint that lacks one
+    of them for either input is reported with gain NaN, never averaged over fewer bins."""
+    d = d[d["mode"] == mode]
+    if f"c+{x}" not in set(d.input) or f"c_shuffled+{x}" not in set(d.input):
+        raise SystemExit(f"no c+{x} / c_shuffled+{x} rows in mode {mode}")
+    bins = sorted(set(d.bin)) if bins is None else sorted(bins)
+    if not bins:
+        raise SystemExit("no bins to average")
+    rows = []
+    for ckp, g in d.groupby("ckp"):
+        a = g[g.input == f"c+{x}"].set_index("bin").error
+        b = g[g.input == f"c_shuffled+{x}"].set_index("bin").error
+        have = set(a.index) & set(b.index)
+        gain = float((1 - a[bins] / b[bins]).mean()) if set(bins) <= have else float("nan")
+        rows.append({"ckp": ckp, "gain": gain, "bins": ",".join(bins),
+                     "n": int(g[(g.input == f"c+{x}") & g.bin.isin(bins)].n.sum())})
+    return pd.DataFrame(rows)
+
+
 def by_map(d, x, mode, name):
     if f"c+{x}" not in set(d.input):
         raise SystemExit(f"{name}: no c+{x} rows; use the baseline this refit was run with")
