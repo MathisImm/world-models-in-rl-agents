@@ -6,7 +6,11 @@ Drawn from the same figure data as Fig. 2 (figdata_act1.py), with the code of th
 
   (a) the spawn cell by age (the anchor target), B against the memoryless control;
   (b) the path offsets 8, 16 and 32 steps back beyond buffers of the last 8, 16 and 32 views, by age (the bound of
-      the longer lags: the 32-step offset at age 32 against 64).
+      the longer lags: the 32-step offset at age 32 against 64);
+  (c) over training, the within-bin gain in every bin of true distance for 8 steps back at age 16 and 16 steps back
+      at age 32, B and unstructured 64 (mean over three seeds; bins under 100 test records at some checkpoint faded):
+      every bin from 5 tiles up shows the shape of Fig. 2d, straight 8-step runs keep more of their peak, and the
+      0-2-tile bins are an edge effect of a probe fitted across distances (negative gains).
 
 The between-map comparison went back into Fig. 2 (panel e) on 9 October.
 
@@ -50,9 +54,9 @@ def main(argv=None):
     args = ap.parse_args(argv)
     st.setup()
     read = lambda f: pd.read_csv(os.path.join(args.data, f))
-    b, c = (read(x) for x in ("b_age.csv", "c_bound.csv"))
-    fig = plt.figure(figsize=(st.DOUBLE, 55 * st.MM))
-    outer = fig.add_gridspec(1, 1, left=0.075, right=0.9, top=0.88, bottom=0.2)
+    b, c, eb = (read(x) for x in ("b_age.csv", "c_bound.csv", "e_gain_bins.csv"))
+    fig = plt.figure(figsize=(st.DOUBLE, 115 * st.MM))
+    outer = fig.add_gridspec(2, 1, hspace=0.55, left=0.075, right=0.9, top=0.94, bottom=0.09)
 
     r1 = outer[0].subgridspec(1, 4, wspace=0.5)
     ax = fig.add_subplot(r1[0])
@@ -83,6 +87,33 @@ def main(argv=None):
             ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(1.02, 1.0), handlelength=0.9,
                       borderaxespad=0.0, fontsize=5.2, labelspacing=0.15, title="beyond", title_fontsize=5.2)
 
+    r2 = outer[1].subgridspec(1, 4, wspace=0.35)
+    k = 0
+    for t, lag in (("past_offset_8", "8 steps back at 16"), ("past_offset_16", "16 steps back at 32")):
+        sub = eb[(eb.target == t) & (eb.ckp > 0) & (eb.ckp <= 2000)]
+        bins = sorted(set(sub.bin), key=lambda v: float(v.split("-")[0]))
+        ramp = st.BLUE_RAMP[-len(bins):] if len(bins) <= len(st.BLUE_RAMP) else st.BLUE_RAMP
+        for m, name in (("B", "B"), ("u64", "unstructured 64")):
+            ax = fig.add_subplot(r2[k])
+            for col, bn in zip(ramp, bins):
+                g = sub[(sub["map"] == m) & (sub.bin == bn)]
+                mean = g.groupby("ckp").gain.mean()
+                thin = (g.groupby("ckp").n.min() < 100).any()
+                ax.plot(mean.index, mean.values, color=col, lw=1.0, alpha=0.35 if thin else 1.0,
+                        label=f"{bn} tiles" + (" (<100)" if thin else ""))
+            ax.axhline(0, color=st.AXIS, lw=0.6)
+            ax.set_xscale("log")
+            ax.set_xticks([25, 100, 400, 2000])
+            ax.set_xticklabels(["25", "100", "400", "2,000"])
+            ax.minorticks_off()
+            ax.set_ylim(-0.6, 0.65)
+            ax.set_xlabel("training update")
+            ax.set_title(f"{name}: {lag}", color=st.INK, fontsize=5.8)
+            ax.legend(frameon=False, fontsize=4.8, loc="lower left", handlelength=1.4, labelspacing=0.15)
+            if k == 0:
+                ax.set_ylabel("gain beyond 8 views\n(within the bin)")
+                st.panel_label(ax, "c")
+            k += 1
     st.save(fig, args.out)
     print(f"wrote {args.out}")
 

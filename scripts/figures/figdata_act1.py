@@ -15,7 +15,11 @@ m1_environment, a6_training_u64) through the analysis scripts' own functions and
                    refit_summary.bin_mean_gain) over the bins with 100 test records at every checkpoint of every
                    network compared, for the 8-step offset at age 16 and the 16-step offset at age 32,
                    per checkpoint and seed, B and unstructured 64
+  e_gain_bins.csv  the same within-bin gain in every distance bin, with its test records (the supplement: every bin shows
+                   the shape; bins under 100 records are not used in the main panel)
   e_returns.csv    share of trips returning to the main water per checkpoint and seed, B and unstructured 64
+  e_survival.csv   median life and the share alive at age 64 per checkpoint and seed, B and unstructured 64 seeds 1-3
+                   (survival.py, Kaplan-Meier; a5_survival)
   f_env.csv        within-bin gain at age 64 (8-step offset at 2-8 tiles; spawn offset, all bins), per network, four
                    maps, from the refit across 20 networks; and the share returned per network
 Every file a panel needs must exist; a missing one stops the script (2026-10-08).
@@ -151,6 +155,18 @@ def main(argv=None):
             parts.append(g.assign(map=m, seed=seed, target=target, age=age))
     pd.concat(parts)[["map", "seed", "target", "age", "ckp", "gain", "bins", "n"]].to_csv(
         os.path.join(args.out_dir, "e_gain.csv"), index=False)
+    parts = []
+    for target, age in (("past_offset_8", 16), ("past_offset_16", 32)):
+        for m, pat in (("B", os.path.join(tr, B_REFIT, f"B_s?_{target}_age{age}.csv")),
+                       ("u64", os.path.join(u64, "trainlen_u64_s?_f9d5585", "refit", f"u64_s?_{target}_age{age}.csv"))):
+            for f in files(pat, 3):
+                seed = int(re.search(r"_s(\d)_past", os.path.basename(f)).group(1))
+                t = pd.read_csv(f)
+                for b in sorted(set(t[t["mode"] == "balanced"].bin)):
+                    g = rs.bin_mean_gain(t, "obs_hist8", "balanced", bins=[b])
+                    parts.append(g.assign(map=m, seed=seed, target=target, age=age, bin=b))
+    pd.concat(parts)[["map", "seed", "target", "age", "bin", "ckp", "gain", "n"]].to_csv(
+        os.path.join(args.out_dir, "e_gain_bins.csv"), index=False)
     curve = bc.load(files(os.path.join(tr, "behaviour_curve_222d629", "*_excursions.csv"), 3)
                     + files(os.path.join(u64, "trainlen_u64_s?_f9d5585", "behaviour", "*_excursions.csv"), 3))
     curve = curve[curve.metric == "share_returned"].assign(
@@ -159,6 +175,15 @@ def main(argv=None):
         raise SystemExit("unexpected map in the training excursions")
     curve[["map", "seed", "ckp", "value", "ci_low", "ci_high"]].to_csv(os.path.join(args.out_dir, "e_returns.csv"),
                                                                       index=False)
+
+    # e: survival along the same training trajectories
+    sv = item(R, "appendix", "A5_returns", "a5_survival")
+    surv = pd.concat([pd.read_csv(f) for f in files(os.path.join(sv, "survival_3ed9a90", "trainlen_*_s?.csv"), 6)])
+    surv[["map", "seed"]] = surv.run.apply(lambda r: pd.Series(run_map(r)))
+    if not set(surv["map"]) == {"B", "u64"}:
+        raise SystemExit(f"unexpected maps in the training survival: {sorted(set(surv['map']))}")
+    surv[["map", "seed", "ckp", "median", "alive_64", "lives"]].to_csv(os.path.join(args.out_dir, "e_survival.csv"),
+                                                                    index=False)
 
     # f: environment at matched distance, and returns per map
     env = item(R, "main", "act1", "m1_environment")
@@ -174,7 +199,8 @@ def main(argv=None):
         seed=lambda x: x.seed.astype(int))
     f = pd.concat([f, ex[["map", "seed", "value"]].rename(columns={"value": "gain"}).assign(target="returned")])
     f.to_csv(os.path.join(args.out_dir, "f_env.csv"), index=False)
-    print(f"wrote b_age, c_bound, d_returns, e_training, e_gain, e_returns, f_env to {args.out_dir}")
+    print(f"wrote b_age, c_bound, d_returns, e_training, e_gain, e_gain_bins, e_returns, e_survival, f_env to "
+          f"{args.out_dir}")
 
 
 if __name__ == "__main__":
