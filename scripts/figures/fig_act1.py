@@ -16,10 +16,10 @@ are drawn by figS_behaviour.py.
       beyond another baseline is a share of another error);
   in a-c every line of B has the memoryless control fitted against the same baseline (grey, same marker), and the
   keys sit in the empty top of each panel; the other baselines are in figS_act1.py;
-  (d) over training: the gain beyond 8 views within the best-sampled distance bin common to every checkpoint and
-      network (balanced refit, refit_summary.bin_mean_gain), for 8 steps back at age 16 (solid) and 16 steps back at
-      age 32 (dashed), B and unstructured 64 (hue), mean +- s.d. over three seeds; below, the share of trips returning
-      to the main water on the same checkpoints (the median life over training is in the supplement);
+  (d) over training: the gain beyond 8 views for 16 steps back at age 32, within the bin common to every checkpoint and
+      network (balanced refit, refit_summary.bin_mean_gain, figdata_act1.common_bins), on B, structured 45 and
+      unstructured 64 (hue), mean +- s.d. over three seeds; 8 steps back and the share of trips returned over training
+      are in the supplement (11 Oct: the fall happens on every map, with or without a routine);
   (e) between maps: the 8-step offset beyond 8 views at ages 16, 32 and 64, within the bin of d's 8-step line (the bins
       with 100 test records in every network, from 2 tiles up; balanced refit across the 20 networks at 2,000), on B,
       structured 45 and unstructured 64 and 45 (hue), mean +- s.d. over five seeds (each map's share of trips returned
@@ -95,8 +95,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     st.setup()
     read = lambda f: pd.read_csv(os.path.join(args.data, f))
-    b, c, v, eg, er, f = (read(x) for x in ("b_age.csv", "c_bound.csv", "c_view.csv", "e_gain.csv", "e_returns.csv",
-                                            "f_env.csv"))   # survival over training: supplement (10 Oct)
+    b, c, v, eg, f = (read(x) for x in ("b_age.csv", "c_bound.csv", "c_view.csv", "e_gain.csv", "f_env.csv"))   # survival over training: supplement (10 Oct)
     fig = plt.figure(figsize=(st.DOUBLE, 120 * st.MM))
     outer = fig.add_gridspec(2, 1, hspace=0.45, height_ratios=[1, 1.05], left=0.075, right=0.985, top=0.94,
                              bottom=0.09)
@@ -141,12 +140,12 @@ def main(argv=None):
     ax_c.set_ylabel("gain beyond 32 views")
     st.panel_label(ax_c, "c")
 
-    # row 2: d over training (two lags, the return strip below), e between maps
+    # row 2: d over training (the long lag on three maps; returns and 8 steps back in the supplement, 11 Oct), e between
+    # maps
     r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.6, 1])
-    rd = r2[0].subgridspec(2, 1, hspace=0.15, height_ratios=[2.9, 1])
-    ax = fig.add_subplot(rd[0])
-    strip_r = fig.add_subplot(rd[1], sharex=ax)
-    lags = (("past_offset_8", "-", "8 steps back at age 16"), ("past_offset_16", "--", "16 steps back at age 32"))
+    ax = fig.add_subplot(r2[0])
+    TRAIN_MAPS = ("B", "s45", "u64")
+    LAG = ("past_offset_16", 32)
 
     def mean_sd(ax_, g, col, ls="-"):
         """Mean +- s.d. over seeds; small dots mark the checkpoints measured (lines only connect them)."""
@@ -154,40 +153,27 @@ def main(argv=None):
         ax_.fill_between(m.index, (m - sd).values, (m + sd).values, color=col, alpha=0.15, lw=0)
         ax_.plot(m.index, m.values, color=col, lw=1.1, ls=ls, marker="o", ms=2.4, mew=0)
 
-    bins = {}
-    for t, ls, _ in lags:
-        sub = eg[eg.target == t]
-        b_ = sorted(set(sub.bins))
-        if len(b_) != 1:
-            raise SystemExit(f"e_gain.csv: {t} averaged over different bins {b_}")
-        bins[t] = b_[0]
-        for m in ("B", "u64"):
-            mean_sd(ax, sub[(sub["map"] == m) & (sub.ckp > 0) & (sub.ckp <= LAST)].dropna(subset=["gain"]).groupby("ckp").gain,
-                    st.MAP_COLOURS[m], ls)
-    for m in ("B", "u64"):
-        mean_sd(strip_r, er[(er["map"] == m) & (er.ckp > 0) & (er.ckp <= LAST)].groupby("ckp").value, st.MAP_COLOURS[m])
+    sub = eg[(eg.target == LAG[0]) & (eg.age == LAG[1])]
+    b_ = sorted(set(sub.bins))
+    if len(b_) != 1 or set(sub["map"]) != set(TRAIN_MAPS):
+        raise SystemExit(f"e_gain.csv: {LAG[0]} averaged over bins {b_} on maps {sorted(set(sub['map']))}")
+    for m in TRAIN_MAPS:
+        mean_sd(ax, sub[(sub["map"] == m) & (sub.ckp > 0) & (sub.ckp <= LAST)].dropna(subset=["gain"]).groupby("ckp").gain,
+                st.MAP_COLOURS[m])
     from matplotlib.lines import Line2D
-    nets = [Line2D([], [], color=st.MAP_COLOURS[m], lw=1.1, label=n) for m, n in (("B", "B"), ("u64", "unstructured 64"))]
-    lag_h = [Line2D([], [], color=st.INK2, lw=1.1, ls=ls, label=f"{name} ({bins[t]} tiles)") for t, ls, name in lags]
-    first_leg = ax.legend(handles=nets, loc="upper right", frameon=False, fontsize=5.5, handlelength=2.2)
-    ax.add_artist(first_leg)
-    ax.legend(handles=lag_h, loc="upper left", frameon=False, fontsize=5.5, handlelength=2.6)
+    ax.legend(handles=[Line2D([], [], color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, label=NAMES[m])
+                       for m in TRAIN_MAPS], loc="upper right", frameon=False, fontsize=5.3, handlelength=2.2,
+              labelspacing=0.25, title=f"16 steps back at age 32 ({b_[0]} tiles)", title_fontsize=5.3, alignment="left")
     ax.set_xscale("log")
-    ax.set_ylim(-0.02, 0.8)
-    ax.set_yticks([0, 0.2, 0.4, 0.6])
+    ax.set_ylim(-0.01, 0.55)
+    ax.set_yticks([0, 0.1, 0.2, 0.3, 0.4, 0.5])
     ax.set_ylabel("gain beyond 8 views")
-    ax.tick_params(labelbottom=False)
+    ax.set_xlabel("training update")
+    ax.set_xticks([25, 100, 400, 1000, 2000])
+    ax.set_xticklabels(["25", "100", "400", "1,000", "2,000"])
+    ax.set_xlim(20, LAST * 1.15)
+    ax.minorticks_off()
     st.panel_label(ax, "d", x=-0.11)
-    strip_r.set_ylim(0, 0.55)
-    strip_r.set_yticks([0, 0.5])
-    strip_r.set_ylabel("returned")
-    strip_r.set_xlabel("training update")
-    strip_r.set_xticks([25, 100, 400, 1000, 2000])
-    strip_r.set_xticklabels(["25", "100", "400", "1,000", "2,000"])
-    strip_r.set_xlim(20, LAST * 1.15)
-    strip_r.minorticks_off()
-    for a in (ax, strip_r):
-        a.yaxis.set_label_coords(-0.085, 0.5)
 
     # e: between maps - the 8-step offset beyond 8 views at ages 16, 32 and 64 (the bin rule and line style of d's 8-step
     # line), one line per map (hue, as in d), mean +- s.d. over five seeds (the share of trips returned per map is in
@@ -207,7 +193,8 @@ def main(argv=None):
     ax.set_ylim(-0.01, 0.3)
     ax.set_yticks([0, 0.1, 0.2, 0.3])
     ax.set_ylabel("gain beyond 8 views")
-    ax.legend(loc="upper left", frameon=False, fontsize=5.3, handlelength=2.2, labelspacing=0.25,
+    ax.legend(handles=[Line2D([], [], color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, label=NAMES[m]) for m in MAPS],
+              loc="lower left", frameon=False, fontsize=5.3, handlelength=2.2, labelspacing=0.25,
               title=f"8 steps back ({eb[0].replace(',', ', ')} tiles)", title_fontsize=5.3, alignment="left")
     st.panel_label(ax, "e", x=-0.22)
     st.save(fig, args.out)

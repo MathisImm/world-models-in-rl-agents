@@ -7,10 +7,15 @@ the settings of the reported reads (follow step 8, ended holds kept, shadow-drif
 
   b_path.csv       forward progress per arm (alpha ladder, blind, scramble) and the share accounted for, per seed and
                    need, B at 2,000
+  b_turn.csv       the turn toward where a rotated trace points (scramble arm, turn_toward_installed: cosine with the
+                   reverse of the installed offset minus that with the agent's own) at follow steps 2-16, per seed
+                   and need, B at 2,000
   c_water.csv      drinking per arm, the slope on alpha and the share accounted for, per seed (thirsty agents)
   d_edit.csv       walk-back against the false shift per follow step and arm, released and held, per seed
   e_training.csv   share of forward progress accounted for by the path trace (hungry and thirsty) and the slope of
-                   drinking on alpha, per seed, at updates 200, 400 and 2,000 (1,000 pending)
+                   drinking on alpha, per seed, at updates 200, 400, 1,000 and 2,000
+  f_maps.csv       the path fade at 2,000 on B, structured 45 and unstructured 64 and 45, five seeds each: forward
+                   progress per arm, the share accounted for and the scramble turn at follow step 8
 Shards of one run are pooled as the analyses pool them (necessity.pooled_runs): stopped shards and their continuations
 (<shard>_from<K>.csv) together. Missing files stop the script (2026-10-08).
 """
@@ -40,6 +45,7 @@ nec = _module("necessity")
 pf = _module("path_fade")
 pe = _module("position_edit")
 STEP = 8
+TURN_STEPS = (2, 4, 8, 12, 16)   # follow steps of the rotated-trace panel
 
 
 def files(pattern, at_least=1):
@@ -65,10 +71,13 @@ def one_run(paths):
     return name, nec.shadow_drift(d, "keep", name)
 
 
-def path_rows(paths, rng, seed, ckp):
+def path_rows(paths, rng, seed, ckp, steps=(STEP,)):
+    """Forward progress at follow step 8 (every arm, the slope and the share accounted for) and, with steps, the turn
+    toward where a rotated trace points (scramble arm) at each of those follow steps."""
     name, d = one_run(paths)
-    out = pd.DataFrame(pf.summarise(d, [STEP], rng, name))
-    return out[out.metric == "forward"].assign(seed=seed, ckp=ckp)
+    out = pd.DataFrame(pf.summarise(d, sorted(set(steps) | {STEP}), rng, name))
+    keep = ((out.metric == "forward") & (out.step == STEP)) | (out.metric == "turn_toward_installed")
+    return out[keep].assign(seed=seed, ckp=ckp)
 
 
 def water_rows(paths, rng, seed, ckp):
@@ -95,7 +104,7 @@ def main(argv=None):
     for s in range(1, 6):
         run = B.format(s=s)
         print(f"seed {s}", flush=True)
-        path.append(path_rows(files(os.path.join(pfd, f"{run}_002000_path_fade_shard*.csv"), 4), rng, s, 2000))
+        path.append(path_rows(files(os.path.join(pfd, f"{run}_002000_path_fade_shard*.csv"), 4), rng, s, 2000, TURN_STEPS))
         shards = files(os.path.join(wf, "trained2000_fa99519", f"{run}_002000_fade_thirsty_shard*.csv"), 5)
         if s == 2:   # shards 3, 6, 7 from the complete reruns (the stopped originals are not collected)
             shards += files(os.path.join(wf, "seed2_wf_fd728f9", f"{run}_002000_fade_thirsty_shard*.csv"), 3)
@@ -104,24 +113,44 @@ def main(argv=None):
                           ("held", f"{run}_002000_position_hold16_shard*.csv")):
             d = pe.pooled(files(os.path.join(ed, pat), 1))
             edit.append(pe.release(d, rng, 2000).assign(seed=s, hold=hold))
-    for ckp, folder in ((200, None), (400, None)):
+    u1000 = os.path.join(item(R, "main", "act2", "m2_use_1000"), "update1000_fades_9fd6905")
+    for ckp in (200, 400, 1000):
         c6 = f"{ckp:06d}"
         for s in range(1, 6):
             run = B.format(s=s)
-            if s == 1:
+            if ckp == 1000:
+                src = u1000
+            elif s == 1:
                 src = os.path.join(use, "peak_B200_3bb7060" if ckp == 200 else "peak_body_509ef6e")
             else:
                 src = os.path.join(use, "trainlen_use_f833075")
             train.append(path_rows(files(os.path.join(src, f"{run}_{c6}_path_fade_shard*.csv"), 4), rng, s, ckp))
             train.append(water_rows(files(os.path.join(src, f"{run}_{c6}_fade_thirsty_shard*.csv"), 8), rng, s, ckp))
+    # f: between maps - the path fade on the neighbours at 2,000, five seeds each (seed 1 of s45 and u64 from the
+    # 5 October round, a_act2_checks; the rest from neighbours_use_a778386), read as the B seeds are
+    chk = os.path.join(item(R, "appendix", "act2", "a_act2_checks"), "trained2000_fa99519")
+    nb = os.path.join(item(R, "main", "act2", "m2_path_fade_maps"), "neighbours_use_a778386")
+    maps = []
+    for label, base in (("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064"), ("u45", "unstr_tiles0045")):
+        for s in range(1, 6):
+            src = chk if (s == 1 and label != "u45") else nb
+            rows = path_rows(files(os.path.join(src, f"mt2_s64_{base}_s{s}_002000_path_fade_shard*.csv"), 4), rng, s, 2000,
+                             (STEP,))
+            maps.append(rows.assign(map=label))
     paths, waters = pd.concat(path), pd.concat(water)
+    f = pd.concat(maps + [paths.assign(map="B")])
+    f = f[f.step == STEP]
+    f.to_csv(os.path.join(args.out_dir, "f_maps.csv"), index=False)
+    turn = paths[(paths.metric == "turn_toward_installed") & (paths.arm == "scramble")]
+    turn.to_csv(os.path.join(args.out_dir, "b_turn.csv"), index=False)
+    paths = paths[paths.metric == "forward"]
     paths.to_csv(os.path.join(args.out_dir, "b_path.csv"), index=False)
     waters.to_csv(os.path.join(args.out_dir, "c_water.csv"), index=False)
     pd.concat(edit).to_csv(os.path.join(args.out_dir, "d_edit.csv"), index=False)
     t = pd.concat(train + [paths, waters])
     keep = t.arm.isin(["share accounted (scramble floor)", "slope on alpha"])
     t[keep].to_csv(os.path.join(args.out_dir, "e_training.csv"), index=False)
-    print(f"wrote b_path, c_water, d_edit, e_training to {args.out_dir}")
+    print(f"wrote b_path, b_turn, c_water, d_edit, e_training, f_maps to {args.out_dir}")
 
 
 if __name__ == "__main__":

@@ -15,10 +15,11 @@ m1_environment, a6_training_u64) through the analysis scripts' own functions and
   e_gain.csv       over training, the within-bin gain averaged with equal weight per distance bin (balanced refit,
                    refit_summary.bin_mean_gain) over the bins with 100 test records at every checkpoint of every
                    network compared, from 2 tiles up (common_bins), for the 8-step offset at age 16 and the 16-step offset at age 32,
-                   per checkpoint and seed, B and unstructured 64
+                   per checkpoint and seed, B, structured 45 and unstructured 64
   e_gain_bins.csv  the same within-bin gain in every distance bin, with its test records (the supplement: every bin shows
                    the shape; bins under 100 records are not used in the main panel)
-  e_returns.csv    share of trips returning to the main water per checkpoint and seed, B and unstructured 64
+  e_returns.csv    share of trips returning to the main water per checkpoint and seed, B, structured 45 and
+                   unstructured 64 (the supplement since 11 Oct)
   e_survival.csv   median life and the share alive at age 64 per checkpoint and seed, B and unstructured 64 seeds 1-3
                    (survival.py, Kaplan-Meier; a5_survival)
   f_env.csv        Fig. 2e: the 8-step offset beyond 8 views at ages 16, 32 and 64, averaged with equal weight over the
@@ -125,9 +126,19 @@ def main(argv=None):
     ages = os.path.join(item(R, "main", "act1", "m1_memory_ages"), "probe_ages_66607ef")    # 128, 256; memory_view
     home = os.path.join(item(R, "main", "act1", "m1_home_water"), "probe_home_0ad4f63")     # the main water, 16-256
     nmbuf = os.path.join(item(R, "main", "act1", "m1_memoryless_buffers"), "probe_nomem_buffers_e5a6873")  # 16/32 views
+    nm256 = os.path.join(item(R, "main", "act1", "m1_memoryless_256"), "probe_nomem256_f3af173")  # the control at 256
+
+    def control_256(d, new):
+        """The memoryless control at age 256 from its 9,600-episode collection (every seed has 100 test records there);
+        the fits of the 2,000 pools at 256 (cells withheld on up to four seeds) are dropped."""
+        old = (d["map"] == "memoryless") & (d.age == 256)
+        if new.empty or set(new["map"]) != {"memoryless"} or set(new.age) != {256}:
+            raise SystemExit("the age-256 control collection holds no memoryless fits at 256")
+        return pd.concat([d[~old], new])
 
     # b: position family by age (8-64 from the probe rounds, 128 and 256 from probe_ages; B and memoryless)
     b = pd.concat([gains(mem, "position", "frame"), gains(nomem, "position", "frame"), gains(ages, "position", "frame")])
+    b = control_256(b, gains(nm256, "position", "frame"))
     b[["map", "seed", "target", "age", "gain", "err_c_x", "err_shuffled_x", "n", "flag"]].to_csv(
         os.path.join(args.out_dir, "b_age.csv"), index=False)
 
@@ -138,11 +149,13 @@ def main(argv=None):
     dup = c.duplicated(["map", "seed", "target", "age", "baseline"])
     if dup.any():
         raise SystemExit(f"c_bound: {dup.sum()} cells fitted in more than one round")
+    c = control_256(c, pd.concat([gains(nm256, "memory", f"buffer{k}") for k in (8, 16, 32)]))
     c = c[c.target.str.startswith("past_offset_") | c.target.str.startswith("nearest_") | (c.target == "home_water")]
     c[["map", "seed", "target", "age", "baseline", "gain", "err_c_x", "err_shuffled_x", "n", "flag"]].to_csv(
         os.path.join(args.out_dir, "c_bound.csv"), index=False)
     v = pd.concat([gains(ages, "memory", "frame", folder="memory_view"), gains(ages, "memory", "frame"),
                    gains(home, "memory", "frame")])
+    v = control_256(v, gains(nm256, "memory", "frame"))
     v[["map", "seed", "target", "age", "baseline", "gain", "err_c_x", "err_shuffled_x", "n", "flag"]].to_csv(
         os.path.join(args.out_dir, "c_view.csv"), index=False)
 
@@ -168,12 +181,13 @@ def main(argv=None):
             seed = int(re.search(r"_s(\d)_past", os.path.basename(f)).group(1))
             parts.append(t.assign(map=m, seed=seed)[["map", "seed", "ckp", "input", "error", "n"]])
     pd.concat(parts).to_csv(os.path.join(args.out_dir, "e_training.csv"), index=False)
+    s45 = item(R, "appendix", "A6_training", "a6_training_s45")
+    curves = {"B": lambda t, a: os.path.join(tr, B_REFIT, f"B_s?_{t}_age{a}.csv"),
+              "u64": lambda t, a: os.path.join(u64, "trainlen_u64_s?_f9d5585", "refit", f"u64_s?_{t}_age{a}.csv"),
+              "s45": lambda t, a: os.path.join(s45, "trainlen_s45_s?_6e21b70", "refit", f"s45_s?_{t}_age{a}.csv")}
     parts = []
     for target, age in (("past_offset_8", 16), ("past_offset_16", 32)):
-        found = [(m, f) for m, pat in (("B", os.path.join(tr, B_REFIT, f"B_s?_{target}_age{age}.csv")),
-                                       ("u64", os.path.join(u64, "trainlen_u64_s?_f9d5585", "refit",
-                                                            f"u64_s?_{target}_age{age}.csv")))
-                 for f in files(pat, 3)]
+        found = [(m, f) for m, pat in curves.items() for f in files(pat(target, age), 3)]
         tables = {f: pd.read_csv(f) for _, f in found}
         common = common_bins(tables.values(), "obs_hist8")
         for m, f in found:
@@ -184,9 +198,8 @@ def main(argv=None):
         os.path.join(args.out_dir, "e_gain.csv"), index=False)
     parts = []
     for target, age in (("past_offset_8", 16), ("past_offset_16", 32)):
-        for m, pat in (("B", os.path.join(tr, B_REFIT, f"B_s?_{target}_age{age}.csv")),
-                       ("u64", os.path.join(u64, "trainlen_u64_s?_f9d5585", "refit", f"u64_s?_{target}_age{age}.csv"))):
-            for f in files(pat, 3):
+        for m, pat in curves.items():
+            for f in files(pat(target, age), 3):
                 seed = int(re.search(r"_s(\d)_past", os.path.basename(f)).group(1))
                 t = pd.read_csv(f)
                 for b in sorted(set(t[t["mode"] == "balanced"].bin)):
@@ -195,9 +208,10 @@ def main(argv=None):
     pd.concat(parts)[["map", "seed", "target", "age", "bin", "ckp", "gain", "n"]].to_csv(
         os.path.join(args.out_dir, "e_gain_bins.csv"), index=False)
     curve = bc.load(files(os.path.join(tr, "behaviour_curve_222d629", "*_excursions.csv"), 3)
-                    + files(os.path.join(u64, "trainlen_u64_s?_f9d5585", "behaviour", "*_excursions.csv"), 3))
+                    + files(os.path.join(u64, "trainlen_u64_s?_f9d5585", "behaviour", "*_excursions.csv"), 3)
+                    + files(os.path.join(s45, "trainlen_s45_s?_6e21b70", "behaviour", "*_excursions.csv"), 3))
     curve = curve[curve.metric == "share_returned"].assign(
-        map=lambda x: x["map"].map({"structds_tiles0064": "B", "unstr_tiles0064": "u64"}))
+        map=lambda x: x["map"].map({"structds_tiles0064": "B", "unstr_tiles0064": "u64", "structds_tiles0045": "s45"}))
     if curve["map"].isna().any():
         raise SystemExit("unexpected map in the training excursions")
     curve[["map", "seed", "ckp", "value", "ci_low", "ci_high"]].to_csv(os.path.join(args.out_dir, "e_returns.csv"),
