@@ -93,7 +93,7 @@ def main(argv=None):
         sub = eb[(eb.target == t) & (eb.ckp > 0) & (eb.ckp <= 2000)]
         bins = sorted(set(sub.bin), key=lambda v: float(v.split("-")[0]))
         ramp = st.BLUE_RAMP[-len(bins):] if len(bins) <= len(st.BLUE_RAMP) else st.BLUE_RAMP
-        for m, name in (("B", "B"), ("u64", "unstructured 64")):
+        for m, name in (("B", st.MAP_NAMES["B"]), ("u64", st.MAP_NAMES["u64"])):
             ax = fig.add_subplot(r2[k])
             for col, bn in zip(ramp, bins):
                 g = sub[(sub["map"] == m) & (sub.bin == bn)]

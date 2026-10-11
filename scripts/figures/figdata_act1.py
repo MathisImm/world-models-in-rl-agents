@@ -13,7 +13,7 @@ m1_environment, a6_training_u64) through the analysis scripts' own functions and
   e_training.csv   errors of c+X and of the shuffled control within the 12-20-tile bin of the 16-step offset at age 32,
                    per checkpoint and seed, B and unstructured 64 (per-bin refit)
   e_gain.csv       over training, the within-bin gain averaged with equal weight per distance bin (balanced refit,
-                   refit_summary.bin_mean_gain) over the bins with 100 test records at every checkpoint of every
+                   refit_summary.bin_mean_gain; per-bin refit since 11 Oct) over the bins with 100 test records at every checkpoint of every
                    network compared, from 2 tiles up (common_bins), for the 8-step offset at age 16 and the 16-step offset at age 32,
                    per checkpoint and seed, B, structured 45 and unstructured 64
   e_gain_bins.csv  the same within-bin gain in every distance bin, with its test records (the supplement: every bin shows
@@ -24,7 +24,7 @@ m1_environment, a6_training_u64) through the analysis scripts' own functions and
                    (survival.py, Kaplan-Meier; a5_survival)
   f_env.csv        Fig. 2e: the 8-step offset beyond 8 views at ages 16, 32 and 64, averaged with equal weight over the
                    bins common to all 20 networks at every age (common_bins, the rule of e_gain), per network, four
-                   maps, from the balanced refit across the networks on d's edges; and the share of trips returned
+                   maps, from the per-bin refit across the networks on d's edges; and the share of trips returned
                    per network (stated in the text)
 Every file a panel needs must exist; a missing one stops the script (2026-10-08).
 """
@@ -84,10 +84,13 @@ def gains(root, part, baseline, folder=None):
 EDGE = 2   # bins below 2 tiles are an edge effect of a probe fitted across distances (negative gains; figS_act1 c)
 
 
+MODE = "per_bin"   # Fig. 2d-e (11 Oct): one probe per bin, so the gain within a bin does not depend on the distance mix
+
+
 def common_bins(tables, x):
     """The bins of true distance used for a comparison (Fig. 2d and e, one rule): at least 100 test records for c+X at
     every checkpoint or network of every table compared (refit_summary.well_sampled_bins), from EDGE tiles up."""
-    common = set.intersection(*(set(rs.well_sampled_bins(t, x)) for t in tables))
+    common = set.intersection(*(set(rs.well_sampled_bins(t, x, MODE)) for t in tables))
     bins = sorted(b for b in common if float(b.split("-")[0].rstrip("+")) >= EDGE)
     if not bins:
         raise SystemExit(f"no bin from {EDGE} tiles with 100 test records in every table compared")
@@ -192,7 +195,7 @@ def main(argv=None):
         common = common_bins(tables.values(), "obs_hist8")
         for m, f in found:
             seed = int(re.search(r"_s(\d)_past", os.path.basename(f)).group(1))
-            g = rs.bin_mean_gain(tables[f], "obs_hist8", "balanced", bins=common)
+            g = rs.bin_mean_gain(tables[f], "obs_hist8", MODE, bins=common)
             parts.append(g.assign(map=m, seed=seed, target=target, age=age))
     pd.concat(parts)[["map", "seed", "target", "age", "ckp", "gain", "bins", "n"]].to_csv(
         os.path.join(args.out_dir, "e_gain.csv"), index=False)
@@ -202,8 +205,8 @@ def main(argv=None):
             for f in files(pat(target, age), 3):
                 seed = int(re.search(r"_s(\d)_past", os.path.basename(f)).group(1))
                 t = pd.read_csv(f)
-                for b in sorted(set(t[t["mode"] == "balanced"].bin)):
-                    g = rs.bin_mean_gain(t, "obs_hist8", "balanced", bins=[b])
+                for b in sorted(set(t[t["mode"] == MODE].bin)):
+                    g = rs.bin_mean_gain(t, "obs_hist8", MODE, bins=[b])
                     parts.append(g.assign(map=m, seed=seed, target=target, age=age, bin=b))
     pd.concat(parts)[["map", "seed", "target", "age", "bin", "ckp", "gain", "n"]].to_csv(
         os.path.join(args.out_dir, "e_gain_bins.csv"), index=False)
@@ -235,7 +238,7 @@ def main(argv=None):
     eb = common_bins(T.values(), "obs_hist8")
     parts = []
     for age, t in T.items():
-        g = rs.bin_mean_gain(t, "obs_hist8", "balanced", bins=eb)
+        g = rs.bin_mean_gain(t, "obs_hist8", MODE, bins=eb)
         g[["map", "seed"]] = g.ckp.apply(lambda k: pd.Series((k.split("_s")[0], int(k.split("_s")[1]))))
         parts.append(g.assign(measure="8 steps back", age=age))
     f = pd.concat(parts)

@@ -12,14 +12,15 @@ are drawn by figS_behaviour.py.
       figS_act1.py);
   (b) what it has seen: the main water and the nearest foliage out of view, beyond the current view (one gain axis
       with a);
-  (c) where it has been: the offsets 8 and 32 steps back beyond a record of the last 32 views, on its own axis (a gain
-      beyond another baseline is a share of another error);
+  (c) where it has been: the offsets 8 and 32 steps back, each beyond the record of the views since then (the last 8
+      and the last 32 views), on its own axis (a gain beyond another baseline is a share of another error);
   in a-c every line of B has the memoryless control fitted against the same baseline (grey, same marker), and the
   keys sit in the empty top of each panel; the other baselines are in figS_act1.py;
-  (d) over training: the gain beyond 8 views for 16 steps back at age 32, within the bin common to every checkpoint and
+  (d) over training: the gain beyond 8 views for 8 steps back at age 16, within the bin common to every checkpoint and
       network (balanced refit, refit_summary.bin_mean_gain, figdata_act1.common_bins), on B, structured 45 and
-      unstructured 64 (hue), mean +- s.d. over three seeds; 8 steps back and the share of trips returned over training
-      are in the supplement (11 Oct: the fall happens on every map, with or without a routine);
+      unstructured 64 (hue), mean +- s.d. over three seeds (refit per map across its checkpoints, so its level at
+      2,000 need not equal e's age-16 point, which is refitted across the 20 networks). 16 steps back and the
+      share of trips returned over training are in the supplement (11 Oct);
   (e) between maps: the 8-step offset beyond 8 views at ages 16, 32 and 64, within the bin of d's 8-step line (the bins
       with 100 test records in every network, from 2 tiles up; balanced refit across the 20 networks at 2,000), on B,
       structured 45 and unstructured 64 and 45 (hue), mean +- s.d. over five seeds (each map's share of trips returned
@@ -40,7 +41,8 @@ BLUE = st.MAP_COLOURS["B"]
 LAST = 2000   # the training panel ends at update 2,000: 3,000 and 5,000 exist for seed 1 only (the longer-training check)
 TARGETS = [("position", "position"), ("spawn_offset", "spawn offset")]
 MAPS = ["B", "s45", "u64", "u45"]
-NAMES = {"B": "B", "s45": "structured 45", "u64": "unstructured 64", "u45": "unstructured 45"}
+NAMES = st.MAP_NAMES
+PATH_GAIN = (-0.01, 0.55)   # y range of d (8 steps back, gain beyond path views)
 BUFFERS = [("buffer8", "8 views", st.BLUE_RAMP[1]), ("buffer16", "16 views", st.BLUE_RAMP[2]),
            ("buffer32", "32 views", st.BLUE_RAMP[4])]
 
@@ -132,20 +134,23 @@ def main(argv=None):
     ax_b.tick_params(labelleft=False)
     st.panel_label(ax_b, "b", x=-0.08)   # no tick labels: the letter sits at the axis
     ax_c = fig.add_subplot(r1[3])
+    # each lag beyond the record of the views since then: 8 steps back beyond the last 8 views, 32 beyond 32 (11 Oct)
+    matched = c[((c.target == "past_offset_8") & (c.baseline == "buffer8"))
+                | ((c.target == "past_offset_32") & (c.baseline == "buffer32"))]
     panel(ax_c, (("past_offset_8", "8 steps back", st.BLUE_RAMP[2], "o", 0.93),
                  ("past_offset_32", "32 steps back", st.BLUE_RAMP[4], "s", 1.07)),
-          c[c.baseline == "buffer32"], AGES[1:], loc="upper right")
-    ax_c.set_ylim(-0.015, 0.33)
-    ax_c.set_yticks([0, 0.1, 0.2, 0.3])
-    ax_c.set_ylabel("gain beyond 32 views")
+          matched, AGES[1:], loc="upper right")
+    ax_c.set_ylim(-0.015, 0.46)
+    ax_c.set_yticks([0, 0.1, 0.2, 0.3, 0.4])
+    ax_c.set_ylabel("gain beyond path views")   # the views of the last k steps, k the lag
     st.panel_label(ax_c, "c")
 
-    # row 2: d over training (the long lag on three maps; returns and 8 steps back in the supplement, 11 Oct), e between
-    # maps
+    # row 2: d over training (8 steps back on three maps; 16 steps back and the returns in the supplement, 11 Oct), e
+    # between maps
     r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.6, 1])
     ax = fig.add_subplot(r2[0])
     TRAIN_MAPS = ("B", "s45", "u64")
-    LAG = ("past_offset_16", 32)
+    LAG = ("past_offset_8", 16)   # the lag of c and e (11 Oct); 16 steps back over training is in the supplement
 
     def mean_sd(ax_, g, col, ls="-"):
         """Mean +- s.d. over seeds; small dots mark the checkpoints measured (lines only connect them)."""
@@ -163,11 +168,11 @@ def main(argv=None):
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([], [], color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, label=NAMES[m])
                        for m in TRAIN_MAPS], loc="upper right", frameon=False, fontsize=5.3, handlelength=2.2,
-              labelspacing=0.25, title=f"16 steps back at age 32 ({b_[0]} tiles)", title_fontsize=5.3, alignment="left")
+              labelspacing=0.25)   # the lag is named on the y axis, its bin in the caption
     ax.set_xscale("log")
-    ax.set_ylim(-0.01, 0.55)
+    ax.set_ylim(*PATH_GAIN)
     ax.set_yticks([0, 0.1, 0.2, 0.3, 0.4, 0.5])
-    ax.set_ylabel("gain beyond 8 views")
+    ax.set_ylabel("gain beyond path views")   # the offset (8 steps back) is named in the caption
     ax.set_xlabel("training update")
     ax.set_xticks([25, 100, 400, 1000, 2000])
     ax.set_xticklabels(["25", "100", "400", "1,000", "2,000"])
@@ -190,12 +195,11 @@ def main(argv=None):
                     color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, elinewidth=0.7, capsize=1.2, capthick=0.7,
                     label=NAMES[m])
     age_axis(ax, (16, 32, 64))
-    ax.set_ylim(-0.01, 0.3)
+    ax.set_ylim(-0.01, 0.3)   # its own range, d's tick spacing (11 Oct: a shared range compressed the split at 64)
     ax.set_yticks([0, 0.1, 0.2, 0.3])
-    ax.set_ylabel("gain beyond 8 views")
+    ax.set_ylabel("gain beyond path views")
     ax.legend(handles=[Line2D([], [], color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, label=NAMES[m]) for m in MAPS],
-              loc="lower left", frameon=False, fontsize=5.3, handlelength=2.2, labelspacing=0.25,
-              title=f"8 steps back ({eb[0].replace(',', ', ')} tiles)", title_fontsize=5.3, alignment="left")
+              loc="upper right", frameon=False, fontsize=5.3, handlelength=2.2, labelspacing=0.25)
     st.panel_label(ax, "e", x=-0.22)
     st.save(fig, args.out)
     print(f"wrote {args.out}")

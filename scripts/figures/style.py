@@ -21,6 +21,10 @@ GRID = "#e1e0d9"
 AXIS = "#c3c2b7"
 
 MAP_COLOURS = {"B": "#2a78d6", "s45": "#1baf7a", "u64": "#e34948", "u45": "#4a3aa7"}
+# Display names (11 Oct): the reference map "B" is structured 64, so the four maps read as structure x density; the
+# internal label "B" stays in the data. Short forms for ticks and tight spots.
+MAP_NAMES = {"B": "structured 64", "s45": "structured 45", "u64": "unstructured 64", "u45": "unstructured 45"}
+MAP_SHORT = {"B": "s64", "s45": "s45", "u64": "u64", "u45": "u45"}
 MAP_LABELS = {"B": "B (structured 64)", "s45": "structured 45", "u64": "unstructured 64", "u45": "unstructured 45"}
 CONTROL = MUTED                       # memoryless control, placebo, noop: references, not series
 BLUE_RAMP = ["#9ec5f4", "#5598e7", "#2a78d6", "#1c5cab", "#0d366b"]   # light -> dark, steps 200-700

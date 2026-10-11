@@ -16,8 +16,9 @@ marker (thirsty dark, circles; hungry light, squares), the floor is grey (the sc
   (d) position edit: walk back against the false 12-cell shift by follow step, written once (released) or held for 16
       steps (shaded), each with its placebo of the same size;
   (e) over training: the share of forward progress the trace accounts for (thirsty, hungry) and the slope of drinking
-      on alpha, at updates 200, 400, 1,000 and 2,000 (content open, 10 Oct). A between-maps panel waits for the
-      neighbour fades (m2_path_fade_maps).
+      on alpha, at updates 200, 400, 1,000 and 2,000 (content open, 10 Oct);
+  (f) between maps: the share the trace accounts for on B, structured 45 and unstructured 64 and 45 at 2,000 (hue per
+      map, as in Fig. 2e; thirsty circles, hungry squares), five seeds each (f_maps.csv).
 """
 import argparse
 import os
@@ -74,7 +75,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     st.setup()
     read = lambda f: pd.read_csv(os.path.join(args.data, f))
-    b, bt, c, d, e = (read(x) for x in ("b_path.csv", "b_turn.csv", "c_water.csv", "d_edit.csv", "e_training.csv"))
+    b, bt, c, d, e, fm = (read(x) for x in ("b_path.csv", "b_turn.csv", "c_water.csv", "d_edit.csv", "e_training.csv",
+                                            "f_maps.csv"))
     fig = plt.figure(figsize=(st.DOUBLE, 110 * st.MM))
     outer = fig.add_gridspec(2, 1, hspace=0.45, left=0.075, right=0.985, top=0.95, bottom=0.09)
     from matplotlib.lines import Line2D
@@ -109,7 +111,7 @@ def main(argv=None):
     ax.legend(handles=need_h[:1] + [scr_h], loc="lower left", **LEG)
     st.panel_label(ax, "c")
 
-    r2 = outer[1].subgridspec(1, 3, wspace=0.35)
+    r2 = outer[1].subgridspec(1, 4, wspace=0.45, width_ratios=[1.25, 1, 1, 1])
     ax = fig.add_subplot(r2[0])
     ax.axvspan(0, 16, color="#f0efec", zorder=0, lw=0)   # the held window
     for k, (hold, name, col, mk) in enumerate((("released", "written once", st.BLUE_RAMP[2], "o"),
@@ -150,6 +152,28 @@ def main(argv=None):
         a_.minorticks_off()
         a_.set_xlim(160, 2500)
         a_.set_xlabel("training update")
+
+    # f: between maps at 2,000 - the share the trace accounts for on the four maps of Fig. 2e (hue per map, as there);
+    # needs by marker (thirsty circles, hungry squares)
+    MAPS = ("B", "s45", "u64", "u45")
+    ax3 = fig.add_subplot(r2[3], sharey=ax)
+    sub = fm[(fm.metric == "forward") & (fm.arm == "share accounted (scramble floor)")]
+    if set(sub["map"]) != set(MAPS) or sub.groupby(["map", "need"]).seed.nunique().loc[:, ["thirsty", "hungry"]].min() < 5:
+        raise SystemExit("f_maps.csv: the share needs five seeds of thirsty and hungry agents on each of the four maps")
+    for i, m in enumerate(MAPS):
+        for k, (need, _, _, mk) in enumerate(NEEDS):
+            v = sub[(sub["map"] == m) & (sub.need == need)].value.to_numpy()
+            ax3.errorbar([i + 0.16 * (2 * k - 1)], [v.mean()], yerr=[v.std(ddof=1)], color=st.MAP_COLOURS[m], marker=mk,
+                         ms=2.6, lw=0, elinewidth=0.7, capsize=1.2, capthick=0.7)
+    ax3.axhline(1, color=st.AXIS, lw=0.6, ls=":")
+    ax3.set_xticks(range(len(MAPS)))
+    ax3.set_xticklabels([st.MAP_SHORT[m] for m in MAPS])
+    ax3.set_xlim(-0.6, len(MAPS) - 0.4)
+    ax3.set_xlabel("map (update 2,000)")
+    ax3.tick_params(labelleft=False)
+    ax3.legend(handles=[Line2D([], [], color=st.INK2, lw=0, marker=m_, ms=2.6, label=n_) for _, n_, _, m_ in NEEDS],
+               loc="lower left", **LEG)
+    st.panel_label(ax3, "f", x=-0.12)
     st.save(fig, args.out)
     print(f"wrote {args.out}")
 
