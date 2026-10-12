@@ -10,13 +10,15 @@ position edit, the nearest-water fade's training curve and the shares are in the
 
   (a) path fade: forward progress per move over 8 steps against the share alpha of the 8-step trace removed, with the
       rotated trace as the floor, thirsty, hungry and fed walking agents (fed agents are already walking back);
-  (b) rotated trace: heading away from the planted past position (cosine with the reverse of the installed offset
-      minus that with the agent's own) against the step after the rotation, thirsty, hungry and fed;
+  (b) rotated trace: how far the course over 8 steps turns from the original heading against the angle the trace is
+      rotated (rotation_follow.py; dashed: the course follows the rotation), thirsty, hungry and fed - as Fig. 1b draws;
   (c) water fade: the change in drinking against alpha, from the unedited agents, and with a rotated memory (the
       nearest water until the main-water fade lands, II.2.f);
   (d) over training: forward progress with the trace intact (alpha = 0) and removed (alpha = 1), and with it rotated
       (grey), at updates 200, 400, 1,000 and 2,000 on structured 64 (thirsty and hungry averaged per seed);
-  (e) across maps: the same at 2,000 on the four maps (hue per map).
+  (e) across maps: the same at 2,000 on the four maps (hue per map);
+  (f) across maps: how far the course turn deviates from the planted rotation (0: follows it; 90: no relation), by
+      need - fed agents ignore the rotated trace on the structured maps.
 """
 import argparse
 import os
@@ -83,7 +85,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     st.setup()
     read = lambda f: pd.read_csv(os.path.join(args.data, f))
-    b, bt, c, dt, fm = (read(x) for x in ("b_path.csv", "b_turn.csv", "c_water.csv", "d_training.csv", "f_maps.csv"))
+    b, br, c, dt, fm = (read(x) for x in ("b_path.csv", "b_rotation.csv", "c_water.csv", "d_training.csv", "f_maps.csv"))
     fig = plt.figure(figsize=(st.DOUBLE, 110 * st.MM))
     outer = fig.add_gridspec(2, 1, hspace=0.45, left=0.075, right=0.985, top=0.95, bottom=0.09)
     from matplotlib.lines import Line2D
@@ -101,16 +103,27 @@ def main(argv=None):
     st.panel_label(ax, "a")
 
     ax = fig.add_subplot(r1[1])
+    # b: the course turn against the planted rotation (rotation_follow.py), circular mean per bin; across seeds the mean
+    # of the per-seed turns unwrapped around their circular mean, +- s.d.; dashed: the course follows the rotation
+    rt = br[br["map"] == "B"]
+    ax.plot([0, 360], [0, 360], color=st.AXIS, lw=0.8, ls="--", zorder=1)
     for k, (need, name, col, mk) in enumerate(NEEDS + (FED,)):
-        sub = bt[bt.need == need]
-        mean_sd(ax, "add", {st_: g.value.to_numpy() for st_, g in sub.groupby("step")}, col, mk,
-                dodge=0.25 * (k - 1), label=name)
-    ax.axhline(0, color=st.AXIS, lw=0.6)
-    ax.set_xticks(sorted(bt.step.unique()))
-    ax.set_xlim(0, 17)
-    ax.set_xlabel("steps after the rotation")
-    ax.set_ylabel("heading away from the\nplanted past (cosines)")
-    ax.legend(handles=all_h, loc="lower right", **LEG)
+        g = rt[rt.need == need]
+        xs, ms, sds = [], [], []
+        for x, v in g.groupby("planted_deg").turn_deg:
+            centre = np.rad2deg(np.angle(np.exp(1j * np.deg2rad(v.to_numpy())).mean())) % 360
+            dev = (v.to_numpy() - centre + 180) % 360 - 180
+            xs.append(x); ms.append(centre + dev.mean()); sds.append(dev.std(ddof=1))
+        ax.errorbar(np.array(xs) + 4 * (k - 1), ms, yerr=sds, color=col, lw=1.1, marker=mk, ms=2.4, elinewidth=0.7,
+                    capsize=1.2, capthick=0.7, label=name)
+    ax.set_xticks([0, 90, 180, 270, 360])
+    ax.set_yticks([0, 90, 180, 270, 360])
+    ax.set_xlim(0, 360)
+    ax.set_ylim(0, 360)
+    ax.set_xlabel("trace rotated by (°)")
+    ax.set_ylabel("course turned by (°)")
+    ax.legend(handles=all_h + [Line2D([], [], color=st.AXIS, lw=0.8, ls="--", label="follows the trace")],
+              loc="upper left", **LEG)
     st.panel_label(ax, "b")
 
     ax = fig.add_subplot(r1[2])
@@ -123,7 +136,7 @@ def main(argv=None):
     ax.legend(handles=need_h[:1] + [rot_h], loc="lower left", **LEG)
     st.panel_label(ax, "c")
 
-    r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.6, 1])
+    r2 = outer[1].subgridspec(1, 3, wspace=0.35, width_ratios=[1.4, 1, 1])
     ARMS = (("fade_000", "trace intact", "-"), ("fade_100", "trace removed", "--"))
     ax = fig.add_subplot(r2[0])
     ckps = [200, 400, 1000, 2000]
@@ -169,6 +182,30 @@ def main(argv=None):
                        Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.8, label="rotated")],
               loc="upper left", **LEG)
     st.panel_label(ax, "e", x=-0.12)
+
+    # f: across maps, how closely the course follows the rotated trace (rotation_follow.py: mean absolute deviation of
+    # the binned course turn from the planted rotation; 0 follows it, 90 no relation), by need
+    ax = fig.add_subplot(r2[2])
+    rot = br.assign(dev=np.abs((br.turn_deg - br.planted_deg + 180) % 360 - 180)).groupby(["map", "seed", "need"]).dev.mean()
+    rot = rot.reset_index()
+    for i, m in enumerate(MAPS):
+        for k, (need, name, col, mk) in enumerate(NEEDS + (FED,)):
+            v = rot[(rot["map"] == m) & (rot.need == need)].dev.to_numpy()
+            if len(v) != 5:
+                raise SystemExit(f"b_rotation.csv: {m} {need} has {len(v)} seeds, expected 5")
+            ax.errorbar([i + 0.18 * (k - 1)], [v.mean()], yerr=[v.std(ddof=1)], color=col, marker=mk, ms=2.6, lw=0,
+                        elinewidth=0.7, capsize=1.2, capthick=0.7)
+    ax.axhline(90, color=st.AXIS, lw=0.6, ls=":")
+    ax.set_xticks(range(len(MAPS)))
+    ax.set_xticklabels([st.MAP_SHORT[m] for m in MAPS])
+    ax.set_xlim(-0.6, len(MAPS) - 0.4)
+    ax.set_ylim(0, 100)
+    ax.set_yticks([0, 30, 60, 90])
+    ax.set_xlabel("map (update 2,000)")
+    ax.set_ylabel("course off the rotated trace (°)")
+    ax.legend(handles=[Line2D([], [], color=c_, lw=0, marker=m_, ms=2.6, label=n_) for _, n_, c_, m_ in NEEDS + (FED,)],
+              loc="center left", **LEG)
+    st.panel_label(ax, "f", x=-0.25)
     st.save(fig, args.out)
     print(f"wrote {args.out}")
 

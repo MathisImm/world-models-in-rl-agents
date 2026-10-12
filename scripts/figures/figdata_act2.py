@@ -10,6 +10,8 @@ the settings of the reported reads (follow step 8, ended holds kept, shadow-drif
   b_turn.csv       the turn toward where a rotated trace points (scramble arm, turn_toward_installed: cosine with the
                    reverse of the installed offset minus that with the agent's own) at follow steps 2-16, per seed
                    and need, B at 2,000
+  b_rotation.csv   the course turn against the planted rotation (rotation_follow.summarise, step 8, eight bins), per
+                   seed and need, on the four maps (Fig. 3b: structured 64)
   c_water.csv      drinking per arm, the slope on alpha and the share accounted for, per seed (thirsty agents)
   d_edit.csv       walk-back against the false shift per follow step and arm, released and held, per seed
   d_training.csv   forward progress per move with the trace intact, removed (alpha = 1) and rotated, per seed and need,
@@ -46,6 +48,7 @@ def _module(name):
 nec = _module("necessity")
 pf = _module("path_fade")
 pe = _module("position_edit")
+rf = _module("rotation_follow")
 STEP = 8
 TURN_STEPS = (2, 4, 8, 12, 16)   # follow steps of the rotated-trace panel
 
@@ -102,11 +105,14 @@ def main(argv=None):
     use = item(R, "main", "act2", "m2_use_training")
     B = "mt2_s64_structds_tiles0064_s{s}"
 
-    path, water, edit, train = [], [], [], []
+    path, water, edit, train, rot = [], [], [], [], []
     for s in range(1, 6):
         run = B.format(s=s)
         print(f"seed {s}", flush=True)
-        path.append(path_rows(files(os.path.join(pfd, f"{run}_002000_path_fade_shard*.csv"), 4), rng, s, 2000, TURN_STEPS))
+        shards = files(os.path.join(pfd, f"{run}_002000_path_fade_shard*.csv"), 4)
+        path.append(path_rows(shards, rng, s, 2000, TURN_STEPS))
+        name, dd = nec.pooled_runs(shards)[0]
+        rot.append(rf.summarise(name, dd, STEP, 8)[0].assign(seed=s, map="B"))
         shards = files(os.path.join(wf, "trained2000_fa99519", f"{run}_002000_fade_thirsty_shard*.csv"), 5)
         if s == 2:   # shards 3, 6, 7 from the complete reruns (the stopped originals are not collected)
             shards += files(os.path.join(wf, "seed2_wf_fd728f9", f"{run}_002000_fade_thirsty_shard*.csv"), 3)
@@ -136,15 +142,18 @@ def main(argv=None):
     for label, base in (("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064"), ("u45", "unstr_tiles0045")):
         for s in range(1, 6):
             src = chk if (s == 1 and label != "u45") else nb
-            rows = path_rows(files(os.path.join(src, f"mt2_s64_{base}_s{s}_002000_path_fade_shard*.csv"), 4), rng, s, 2000,
-                             (STEP,))
+            shards = files(os.path.join(src, f"mt2_s64_{base}_s{s}_002000_path_fade_shard*.csv"), 4)
+            rows = path_rows(shards, rng, s, 2000, (STEP,))
             maps.append(rows.assign(map=label))
+            name, dd = nec.pooled_runs(shards)[0]
+            rot.append(rf.summarise(name, dd, STEP, 8)[0].assign(seed=s, map=label))
     paths, waters = pd.concat(path), pd.concat(water)
     f = pd.concat(maps + [paths.assign(map="B")])
     f = f[f.step == STEP]
     f.to_csv(os.path.join(args.out_dir, "f_maps.csv"), index=False)
     turn = paths[(paths.metric == "turn_toward_installed") & (paths.arm == "scramble")]
     turn.to_csv(os.path.join(args.out_dir, "b_turn.csv"), index=False)
+    pd.concat(rot).to_csv(os.path.join(args.out_dir, "b_rotation.csv"), index=False)
     paths = paths[paths.metric == "forward"]
     paths.to_csv(os.path.join(args.out_dir, "b_path.csv"), index=False)
     waters.to_csv(os.path.join(args.out_dir, "c_water.csv"), index=False)
@@ -156,7 +165,7 @@ def main(argv=None):
     # seed, need and checkpoint - the behaviour behind the share
     arms = t[(t.metric == "forward") & t.arm.isin(["fade_000", "fade_100", "scramble"])]
     arms.to_csv(os.path.join(args.out_dir, "d_training.csv"), index=False)
-    print(f"wrote b_path, b_turn, c_water, d_edit, d_training, e_training, f_maps to {args.out_dir}")
+    print(f"wrote b_path, b_turn, b_rotation, c_water, d_edit, d_training, e_training, f_maps to {args.out_dir}")
 
 
 if __name__ == "__main__":
