@@ -993,6 +993,9 @@ def test_the_row_records_eating_next_to_drinking():
              "drank": False, "ate": True}
     row = self._row(event, 0)
     assert row["ate"] == 1 and row["drank"] == 0 and row["resource"] == "foliage" and row["need"] == "hungry"
+    assert row["water_gain_1"] == "" and row["food_gain_2"] == ""   # not logged by the follow loop here
+    row = self._row({**event, "drank": True, "water_gain": [0.0, 10.0], "food_gain": [5.0, 0.0]}, 0)
+    assert (row["water_gain_1"], row["water_gain_2"], row["food_gain_1"], row["food_gain_2"]) == (0.0, 10.0, 5.0, 0.0)
 
 
 def test_the_edit_placebo_stays_on_the_manifold_and_carries_nothing_about_the_target():

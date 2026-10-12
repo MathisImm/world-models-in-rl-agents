@@ -8,17 +8,18 @@ events (the rotated arm is the fade's floor), read two ways. Needs by shade and 
 light squares), maps by hue (as in Fig. 2d-e), the floor grey, means +- s.d. over seeds, keys inside, no titles. The
 position edit, the nearest-water fade's training curve and the shares are in the supplement and the text.
 
-  (a) path fade: forward progress per move over 8 steps against the share alpha of the 8-step trace removed, with the
-      rotated trace as the floor, thirsty, hungry and fed walking agents (fed agents are already walking back);
-  (b) rotated trace: how far the course over 8 steps turns from the original heading against the angle the trace is
+  (a) rotated trace: how far the course over 8 steps turns from the original heading against the angle the trace is
       rotated (rotation_follow.py; dashed: the course follows the rotation), thirsty, hungry and fed - as Fig. 1b draws;
+  (b) path fade, on the same events: forward progress per move over 8 steps against the share alpha of the 8-step
+      trace removed, with the rotated trace as the floor, thirsty, hungry and fed walking agents (fed agents are
+      already walking back);
   (c) water fade: the change in drinking against alpha, from the unedited agents, and with a rotated memory (the
       nearest water until the main-water fade lands, II.2.f);
   (d) over training: forward progress with the trace intact (alpha = 0) and removed (alpha = 1), and with it rotated
       (grey), at updates 200, 400, 1,000 and 2,000 on structured 64 (thirsty and hungry averaged per seed);
-  (e) across maps: the same at 2,000 on the four maps (hue per map);
-  (f) across maps: how far the course turn deviates from the planted rotation (0: follows it; 90: no relation), by
-      need - fed agents ignore the rotated trace on the structured maps.
+  (e) across maps: how far the course turn deviates from the planted rotation (0: follows it; 90: no relation), by
+      need - fed agents ignore the rotated trace on the structured maps;
+  (f) across maps: forward progress intact, removed and rotated at 2,000 on the four maps (hue per map).
 """
 import argparse
 import os
@@ -95,15 +96,15 @@ def main(argv=None):
     all_h = key([(n_, c_, m_, "-") for _, n_, c_, m_ in NEEDS + (FED,)])
     r1 = outer[0].subgridspec(1, 3, wspace=0.35)
 
-    ax = fig.add_subplot(r1[0])
+    ax = fig.add_subplot(r1[1])
     ladder(ax, b[b.step == 8], 1.0, NEEDS + (FED,))
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_ylabel("forward progress per move")
     ax.legend(handles=all_h + [rot_h], loc="upper right", **LEG)
-    st.panel_label(ax, "a")
+    st.panel_label(ax, "b")
 
-    ax = fig.add_subplot(r1[1])
-    # b: the course turn against the planted rotation (rotation_follow.py), circular mean per bin; across seeds the mean
+    ax = fig.add_subplot(r1[0])
+    # c: the course turn against the planted rotation (rotation_follow.py), circular mean per bin; across seeds the mean
     # of the per-seed turns unwrapped around their circular mean, +- s.d.; dashed: the course follows the rotation
     rt = br[br["map"] == "B"]
     ax.plot([0, 360], [0, 360], color=st.AXIS, lw=0.8, ls="--", zorder=1)
@@ -124,7 +125,7 @@ def main(argv=None):
     ax.set_ylabel("course turned by (°)")
     ax.legend(handles=all_h + [Line2D([], [], color=st.AXIS, lw=0.8, ls="--", label="follows the trace")],
               loc="upper left", **LEG)
-    st.panel_label(ax, "b")
+    st.panel_label(ax, "a")
 
     ax = fig.add_subplot(r1[2])
     w = c[c.step == 8].copy()
@@ -161,7 +162,7 @@ def main(argv=None):
     st.panel_label(ax, "d", x=-0.11)
 
     MAPS = ("B", "s45", "u64", "u45")
-    ax = fig.add_subplot(r2[1], sharey=ax)
+    ax = fig.add_subplot(r2[2], sharey=ax)
     f = needs_mean(fm[(fm.metric == "forward") & fm.arm.isin(["fade_000", "fade_100", "scramble"])], ["map", "arm"])
     if set(f["map"]) != set(MAPS) or f.groupby(["map", "arm"]).seed.nunique().min() < 5:
         raise SystemExit("f_maps.csv: five seeds of each arm on each of the four maps needed")
@@ -176,16 +177,17 @@ def main(argv=None):
     ax.set_xticklabels([st.MAP_SHORT[m] for m in MAPS])
     ax.set_xlim(-0.6, len(MAPS) - 0.4)
     ax.set_xlabel("map (update 2,000)")
-    ax.tick_params(labelleft=False)
+    ax.tick_params(labelleft=True)
+    ax.set_ylabel("forward progress per move")
     ax.legend(handles=[Line2D([], [], color=st.INK2, lw=0, marker="o", ms=2.8, label="trace intact"),
                        Line2D([], [], color=st.INK2, lw=0, marker="o", ms=2.8, mfc="white", label="trace removed"),
                        Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.8, label="rotated")],
               loc="upper left", **LEG)
-    st.panel_label(ax, "e", x=-0.12)
+    st.panel_label(ax, "f", x=-0.25)
 
     # f: across maps, how closely the course follows the rotated trace (rotation_follow.py: mean absolute deviation of
     # the binned course turn from the planted rotation; 0 follows it, 90 no relation), by need
-    ax = fig.add_subplot(r2[2])
+    ax = fig.add_subplot(r2[1])
     rot = br.assign(dev=np.abs((br.turn_deg - br.planted_deg + 180) % 360 - 180)).groupby(["map", "seed", "need"]).dev.mean()
     rot = rot.reset_index()
     for i, m in enumerate(MAPS):
@@ -205,7 +207,7 @@ def main(argv=None):
     ax.set_ylabel("course off the rotated trace (°)")
     ax.legend(handles=[Line2D([], [], color=c_, lw=0, marker=m_, ms=2.6, label=n_) for _, n_, c_, m_ in NEEDS + (FED,)],
               loc="center left", **LEG)
-    st.panel_label(ax, "f", x=-0.25)
+    st.panel_label(ax, "e", x=-0.25)
     st.save(fig, args.out)
     print(f"wrote {args.out}")
 

@@ -1762,6 +1762,7 @@ class InterventionRollout(EpisodeCollector):
                    "move_toward_own", "state_mahalanobis", "natural_mahalanobis",
                    "scramble_angle"]
                   + [f"d{axis}_{k}" for k in range(1, self.follow_steps + 1) for axis in ("r", "c")]
+                  + [f"{vital}_gain_{k}" for k in range(1, self.follow_steps + 1) for vital in ("water", "food")]
                   + [f"back_d{axis}_{k}" for k in range(1, TRAIL_STEPS + 1) for axis in ("r", "c")]
                   + [f"decoded_{k}_d{axis}" for k in range(1, self.follow_steps + 1) for axis in ("r", "c")]
                   + [f"decoded_h_{k}_d{axis}" for k in range(1, self.follow_steps + 1) for axis in ("r", "c")]
@@ -1890,6 +1891,11 @@ class InterventionRollout(EpisodeCollector):
                     event.setdefault("target_avail", []).append(int(self._target_available(event)))
                     event["drank"] = event["drank"] or vitals[aid][2] > event["water_before"]
                     event["ate"] = event.get("ate", 0) or vitals[aid][1] > event["food_before"]
+                    # water and food gained on this follow step (the rise of the vital, 0 without drinking or eating),
+                    # so consumption can be read within the patched or held steps and against the noop replay of the
+                    # same event, not only as "ever, within the window" (12 October 2026)
+                    event.setdefault("water_gain", []).append(max(0.0, float(vitals[aid][2] - event["water_before"])))
+                    event.setdefault("food_gain", []).append(max(0.0, float(vitals[aid][1] - event["food_before"])))
                     event["water_before"], event["food_before"] = vitals[aid][2], vitals[aid][1]
                     followed.append(event)
                     if self.experiment in ("edit", "erase", "transplant", "fade", "body") \
@@ -2178,6 +2184,9 @@ class InterventionRollout(EpisodeCollector):
         for k in range(1, self.follow_steps + 1):
             dr, dc = event["steps"][k - 1] if k <= len(event["steps"]) else ("", "")
             row[f"dr_{k}"], row[f"dc_{k}"] = dr, dc
+            for vital in ("water", "food"):
+                gains = event.get(f"{vital}_gain", [])
+                row[f"{vital}_gain_{k}"] = gains[k - 1] if k <= len(gains) else ""
             decoded = event.get("decoded", [])
             dec = decoded[k - 1] if k <= len(decoded) else ("", "")
             row[f"decoded_{k}_dr"], row[f"decoded_{k}_dc"] = dec
