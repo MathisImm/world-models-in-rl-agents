@@ -12,6 +12,8 @@ the settings of the reported reads (follow step 8, ended holds kept, shadow-drif
                    and need, B at 2,000
   c_water.csv      drinking per arm, the slope on alpha and the share accounted for, per seed (thirsty agents)
   d_edit.csv       walk-back against the false shift per follow step and arm, released and held, per seed
+  d_training.csv   forward progress per move with the trace intact, removed (alpha = 1) and rotated, per seed and need,
+                   at updates 200, 400, 1,000 and 2,000 (Fig. 3d)
   e_training.csv   share of forward progress accounted for by the path trace (hungry and thirsty) and the slope of
                    drinking on alpha, per seed, at updates 200, 400, 1,000 and 2,000
   f_maps.csv       the path fade at 2,000 on B, structured 45 and unstructured 64 and 45, five seeds each: forward
@@ -150,7 +152,11 @@ def main(argv=None):
     t = pd.concat(train + [paths, waters])
     keep = t.arm.isin(["share accounted (scramble floor)", "slope on alpha"])
     t[keep].to_csv(os.path.join(args.out_dir, "e_training.csv"), index=False)
-    print(f"wrote b_path, b_turn, c_water, d_edit, e_training, f_maps to {args.out_dir}")
+    # Fig. 3d (11 Oct): forward progress with the trace intact (fade_000), removed (fade_100) and rotated (scramble), per
+    # seed, need and checkpoint - the behaviour behind the share
+    arms = t[(t.metric == "forward") & t.arm.isin(["fade_000", "fade_100", "scramble"])]
+    arms.to_csv(os.path.join(args.out_dir, "d_training.csv"), index=False)
+    print(f"wrote b_path, b_turn, c_water, d_edit, d_training, e_training, f_maps to {args.out_dir}")
 
 
 if __name__ == "__main__":

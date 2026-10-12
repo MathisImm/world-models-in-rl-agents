@@ -185,9 +185,11 @@ def main(argv=None):
             parts.append(t.assign(map=m, seed=seed)[["map", "seed", "ckp", "input", "error", "n"]])
     pd.concat(parts).to_csv(os.path.join(args.out_dir, "e_training.csv"), index=False)
     s45 = item(R, "appendix", "A6_training", "a6_training_s45")
+    u45 = item(R, "appendix", "A6_training", "a6_training_u45")
     curves = {"B": lambda t, a: os.path.join(tr, B_REFIT, f"B_s?_{t}_age{a}.csv"),
               "u64": lambda t, a: os.path.join(u64, "trainlen_u64_s?_f9d5585", "refit", f"u64_s?_{t}_age{a}.csv"),
-              "s45": lambda t, a: os.path.join(s45, "trainlen_s45_s?_6e21b70", "refit", f"s45_s?_{t}_age{a}.csv")}
+              "s45": lambda t, a: os.path.join(s45, "trainlen_s45_s?_6e21b70", "refit", f"s45_s?_{t}_age{a}.csv"),
+              "u45": lambda t, a: os.path.join(u45, "trainlen_u45_s?_ed2d0d5", "refit", f"u45_s?_{t}_age{a}.csv")}
     parts = []
     for target, age in (("past_offset_8", 16), ("past_offset_16", 32)):
         found = [(m, f) for m, pat in curves.items() for f in files(pat(target, age), 3)]
@@ -212,9 +214,11 @@ def main(argv=None):
         os.path.join(args.out_dir, "e_gain_bins.csv"), index=False)
     curve = bc.load(files(os.path.join(tr, "behaviour_curve_222d629", "*_excursions.csv"), 3)
                     + files(os.path.join(u64, "trainlen_u64_s?_f9d5585", "behaviour", "*_excursions.csv"), 3)
-                    + files(os.path.join(s45, "trainlen_s45_s?_6e21b70", "behaviour", "*_excursions.csv"), 3))
+                    + files(os.path.join(s45, "trainlen_s45_s?_6e21b70", "behaviour", "*_excursions.csv"), 3)
+                    + files(os.path.join(u45, "trainlen_u45_s?_ed2d0d5", "behaviour", "*_excursions.csv"), 3))
     curve = curve[curve.metric == "share_returned"].assign(
-        map=lambda x: x["map"].map({"structds_tiles0064": "B", "unstr_tiles0064": "u64", "structds_tiles0045": "s45"}))
+        map=lambda x: x["map"].map({"structds_tiles0064": "B", "unstr_tiles0064": "u64", "structds_tiles0045": "s45",
+                                    "unstr_tiles0045": "u45"}))
     if curve["map"].isna().any():
         raise SystemExit("unexpected map in the training excursions")
     curve[["map", "seed", "ckp", "value", "ci_low", "ci_high"]].to_csv(os.path.join(args.out_dir, "e_returns.csv"),

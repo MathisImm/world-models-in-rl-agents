@@ -149,7 +149,7 @@ def main(argv=None):
     # between maps
     r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.6, 1])
     ax = fig.add_subplot(r2[0])
-    TRAIN_MAPS = ("B", "s45", "u64")
+    TRAIN_MAPS = ("B", "s45", "u64", "u45")
     LAG = ("past_offset_8", 16)   # the lag of c and e (11 Oct); 16 steps back over training is in the supplement
 
     def mean_sd(ax_, g, col, ls="-"):

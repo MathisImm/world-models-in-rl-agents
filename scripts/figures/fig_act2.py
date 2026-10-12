@@ -2,23 +2,21 @@
 
     fig_act2.py --data <figdata/act2 from figdata_act2.py> --out <pdf>
 
-Layout of 10 October, in Fig. 2's conventions (the design is in Fig. 1b and the Methods figure, so no schematic):
-the trained B agents at 2,000 in the top row, the same measures across training below. Needs differ by shade and
-marker (thirsty dark, circles; hungry light, squares), the floor is grey (the scrambled trace, the placebo), means
-+- s.d. over five seeds, keys inside the panels, no titles.
+Layout of 11 October, mirroring Fig. 2: the trained structured-64 agents at 2,000 in the top row, the same behaviour
+over training and across maps below. The path trace is Act 1's main actor; the fade and the rotated trace are the same
+events (the rotated arm is the fade's floor), read two ways. Needs by shade and marker (thirsty dark circles, hungry
+light squares), maps by hue (as in Fig. 2d-e), the floor grey, means +- s.d. over seeds, keys inside, no titles. The
+position edit, the nearest-water fade's training curve and the shares are in the supplement and the text.
 
   (a) path fade: forward progress per move over 8 steps against the share alpha of the 8-step trace removed, with the
-      scrambled trace as the floor, thirsty and hungry walking agents;
-  (b) rotated trace: the turn toward where a rotated trace points (cosine with the reverse of the installed offset
-      minus that with the agent's own) against the follow step, thirsty and hungry;
-  (c) water fade: drinking against alpha and with a scrambled memory, thirsty agents approaching a remembered water
-      out of view (placement open, 10 Oct);
-  (d) position edit: walk back against the false 12-cell shift by follow step, written once (released) or held for 16
-      steps (shaded), each with its placebo of the same size;
-  (e) over training: the share of forward progress the trace accounts for (thirsty, hungry) and the slope of drinking
-      on alpha, at updates 200, 400, 1,000 and 2,000 (content open, 10 Oct);
-  (f) between maps: the share the trace accounts for on B, structured 45 and unstructured 64 and 45 at 2,000 (hue per
-      map, as in Fig. 2e; thirsty circles, hungry squares), five seeds each (f_maps.csv).
+      rotated trace as the floor, thirsty and hungry walking agents;
+  (b) rotated trace: heading away from the planted past position (cosine with the reverse of the installed offset
+      minus that with the agent's own) against the step after the rotation, thirsty and hungry;
+  (c) water fade: the change in drinking against alpha, from the unedited agents, and with a rotated memory (the
+      nearest water until the main-water fade lands, II.2.f);
+  (d) over training: forward progress with the trace intact (alpha = 0) and removed (alpha = 1), and with it rotated
+      (grey), at updates 200, 400, 1,000 and 2,000 on structured 64 (thirsty and hungry averaged per seed);
+  (e) across maps: the same at 2,000 on the four maps (hue per map).
 """
 import argparse
 import os
@@ -63,9 +61,18 @@ def ladder(ax, d, scale, needs):
         scr = sub[sub.arm == "scramble"].value.to_numpy() * scale
         mean_sd(ax, "add", {SCR_X: scr}, st.CONTROL, mk, lw=0, dodge=dg, zorder=3)
     ax.set_xticks([0, 0.5, 1, SCR_X])
-    ax.set_xticklabels(["0", "0.5", "1", "scr."])
+    ax.set_xticklabels(["0", "0.5", "1", "rot."])
     ax.set_xlabel("share of the content removed (α)")
     ax.set_xlim(-0.1, SCR_X + 0.15)
+
+
+def needs_mean(d, keys):
+    """Per seed (and keys), the mean over thirsty and hungry agents; both must be present."""
+    d = d[d.need.isin(["thirsty", "hungry"])]
+    g = d.groupby(keys + ["seed"])
+    if (g.need.nunique() != 2).any():
+        raise SystemExit("a seed lacks thirsty or hungry agents")
+    return g.value.mean().reset_index()
 
 
 def main(argv=None):
@@ -75,21 +82,20 @@ def main(argv=None):
     args = ap.parse_args(argv)
     st.setup()
     read = lambda f: pd.read_csv(os.path.join(args.data, f))
-    b, bt, c, d, e, fm = (read(x) for x in ("b_path.csv", "b_turn.csv", "c_water.csv", "d_edit.csv", "e_training.csv",
-                                            "f_maps.csv"))
+    b, bt, c, dt, fm = (read(x) for x in ("b_path.csv", "b_turn.csv", "c_water.csv", "d_training.csv", "f_maps.csv"))
     fig = plt.figure(figsize=(st.DOUBLE, 110 * st.MM))
     outer = fig.add_gridspec(2, 1, hspace=0.45, left=0.075, right=0.985, top=0.95, bottom=0.09)
     from matplotlib.lines import Line2D
-    scr_h = Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.4, label="scrambled")
-    key = lambda items: [Line2D([], [], color=c_, lw=1.1, marker=m_, ms=2.4, label=n_) for n_, c_, m_ in items]
-    need_h = key([(n_, c_, m_) for _, n_, c_, m_ in NEEDS])
+    rot_h = Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.4, label="rotated")
+    key = lambda items: [Line2D([], [], color=c_, lw=1.1, ls=l_, marker=m_, ms=2.4, label=n_) for n_, c_, m_, l_ in items]
+    need_h = key([(n_, c_, m_, "-") for _, n_, c_, m_ in NEEDS])
     r1 = outer[0].subgridspec(1, 3, wspace=0.35)
 
     ax = fig.add_subplot(r1[0])
     ladder(ax, b[b.step == 8], 1.0, NEEDS)
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_ylabel("forward progress per move")
-    ax.legend(handles=need_h + [scr_h], loc="lower left", **LEG)
+    ax.legend(handles=need_h + [rot_h], loc="lower left", **LEG)
     st.panel_label(ax, "a")
 
     ax = fig.add_subplot(r1[1])
@@ -106,74 +112,61 @@ def main(argv=None):
     st.panel_label(ax, "b")
 
     ax = fig.add_subplot(r1[2])
-    ladder(ax, c[c.step == 8], 100.0, NEEDS[:1])
-    ax.set_ylabel("drank (%)")
-    ax.legend(handles=need_h[:1] + [scr_h], loc="lower left", **LEG)
+    w = c[c.step == 8].copy()
+    base = w[w.arm == "fade_000"].set_index("seed").value
+    w["value"] = (w.value - w.seed.map(base)) * 100      # change in drinking from the unedited agents, points
+    ladder(ax, w, 1.0, NEEDS[:1])
+    ax.axhline(0, color=st.AXIS, lw=0.6)
+    ax.set_ylabel("change in drinking (points)")
+    ax.legend(handles=need_h[:1] + [rot_h], loc="lower left", **LEG)
     st.panel_label(ax, "c")
 
-    r2 = outer[1].subgridspec(1, 4, wspace=0.45, width_ratios=[1.25, 1, 1, 1])
+    r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.6, 1])
+    ARMS = (("fade_000", "trace intact", "-"), ("fade_100", "trace removed", "--"))
     ax = fig.add_subplot(r2[0])
-    ax.axvspan(0, 16, color="#f0efec", zorder=0, lw=0)   # the held window
-    for k, (hold, name, col, mk) in enumerate((("released", "written once", st.BLUE_RAMP[2], "o"),
-                                                ("held", "held for 16 steps", st.BLUE_RAMP[4], "s"))):
-        for arm, colour, label in (("treated", col, name), ("placebo", st.CONTROL, None)):
-            sub = d[(d.hold == hold) & (d.arm == arm)]
-            mean_sd(ax, "add", {st_: g.walk.to_numpy() for st_, g in sub.groupby("step")}, colour, mk,
-                    dodge=0.3 * (2 * k - 1), label=label, lw=1.1 if arm == "treated" else 0.8)
-    ax.legend(handles=key([("written once", st.BLUE_RAMP[2], "o"), ("held for 16 steps", st.BLUE_RAMP[4], "s")])
-              + [Line2D([], [], color=st.CONTROL, lw=0.8, label="placebo")], loc="upper left", **LEG)
-    ax.set_ylim(-0.3, 4.8)
-    ax.set_xlabel("steps after the write")
-    ax.set_ylabel("walked back (tiles)")
-    st.panel_label(ax, "d")
-
     ckps = [200, 400, 1000, 2000]
-    ax = fig.add_subplot(r2[1])
-    sub = e[(e.metric == "forward") & (e.arm == "share accounted (scramble floor)")]
-    for k, (need, name, col, mk) in enumerate(NEEDS):
-        g = sub[sub.need == need]
-        mean_sd(ax, "mul", {ck: g[g.ckp == ck].value.to_numpy() for ck in ckps}, col, mk,
-                dodge=0.04 * (2 * k - 1), label=name)
-    ax.axhline(1, color=st.AXIS, lw=0.6, ls=":")
-    ax.set_ylim(0, 1.25)
-    ax.set_ylabel("share of forward progress\naccounted for")
-    ax.legend(handles=need_h, loc="lower left", **LEG)
-    st.panel_label(ax, "e")
-    ax2 = fig.add_subplot(r2[2])
-    sub = e[(e.metric == "drank") & (e.arm == "slope on alpha")]
-    mean_sd(ax2, "mul", {ck: sub[sub.ckp == ck].value.to_numpy() * 100 for ck in ckps}, NEEDS[0][2], "o",
-            label="thirsty")
-    ax2.axhline(0, color=st.AXIS, lw=0.6)
-    ax2.set_ylabel("drinking per unit α (points)")
-    for a_ in (ax, ax2):
-        a_.set_xscale("log")
-        a_.set_xticks(ckps)
-        a_.set_xticklabels(["200", "400", "1,000", "2,000"])
-        a_.minorticks_off()
-        a_.set_xlim(160, 2500)
-        a_.set_xlabel("training update")
+    t = needs_mean(dt, ["ckp", "arm"])
+    if sorted(t.ckp.unique()) != ckps:
+        raise SystemExit(f"d_training.csv: checkpoints {sorted(t.ckp.unique())}, expected {ckps}")
+    for arm, name, ls in ARMS:
+        g = t[t.arm == arm]
+        mean_sd(ax, "mul", {ck: g[g.ckp == ck].value.to_numpy() for ck in ckps}, BLUE, "o", ls=ls, label=name)
+    g = t[t.arm == "scramble"]
+    mean_sd(ax, "mul", {ck: g[g.ckp == ck].value.to_numpy() for ck in ckps}, st.CONTROL, "o", lw=0.8, label="rotated")
+    ax.axhline(0, color=st.AXIS, lw=0.6)
+    ax.set_xscale("log")
+    ax.set_xticks(ckps)
+    ax.set_xticklabels(["200", "400", "1,000", "2,000"])
+    ax.minorticks_off()
+    ax.set_xlim(160, 2500)
+    ax.set_xlabel("training update")
+    ax.set_ylabel("forward progress per move")
+    ax.legend(handles=key([(n_, BLUE, "o", l_) for _, n_, l_ in ARMS]) + [Line2D([], [], color=st.CONTROL, lw=0.8, marker="o",
+              ms=2.4, label="rotated")], loc="upper right", **LEG)
+    st.panel_label(ax, "d", x=-0.11)
 
-    # f: between maps at 2,000 - the share the trace accounts for on the four maps of Fig. 2e (hue per map, as there);
-    # needs by marker (thirsty circles, hungry squares)
     MAPS = ("B", "s45", "u64", "u45")
-    ax3 = fig.add_subplot(r2[3], sharey=ax)
-    sub = fm[(fm.metric == "forward") & (fm.arm == "share accounted (scramble floor)")]
-    if set(sub["map"]) != set(MAPS) or sub.groupby(["map", "need"]).seed.nunique().loc[:, ["thirsty", "hungry"]].min() < 5:
-        raise SystemExit("f_maps.csv: the share needs five seeds of thirsty and hungry agents on each of the four maps")
+    ax = fig.add_subplot(r2[1], sharey=ax)
+    f = needs_mean(fm[(fm.metric == "forward") & fm.arm.isin(["fade_000", "fade_100", "scramble"])], ["map", "arm"])
+    if set(f["map"]) != set(MAPS) or f.groupby(["map", "arm"]).seed.nunique().min() < 5:
+        raise SystemExit("f_maps.csv: five seeds of each arm on each of the four maps needed")
     for i, m in enumerate(MAPS):
-        for k, (need, _, _, mk) in enumerate(NEEDS):
-            v = sub[(sub["map"] == m) & (sub.need == need)].value.to_numpy()
-            ax3.errorbar([i + 0.16 * (2 * k - 1)], [v.mean()], yerr=[v.std(ddof=1)], color=st.MAP_COLOURS[m], marker=mk,
-                         ms=2.6, lw=0, elinewidth=0.7, capsize=1.2, capthick=0.7)
-    ax3.axhline(1, color=st.AXIS, lw=0.6, ls=":")
-    ax3.set_xticks(range(len(MAPS)))
-    ax3.set_xticklabels([st.MAP_SHORT[m] for m in MAPS])
-    ax3.set_xlim(-0.6, len(MAPS) - 0.4)
-    ax3.set_xlabel("map (update 2,000)")
-    ax3.tick_params(labelleft=False)
-    ax3.legend(handles=[Line2D([], [], color=st.INK2, lw=0, marker=m_, ms=2.6, label=n_) for _, n_, _, m_ in NEEDS],
-               loc="lower left", **LEG)
-    st.panel_label(ax3, "f", x=-0.12)
+        for arm, dx, mk, fill in (("fade_000", -0.15, "o", True), ("fade_100", 0.0, "o", False), ("scramble", 0.15, "o", True)):
+            v = f[(f["map"] == m) & (f.arm == arm)].value.to_numpy()
+            col = st.CONTROL if arm == "scramble" else st.MAP_COLOURS[m]
+            ax.errorbar([i + dx], [v.mean()], yerr=[v.std(ddof=1)], color=col, marker=mk, ms=2.8, lw=0, elinewidth=0.7,
+                        capsize=1.2, capthick=0.7, mfc=col if fill else "white", mec=col)
+    ax.axhline(0, color=st.AXIS, lw=0.6)
+    ax.set_xticks(range(len(MAPS)))
+    ax.set_xticklabels([st.MAP_SHORT[m] for m in MAPS])
+    ax.set_xlim(-0.6, len(MAPS) - 0.4)
+    ax.set_xlabel("map (update 2,000)")
+    ax.tick_params(labelleft=False)
+    ax.legend(handles=[Line2D([], [], color=st.INK2, lw=0, marker="o", ms=2.8, label="trace intact"),
+                       Line2D([], [], color=st.INK2, lw=0, marker="o", ms=2.8, mfc="white", label="trace removed"),
+                       Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.8, label="rotated")],
+              loc="upper left", **LEG)
+    st.panel_label(ax, "e", x=-0.12)
     st.save(fig, args.out)
     print(f"wrote {args.out}")
 
