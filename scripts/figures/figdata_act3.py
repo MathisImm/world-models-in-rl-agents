@@ -3,14 +3,14 @@
     figdata_act3.py --results <Paper/paper_results> --out-dir <dir>
 
 Through the analysis scripts' own functions:
-  b_obs.csv        observation patch on B at 2,000: drinking change (treated and food arm against noop) and the
-                   unpatched drinking rate, per seed, for fed agents shown thirst and thirsty agents shown satiety
+  b_obs.csv        observation patch on B at 2,000: drinking and eating change (treated and food arm against noop)
+                   and the unpatched rates, per seed, for fed agents shown thirst and thirsty agents shown satiety
                    (obs_patch.summarise)
   b_move.csv       where each arm of that observation patch sends the agent (treated: the water value; food: the food
                    value), against noop at 8 and 16 steps, per seed (patch_destination.table; closer_own is the
                    remembered water out of view that makes the event eligible, closer_home the main water)
-  c_prereturn.csv  closer to the main water than the unpatched run, per follow step, per seed: thirst 12 steps before
-                   the turn and satiety 4 before (prereturn.summarise)
+  c_prereturn.csv  closer to the main water than the unpatched run, per follow step, per seed: thirst 12 and 4 steps
+                   before the turn and satiety 4 before (prereturn.summarise)
   d_where.csv      where patched agents go: outward and closer to home / to the nearest remembered foliage at 16
                    steps, thirst before the turn (treated) and hunger shown to fed agents (food arm of the observation
                    patch) (patch_destination.table)
@@ -18,8 +18,9 @@ Through the analysis scripts' own functions:
                    high body level, and high minus low (retention replay)
   d_training.csv   thirst 12 steps before the turn over training (200, 400, 1,000, 2,000), five seeds: closer to the
                    main water at 8 steps and drinking, treated minus noop (prereturn.summarise)
-  e_maps.csv       the same patch at 2,000 on structured 64 and the neighbours structured 45 and unstructured 64 (design
-                   A), five seeds each: outward and closer to home at 8 and 16 steps (patch_destination.table)
+  e_maps.csv       thirst 12 and 4 steps before the turn (column lead) at 2,000 on structured 64 and the neighbours
+                   structured 45 and unstructured 64 (design A), five seeds each: outward and closer to home at 4, 8, 12 and
+                   16 steps (patch_destination.table)
 Missing files stop the script (2026-10-08).
 """
 import argparse
@@ -68,6 +69,8 @@ def main(argv=None):
         if not os.path.isdir(iv(item)):
             raise SystemExit(f"{iv(item)} missing: collect it first")
     obs, pre, where, move = [], [], [], []
+    dA = os.path.join(R, "main", "act3", "m3_prereturn_designA", "raw", "interventions", "prereturn_core_c302344")
+    with_parts = lambda main_: [main_] + sorted(glob.glob(main_[:-4] + "_from*.csv"))   # continued shards, pooled
     for s in range(1, 6):
         run = f"mt2_s64_structds_tiles0064_s{s}_002000"
         print(f"seed {s}", flush=True)
@@ -75,7 +78,7 @@ def main(argv=None):
             path = one(os.path.join(iv("m3_obs_patch"), f"{run}_{name}.csv"))
             d = pd.read_csv(path)
             rows = pd.DataFrame(op.summarise(d, [8], rng))
-            obs.append(rows[(rows.metric == "drank") & (rows.need == need)].assign(seed=s, patch=name))
+            obs.append(rows[rows.metric.isin(["drank", "ate"]) & (rows.need == need)].assign(seed=s, patch=name))
             if need == "fed":   # the food arm shown low to fed agents: hunger
                 t = pd_.table(d, "food", [8, 16], rng, DRAWS)
                 where.append(t.assign(seed=s, patch="hunger (fed agents, observation patch)"))
@@ -89,6 +92,10 @@ def main(argv=None):
             if name == "water_thirst_lead12":
                 t = pd_.table(d, "treated", [8, 16], rng, DRAWS)
                 where.append(t.assign(seed=s, patch="thirst before the turn"))
+        # thirst 4 steps before the turn, as satiety (13 Oct: Fig. 4a patches both at the same step; design A run)
+        d = pr.pooled(with_parts(one(os.path.join(dA, f"{run}_water_thirst_lead4.csv"))))
+        table, _ = pr.summarise(d, STEPS, rng, DRAWS)
+        pre.append(table.assign(seed=s, patch="water_thirst_lead4"))
     pd.concat(obs).to_csv(os.path.join(args.out_dir, "b_obs.csv"), index=False)
     pd.concat(pre).to_csv(os.path.join(args.out_dir, "c_prereturn.csv"), index=False)
     pd.concat(where).to_csv(os.path.join(args.out_dir, "d_where.csv"), index=False)
@@ -123,23 +130,25 @@ def main(argv=None):
             train.append(table[table.arm == "treated"].assign(seed=s, ckp=ckp))
     pd.concat(train).to_csv(os.path.join(args.out_dir, "d_training.csv"), index=False)
 
-    # e (12 Oct): thirst before the turn across maps at 2,000 - structured 64, and the neighbours of design A
-    # (seeds 2-5 in prereturn_core_c302344, seed 1 from the 5 October round), toward home and outward at 16 steps
-    dA = os.path.join(R, "main", "act3", "m3_prereturn_designA", "raw", "interventions", "prereturn_core_c302344")
+    # e (12 Oct): thirst before the turn across maps at 2,000 - structured 64, and the neighbours of design A,
+    # toward home and outward at 8 and 16 steps; patched 12 steps before the turn (s45/u64 seeds 2-5 in
+    # prereturn_core_c302344, seed 1 from the 5 October round) and, since 13 Oct the drawn one, 4 steps before (design
+    # A: all seeds there, neighbour seed 1 in prereturn_neighbours_56669d5)
     maps = []
-    for label, base in (("B", "structds_tiles0064"), ("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064")):
-        for s in range(1, 6):
-            run = f"mt2_s64_{base}_s{s}_002000"
-            if label == "B":
-                paths = [one(os.path.join(iv("m3_prereturn"), f"{run}_water_thirst_lead12.csv"))]
-            elif s == 1:
-                paths = [one(os.path.join(chk, "trained2000_fa99519", f"{run}_water_thirst_lead12.csv"))]
-            else:
-                main_ = one(os.path.join(dA, f"{run}_water_thirst_lead12.csv"))
-                paths = [main_] + sorted(glob.glob(main_[:-4] + "_from*.csv"))
-            d = pr.pooled(paths)
-            t = pd_.table(d, "treated", [8, 16], rng, DRAWS)
-            maps.append(t.assign(seed=s, map=label))
+    for lead in (12, 4):
+        for label, base in (("B", "structds_tiles0064"), ("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064")):
+            for s in range(1, 6):
+                run, name = f"mt2_s64_{base}_s{s}_002000", f"water_thirst_lead{lead}.csv"
+                if lead == 12 and label == "B":
+                    paths = [one(os.path.join(iv("m3_prereturn"), f"{run}_{name}"))]
+                elif label != "B" and s == 1:
+                    src = "trained2000_fa99519" if lead == 12 else "prereturn_neighbours_56669d5"
+                    paths = [one(os.path.join(chk, src, f"{run}_{name}"))]
+                else:
+                    paths = with_parts(one(os.path.join(dA, f"{run}_{name}")))
+                d = pr.pooled(paths)
+                t = pd_.table(d, "treated", [4, 8, 12, 16], rng, DRAWS)   # 4 and 12: the turn for lead 4 and 12
+                maps.append(t.assign(seed=s, map=label, lead=lead))
     pd.concat(maps).to_csv(os.path.join(args.out_dir, "e_maps.csv"), index=False)
     print(f"wrote b_obs, b_move, c_prereturn, d_where, e_retention, d_training, e_maps to {args.out_dir}")
 
