@@ -9,9 +9,9 @@ light squares), maps by hue (as in Fig. 2d-e), the floor grey, means +- s.d. ove
 position edit, the nearest-water fade's training curve and the shares are in the supplement and the text.
 
   (a) path fade: forward progress per move over 8 steps against the share alpha of the 8-step trace removed, with the
-      rotated trace as the floor, thirsty and hungry walking agents;
+      rotated trace as the floor, thirsty, hungry and fed walking agents (fed agents are already walking back);
   (b) rotated trace: heading away from the planted past position (cosine with the reverse of the installed offset
-      minus that with the agent's own) against the step after the rotation, thirsty and hungry;
+      minus that with the agent's own) against the step after the rotation, thirsty, hungry and fed;
   (c) water fade: the change in drinking against alpha, from the unedited agents, and with a rotated memory (the
       nearest water until the main-water fade lands, II.2.f);
   (d) over training: forward progress with the trace intact (alpha = 0) and removed (alpha = 1), and with it rotated
@@ -38,6 +38,7 @@ def alpha(arm):
 
 
 NEEDS = (("thirsty", "thirsty", st.BLUE_RAMP[4], "o"), ("hungry", "hungry", st.BLUE_RAMP[2], "s"))
+FED = ("fed", "fed", st.BLUE_RAMP[0], "^")   # a, b only (12 Oct): fed agents are already walking back, so no share
 LEG = dict(frameon=False, fontsize=5.3, handlelength=2.2, labelspacing=0.25, borderaxespad=0.3)
 
 
@@ -89,26 +90,27 @@ def main(argv=None):
     rot_h = Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.4, label="rotated")
     key = lambda items: [Line2D([], [], color=c_, lw=1.1, ls=l_, marker=m_, ms=2.4, label=n_) for n_, c_, m_, l_ in items]
     need_h = key([(n_, c_, m_, "-") for _, n_, c_, m_ in NEEDS])
+    all_h = key([(n_, c_, m_, "-") for _, n_, c_, m_ in NEEDS + (FED,)])
     r1 = outer[0].subgridspec(1, 3, wspace=0.35)
 
     ax = fig.add_subplot(r1[0])
-    ladder(ax, b[b.step == 8], 1.0, NEEDS)
+    ladder(ax, b[b.step == 8], 1.0, NEEDS + (FED,))
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_ylabel("forward progress per move")
-    ax.legend(handles=need_h + [rot_h], loc="lower left", **LEG)
+    ax.legend(handles=all_h + [rot_h], loc="upper right", **LEG)
     st.panel_label(ax, "a")
 
     ax = fig.add_subplot(r1[1])
-    for k, (need, name, col, mk) in enumerate(NEEDS):
+    for k, (need, name, col, mk) in enumerate(NEEDS + (FED,)):
         sub = bt[bt.need == need]
         mean_sd(ax, "add", {st_: g.value.to_numpy() for st_, g in sub.groupby("step")}, col, mk,
-                dodge=0.25 * (2 * k - 1), label=name)
+                dodge=0.25 * (k - 1), label=name)
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_xticks(sorted(bt.step.unique()))
     ax.set_xlim(0, 17)
     ax.set_xlabel("steps after the rotation")
     ax.set_ylabel("heading away from the\nplanted past (cosines)")
-    ax.legend(handles=need_h, loc="lower right", **LEG)
+    ax.legend(handles=all_h, loc="lower right", **LEG)
     st.panel_label(ax, "b")
 
     ax = fig.add_subplot(r1[2])
