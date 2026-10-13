@@ -51,3 +51,26 @@ def test_replay_similarity_tells_a_donor_follower_from_an_own_path_follower():
     rows = pd.DataFrame(rs.summarise(pd.DataFrame(cols), [4], np.random.default_rng(3)))
     closer = rows[rows.metric == "closer_to_donor"].set_index("arm").value
     assert closer["treated"] > 0.9 and closer["placebo"] < 0.2
+
+
+def test_obs_patch_within_k_reads_the_per_step_gains_and_refuses_files_without_them():
+    op = _load("obs_patch")
+    n = 1200
+    arm = np.array(["treated", "noop", "food"] * (n // 3))
+    cols = {"experiment": "obs_patch", "run": "x_s1", "episode": np.arange(n) // 6, "arm": arm, "need": "thirsty",
+            "own_dr": 3.0, "own_dc": 0.0, "dr_4": 1.0, "dc_4": 0.0, "dr_8": 1.0, "dc_8": 0.0}
+    for j in range(1, 9):
+        cols[f"water_gain_{j}"] = np.where((arm == "noop") & (j == 6), 20.0, 0.0)   # noop drinks at step 6 only
+        cols[f"food_gain_{j}"] = 0.0
+    cols["water_gain_8"] = np.where(np.arange(n) % 2 == 0, np.nan, cols["water_gain_8"])   # died before step 8
+    frame = pd.DataFrame(cols).assign(drank=(arm == "noop") * 1)
+    rows = pd.DataFrame(op.summarise(frame, [4, 8], np.random.default_rng(1), within=True))
+    get = lambda metric, contrast: rows[(rows.metric == metric) & (rows.contrast == contrast)].iloc[0].value
+    assert get("drank_4", "noop mean") == 0 and get("drank_8", "noop mean") == 1
+    assert get("drank_8", "treated - noop") == -1 and get("ate_8", "treated - noop") == 0
+    try:
+        op.summarise(frame.drop(columns=["water_gain_3"]), [4], np.random.default_rng(1), within=True)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a file without the per-step gains must raise")

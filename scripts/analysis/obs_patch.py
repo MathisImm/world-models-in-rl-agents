@@ -8,7 +8,10 @@ Rows come from collection/intervene.py --experiment obs_patch. The agent's own o
 
   * toward_water: cosine between the displacement after k steps and the direction to the agent's own remembered water
     (0 for an agent that did not move);
-  * drank: whether it drank within the follow window.
+  * drank: whether it drank within the follow window;
+  * drank_k, ate_k: whether it drank (ate) within the first k follow steps, from the per-step gains (water_gain_j,
+    food_gain_j; files from intervene.py 18c7091 on), so consumption can be read within the patched steps; a step the
+    agent did not live to counts as no consumption, as for drank. Asked of a file without the gains, it raises.
 
 treated - noop is the effect of the perceived water level; food - noop is the specificity control. Intervals come from
 resampling episodes. If need is read from the observation, sated agents shown a low level approach remembered water
@@ -57,7 +60,17 @@ def contrast(values, arms, episodes, arm, reference, rng, draws=DRAWS):
     return float(point), float(lo), float(hi), int(counts[0].sum()), int(counts[1].sum())
 
 
-def summarise(d, steps, rng):
+def consumed(d, kind, k):
+    """1 where the agent gained water (food) on any of the first k follow steps, from the per-step gain columns."""
+    cols = [f"{kind}_gain_{j}" for j in range(1, k + 1)]
+    missing = [c for c in cols if c not in d.columns]
+    if missing:
+        raise ValueError(f"no per-step consumption columns {missing[:2]}...: file written before intervene.py 18c7091")
+    return (d[cols].fillna(0.0).to_numpy(float).sum(axis=1) > 0).astype(float)
+
+
+def summarise(d, steps, rng, within=False):
+    """within: also drank_k / ate_k from the per-step gains (raises on files without them)."""
     if set(d.experiment) != {"obs_patch"}:
         raise ValueError("expected obs_patch rows only")
     rows = []
@@ -71,6 +84,9 @@ def summarise(d, steps, rng):
         if {"foliage_dr", "foliage_dc", "ate"} <= set(part.columns):
             metrics.update({f"toward_foliage_{k}": toward(part, k, "foliage") for k in steps})
             metrics["ate"] = part.ate.to_numpy(float)
+        if within:
+            for k in steps:
+                metrics[f"drank_{k}"], metrics[f"ate_{k}"] = (consumed(part, kind, k) for kind in ("water", "food"))
         for metric, values in metrics.items():
             for arm_name in ("treated", "food", "noop"):
                 m = (arms == arm_name) & ~np.isnan(values)
@@ -90,13 +106,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("csvs", nargs="+")
     ap.add_argument("--steps", default="2,4,8")
+    ap.add_argument("--within", action="store_true",
+                    help="also drinking and eating within the first k follow steps (drank_k, ate_k), from the per-step "
+                         "gains; --compact then shows these at the last step instead of the whole window")
     ap.add_argument("--compact", action="store_true",
                     help="one line per file and need: drinking without the patch, treated - noop and food - noop for "
                          "drinking and for heading toward water at the last step (seeds side by side)")
     args = ap.parse_args(argv)
     steps = [int(k) for k in args.steps.split(",") if k]
     rng = np.random.default_rng(0)
-    out = pd.concat([pd.DataFrame(summarise(pd.read_csv(p), steps, rng)).assign(file=p) for p in args.csvs])
+    out = pd.concat([pd.DataFrame(summarise(pd.read_csv(p), steps, rng, args.within)).assign(file=p)
+                     for p in args.csvs])
     pd.set_option("display.width", 220)
     pd.set_option("display.max_rows", 500)
     if args.compact:
@@ -105,7 +125,8 @@ def main(argv=None):
         cell = lambda r: (f"{r.value:+.3f} [{r.ci_low:+.3f}, {r.ci_high:+.3f}]" if r.ci_low == r.ci_low
                           else f"{r.value:.3f}")
         out["cell"] = out.apply(cell, axis=1)
-        keep = out[(out.metric.isin(["drank", f"toward_water_{k}", "ate", f"toward_foliage_{k}"]))
+        consumption = [f"drank_{k}", f"ate_{k}"] if args.within else ["drank", "ate"]
+        keep = out[(out.metric.isin(consumption + [f"toward_water_{k}", f"toward_foliage_{k}"]))
                    & out.contrast.isin(["noop mean", "treated - noop", "food - noop"])]
         print(keep.pivot_table(index=["label", "need"], columns=["metric", "contrast"], values="cell",
                                aggfunc="first").to_string())

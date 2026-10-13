@@ -12,7 +12,10 @@ the settings of the reported reads (follow step 8, ended holds kept, shadow-drif
                    and need, B at 2,000
   b_rotation.csv   the course turn against the planted rotation (rotation_follow.summarise, step 8, eight bins), per
                    seed and need, on the four maps (Fig. 3b: structured 64)
-  c_water.csv      drinking per arm, the slope on alpha and the share accounted for, per seed (thirsty agents)
+  c_water.csv      drinking per arm, the slope on alpha and the share accounted for, per seed (thirsty agents), fading
+                   the nearest water (supplement since 13 Oct; its training curve feeds e_training)
+  c_home.csv       the same for the main-water fade (II.2.f/g; Fig. 3c since 13 Oct), thirsty agents and, from the
+                   second run, hungry and fed ones, per seed and need (seed 1's thirsty shards 1-2 from the pilot)
   d_edit.csv       walk-back against the false shift per follow step and arm, released and held, per seed
   d_training.csv   forward progress per move with the trace intact, removed (alpha = 1) and rotated, per seed and need,
                    at updates 200, 400, 1,000 and 2,000 (Fig. 3d)
@@ -105,7 +108,9 @@ def main(argv=None):
     use = item(R, "main", "act2", "m2_use_training")
     B = "mt2_s64_structds_tiles0064_s{s}"
 
-    path, water, edit, train, rot = [], [], [], [], []
+    hf = item(R, "main", "act2", "m2_home_fade")
+    hfn = os.path.join(item(R, "main", "act2", "m2_home_fade_needs"), "home_fade_needs_5d0b038")
+    path, water, home, edit, train, rot = [], [], [], [], [], []
     for s in range(1, 6):
         run = B.format(s=s)
         print(f"seed {s}", flush=True)
@@ -117,6 +122,10 @@ def main(argv=None):
         if s == 2:   # shards 3, 6, 7 from the complete reruns (the stopped originals are not collected)
             shards += files(os.path.join(wf, "seed2_wf_fd728f9", f"{run}_002000_fade_thirsty_shard*.csv"), 3)
         water.append(water_rows(shards, rng, s, 2000))
+        shards = files(os.path.join(hf, "home_fade_*", f"{run}_002000_home_fade_thirsty_shard*.csv"), 5)
+        home.append(water_rows(shards, rng, s, 2000))
+        home.append(water_rows(files(os.path.join(hfn, f"{run}_002000_home_fade_hungry_fed_shard*.csv"), 4), rng, s,
+                               2000))
         for hold, pat in (("released", f"{run}_002000_position_hold0*.csv"),
                           ("held", f"{run}_002000_position_hold16_shard*.csv")):
             d = pe.pooled(files(os.path.join(ed, pat), 1))
@@ -157,6 +166,7 @@ def main(argv=None):
     paths = paths[paths.metric == "forward"]
     paths.to_csv(os.path.join(args.out_dir, "b_path.csv"), index=False)
     waters.to_csv(os.path.join(args.out_dir, "c_water.csv"), index=False)
+    pd.concat(home).to_csv(os.path.join(args.out_dir, "c_home.csv"), index=False)
     pd.concat(edit).to_csv(os.path.join(args.out_dir, "d_edit.csv"), index=False)
     t = pd.concat(train + [paths, waters])
     keep = t.arm.isin(["share accounted (scramble floor)", "slope on alpha"])
@@ -165,7 +175,7 @@ def main(argv=None):
     # seed, need and checkpoint - the behaviour behind the share
     arms = t[(t.metric == "forward") & t.arm.isin(["fade_000", "fade_100", "scramble"])]
     arms.to_csv(os.path.join(args.out_dir, "d_training.csv"), index=False)
-    print(f"wrote b_path, b_turn, b_rotation, c_water, d_edit, d_training, e_training, f_maps to {args.out_dir}")
+    print(f"wrote b_path, b_turn, b_rotation, c_water, c_home, d_edit, d_training, e_training, f_maps to {args.out_dir}")
 
 
 if __name__ == "__main__":

@@ -13,8 +13,8 @@ position edit, the nearest-water fade's training curve and the shares are in the
   (b) path fade, on the same events: forward progress per move over 8 steps against the share alpha of the 8-step
       trace removed, with the rotated trace as the floor, thirsty, hungry and fed walking agents (fed agents are
       already walking back);
-  (c) water fade: the change in drinking against alpha, from the unedited agents, and with a rotated memory (the
-      nearest water until the main-water fade lands, II.2.f);
+  (c) main-water fade: the change in drinking against alpha, from the unedited agents, and with the main-water memory
+      rotated, thirsty and hungry agents (II.2.f/g; the nearest-water fade, Fig. 3c until 13 Oct, in the supplement);
   (d) over training: forward progress with the trace intact (alpha = 0) and removed (alpha = 1), and with it rotated
       (grey), at updates 200, 400, 1,000 and 2,000 on structured 64 (thirsty and hungry averaged per seed);
   (e) across maps: how far the course turn deviates from the planted rotation (0: follows it; 90: no relation), by
@@ -86,7 +86,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     st.setup()
     read = lambda f: pd.read_csv(os.path.join(args.data, f))
-    b, br, c, dt, fm = (read(x) for x in ("b_path.csv", "b_rotation.csv", "c_water.csv", "d_training.csv", "f_maps.csv"))
+    b, br, c, dt, fm = (read(x) for x in ("b_path.csv", "b_rotation.csv", "c_home.csv", "d_training.csv", "f_maps.csv"))
     fig = plt.figure(figsize=(st.DOUBLE, 110 * st.MM))
     outer = fig.add_gridspec(2, 1, hspace=0.45, left=0.075, right=0.985, top=0.95, bottom=0.09)
     from matplotlib.lines import Line2D
@@ -129,12 +129,15 @@ def main(argv=None):
 
     ax = fig.add_subplot(r1[2])
     w = c[c.step == 8].copy()
-    base = w[w.arm == "fade_000"].set_index("seed").value
-    w["value"] = (w.value - w.seed.map(base)) * 100      # change in drinking from the unedited agents, points
-    ladder(ax, w, 1.0, NEEDS[:1])
+    w = w[w.need.isin([n for n, *_ in NEEDS])]
+    base = w[w.arm == "fade_000"].set_index(["seed", "need"]).value
+    if base.index.duplicated().any() or len(base) != 5 * len(NEEDS):
+        raise SystemExit(f"c_home: expected one unedited arm per seed and need, got {len(base)}")
+    w["value"] = (w.value - [base[(s_, n_)] for s_, n_ in zip(w.seed, w.need)]) * 100   # from the unedited agents, points
+    ladder(ax, w, 1.0, NEEDS)
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_ylabel("change in drinking (points)")
-    ax.legend(handles=need_h[:1] + [rot_h], loc="lower left", **LEG)
+    ax.legend(handles=need_h + [rot_h], loc="lower left", **LEG)
     st.panel_label(ax, "c")
 
     r2 = outer[1].subgridspec(1, 3, wspace=0.35, width_ratios=[1.4, 1, 1])
