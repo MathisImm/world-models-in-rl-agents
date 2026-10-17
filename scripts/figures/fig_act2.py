@@ -14,12 +14,15 @@ position edit, the nearest-water fade's training curve and the shares are in the
       trace removed, with the rotated trace as the floor, thirsty, hungry and fed walking agents (fed agents are
       already walking back);
   (c) main-water fade: the change in drinking against alpha, from the unedited agents, and with the main-water memory
-      rotated, thirsty and hungry agents (II.2.f/g; the nearest-water fade, Fig. 3c until 13 Oct, in the supplement);
-  (d) over training: forward progress with the trace intact (alpha = 0) and removed (alpha = 1), and with it rotated
-      (grey), at updates 200, 400, 1,000 and 2,000 on structured 64 (thirsty and hungry averaged per seed);
+      rotated, thirsty, hungry and fed agents (fed since 14 Oct; II.2.f/g; the nearest-water fade, Fig. 3c until 13 Oct, in the supplement);
+  (d) over training (14 Oct): forward progress lost when the trace is removed (intact minus alpha = 1, per move) on the
+      four maps of Fig. 2d, updates 25-2,000, seeds 1-3 (thirsty and hungry averaged per seed); the share accounted
+      for is undefined at 25-50 updates (no forward progress yet) and near 1 from 100 on (text; until 14 Oct d drew
+      forward progress intact, removed and rotated on structured 64 at 200-2,000, now in the supplement for all maps);
   (e) across maps: how far the course turn deviates from the planted rotation (0: follows it; 90: no relation), by
       need - fed agents ignore the rotated trace on the structured maps;
-  (f) across maps: forward progress intact, removed and rotated at 2,000 on the four maps (hue per map).
+  forward progress intact, removed and rotated at 2,000 on the four maps (Fig. 3f until 14 Oct) is in the supplement:
+  d's 2,000 point carries its difference between maps.
 """
 import argparse
 import os
@@ -31,7 +34,6 @@ import pandas as pd
 
 import style as st
 
-BLUE = st.MAP_COLOURS["B"]
 SCR_X = 1.35
 
 
@@ -41,7 +43,7 @@ def alpha(arm):
 
 
 NEEDS = (("thirsty", "thirsty", st.BLUE_RAMP[4], "o"), ("hungry", "hungry", st.BLUE_RAMP[2], "s"))
-FED = ("fed", "fed", st.BLUE_RAMP[0], "^")   # a, b only (12 Oct): fed agents are already walking back, so no share
+FED = ("fed", "sated", st.BLUE_RAMP[0], "^")   # data value "fed", shown as "sated" (15 Oct); a, b only (12 Oct): sated agents are already walking back, so no share
 LEG = dict(frameon=False, fontsize=5.3, handlelength=2.2, labelspacing=0.25, borderaxespad=0.3)
 
 
@@ -86,7 +88,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     st.setup()
     read = lambda f: pd.read_csv(os.path.join(args.data, f))
-    b, br, c, dt, fm = (read(x) for x in ("b_path.csv", "b_rotation.csv", "c_home.csv", "d_training.csv", "f_maps.csv"))
+    b, br, c, dm = (read(x) for x in ("b_path.csv", "b_rotation.csv", "c_home.csv", "d_maps_training.csv"))
     fig = plt.figure(figsize=(st.DOUBLE, 110 * st.MM))
     outer = fig.add_gridspec(2, 1, hspace=0.45, left=0.075, right=0.985, top=0.95, bottom=0.09)
     from matplotlib.lines import Line2D
@@ -128,67 +130,51 @@ def main(argv=None):
     st.panel_label(ax, "a")
 
     ax = fig.add_subplot(r1[2])
-    w = c[c.step == 8].copy()
-    w = w[w.need.isin([n for n, *_ in NEEDS])]
+    w = c[(c.step == 8) & (c.metric == "drank")].copy()   # c_home also holds the heading (supplement)
+    w = w[w.need.isin([n for n, *_ in NEEDS + (FED,)])]   # fed agents too since 14 Oct, as in a and b
     base = w[w.arm == "fade_000"].set_index(["seed", "need"]).value
-    if base.index.duplicated().any() or len(base) != 5 * len(NEEDS):
+    if base.index.duplicated().any() or len(base) != 5 * (len(NEEDS) + 1):
         raise SystemExit(f"c_home: expected one unedited arm per seed and need, got {len(base)}")
     w["value"] = (w.value - [base[(s_, n_)] for s_, n_ in zip(w.seed, w.need)]) * 100   # from the unedited agents, points
-    ladder(ax, w, 1.0, NEEDS)
+    ladder(ax, w, 1.0, NEEDS + (FED,))
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_ylabel("change in drinking (points)")
-    ax.legend(handles=need_h + [rot_h], loc="lower left", **LEG)
+    ax.legend(handles=all_h + [rot_h], loc="lower left", **LEG)
     st.panel_label(ax, "c")
 
-    r2 = outer[1].subgridspec(1, 3, wspace=0.35, width_ratios=[1.4, 1, 1])
-    ARMS = (("fade_000", "trace intact", "-"), ("fade_100", "trace removed", "--"))
+    r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.6, 1])   # as Fig. 2: over training wide, maps narrow (14 Oct)
+    # d (14 Oct): over training on the four maps of Fig. 2d - the forward progress lost when the trace is removed
+    # (intact minus alpha = 1, per move; thirsty and hungry averaged per seed), one line per map, mean +- s.d. over
+    # seeds 1-3, the band and dots of Fig. 2d. Not the share: at 25 and 50 updates the agents barely move forward and
+    # the share is undefined in 17 of the 48 seed and need cells (necessity.share_accounted: its gap interval includes
+    # zero); from 100 on it is defined everywhere and near 1 (text). Forward progress per arm: supplement.
     ax = fig.add_subplot(r2[0])
-    ckps = [200, 400, 1000, 2000]
-    t = needs_mean(dt, ["ckp", "arm"])
-    if sorted(t.ckp.unique()) != ckps:
-        raise SystemExit(f"d_training.csv: checkpoints {sorted(t.ckp.unique())}, expected {ckps}")
-    for arm, name, ls in ARMS:
-        g = t[t.arm == arm]
-        mean_sd(ax, "mul", {ck: g[g.ckp == ck].value.to_numpy() for ck in ckps}, BLUE, "o", ls=ls, label=name)
-    g = t[t.arm == "scramble"]
-    mean_sd(ax, "mul", {ck: g[g.ckp == ck].value.to_numpy() for ck in ckps}, st.CONTROL, "o", lw=0.8, label="rotated")
+    TRAIN_MAPS, ckps = ("B", "s45", "u64", "u45"), [25, 50, 100, 200, 400, 1000, 2000]
+    arms = needs_mean(dm[dm.arm.isin(["fade_000", "fade_100"])], ["map", "ckp", "arm"])
+    lost = arms.pivot_table(index=["map", "ckp", "seed"], columns="arm", values="value")
+    lost = (lost.fade_000 - lost.fade_100).rename("value").reset_index()
+    for m in TRAIN_MAPS:
+        g = lost[lost["map"] == m]
+        if sorted(set(g.ckp)) != ckps or (g.groupby("ckp").seed.nunique() != 3).any() or g.value.isna().any():
+            raise SystemExit(f"d_maps_training {m}: expected intact and removed for seeds 1-3 at {ckps}")
+        mu, sd = g.groupby("ckp").value.mean(), g.groupby("ckp").value.std(ddof=1)
+        ax.fill_between(mu.index, (mu - sd).values, (mu + sd).values, color=st.MAP_COLOURS[m], alpha=0.15, lw=0)
+        ax.plot(mu.index, mu.values, color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, mew=0)
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_xscale("log")
-    ax.set_xticks(ckps)
-    ax.set_xticklabels(["200", "400", "1,000", "2,000"])
+    ax.set_xticks([25, 100, 400, 1000, 2000])
+    ax.set_xticklabels(["25", "100", "400", "1,000", "2,000"])
     ax.minorticks_off()
-    ax.set_xlim(160, 2500)
+    ax.set_xlim(20, 2300)
     ax.set_xlabel("training update")
-    ax.set_ylabel("forward progress per move")
-    ax.legend(handles=key([(n_, BLUE, "o", l_) for _, n_, l_ in ARMS]) + [Line2D([], [], color=st.CONTROL, lw=0.8, marker="o",
-              ms=2.4, label="rotated")], loc="upper right", **LEG)
+    ax.set_ylabel("forward progress lost when\nthe trace is removed (per move)")
+    ax.legend(handles=[Line2D([], [], color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, label=st.MAP_SHORT[m])
+                       for m in TRAIN_MAPS], loc="upper left", **LEG)
     st.panel_label(ax, "d", x=-0.11)
 
     MAPS = ("B", "s45", "u64", "u45")
-    ax = fig.add_subplot(r2[2], sharey=ax)
-    f = needs_mean(fm[(fm.metric == "forward") & fm.arm.isin(["fade_000", "fade_100", "scramble"])], ["map", "arm"])
-    if set(f["map"]) != set(MAPS) or f.groupby(["map", "arm"]).seed.nunique().min() < 5:
-        raise SystemExit("f_maps.csv: five seeds of each arm on each of the four maps needed")
-    for i, m in enumerate(MAPS):
-        for arm, dx, mk, fill in (("fade_000", -0.15, "o", True), ("fade_100", 0.0, "o", False), ("scramble", 0.15, "o", True)):
-            v = f[(f["map"] == m) & (f.arm == arm)].value.to_numpy()
-            col = st.CONTROL if arm == "scramble" else st.MAP_COLOURS[m]
-            ax.errorbar([i + dx], [v.mean()], yerr=[v.std(ddof=1)], color=col, marker=mk, ms=2.8, lw=0, elinewidth=0.7,
-                        capsize=1.2, capthick=0.7, mfc=col if fill else "white", mec=col)
-    ax.axhline(0, color=st.AXIS, lw=0.6)
-    ax.set_xticks(range(len(MAPS)))
-    ax.set_xticklabels([st.MAP_SHORT[m] for m in MAPS])
-    ax.set_xlim(-0.6, len(MAPS) - 0.4)
-    ax.set_xlabel("map (update 2,000)")
-    ax.tick_params(labelleft=True)
-    ax.set_ylabel("forward progress per move")
-    ax.legend(handles=[Line2D([], [], color=st.INK2, lw=0, marker="o", ms=2.8, label="trace intact"),
-                       Line2D([], [], color=st.INK2, lw=0, marker="o", ms=2.8, mfc="white", label="trace removed"),
-                       Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.8, label="rotated")],
-              loc="upper left", **LEG)
-    st.panel_label(ax, "f", x=-0.25)
 
-    # f: across maps, how closely the course follows the rotated trace (rotation_follow.py: mean absolute deviation of
+    # e: across maps, how closely the course follows the rotated trace (rotation_follow.py: mean absolute deviation of
     # the binned course turn from the planted rotation; 0 follows it, 90 no relation), by need
     ax = fig.add_subplot(r2[1])
     rot = br.assign(dev=np.abs((br.turn_deg - br.planted_deg + 180) % 360 - 180)).groupby(["map", "seed", "need"]).dev.mean()

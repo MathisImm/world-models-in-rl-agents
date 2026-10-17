@@ -26,6 +26,20 @@ Through the analysis scripts' own functions:
   e_maps.csv       thirst 12 and 4 steps before the turn (column lead) at 2,000 on structured 64 and the neighbours
                    structured 45 and unstructured 64 (design A), five seeds each: outward and closer to home at 4, 8, 12 and
                    16 steps (patch_destination.table)
+  e_maps.csv       ... and, since 14 Oct, unstructured 45 (prereturn_u45_1075982)
+  a_consumption.csv  Fig. 4a's events rerun with per-step consumption (prereturn_consumption_2b49264, same collection
+                   seeds): thirst 12 and 4 steps before the turn, closer to the main water and drinking and eating within
+                   the first k follow steps (prereturn.summarise within; since 15 Oct also reached_k and
+                   drank_at_home_k), per seed, with the share of replays that agreed
+  e_arrival_maps.csv  Fig. 4d since 15 Oct: the events of e_maps, by 4 steps after the turn (follow step lead + 4) the
+                   share that has reached the main water and (17 Oct) that has drunk from any water (column measure),
+                   treated, noop and their difference, per map, lead and seed; column patch: thirst, and satiety 4
+                   before the turn on the same maps and seeds; from the reruns with per-step consumption (17 Oct)
+  a_arrival.csv    the same events at every follow step 1-24 (Fig. 4a since 15 Oct): the share per arm that has reached
+                   the main water, drunk, drunk first at the main water and eaten (prereturn.curves), per seed and lead;
+                   thirst 12 and 4 and (17 Oct) satiety 4 steps before the turn (prereturn_consumption_satiety_faddb0c)
+  e_obs_training.csv  the observation patch over training on the four maps, seeds 1-3, updates 25-2,000: drinking and
+                   eating within 4, 8 and 16 steps, treated and food against noop (obs_patch.summarise within; 14 Oct)
 Missing files stop the script (2026-10-08).
 """
 import argparse
@@ -52,6 +66,7 @@ def _module(name):
 
 op, pr, pd_ = _module("obs_patch"), _module("prereturn"), _module("patch_destination")
 STEPS = [1, 2, 4, 6, 8, 12, 16, 24]   # 1 (13 Oct): Fig. 4a's first measured step after the patch starts
+ARRIVAL_STEPS = 24   # a_arrival (15 Oct): every follow step of the pre-return consumption run
 MAP_TAGS = {"structds_tiles0064": "B", "structds_tiles0045": "s45", "unstr_tiles0064": "u64", "unstr_tiles0045": "u45"}
 DRAWS = 2000
 
@@ -185,9 +200,74 @@ def main(argv=None):
                 d = pr.pooled(paths)
                 t = pd_.table(d, "treated", [4, 8, 12, 16], rng, DRAWS)   # 4 and 12: the turn for lead 4 and 12
                 maps.append(t.assign(seed=s, map=label, lead=lead))
+    # 14 Oct: unstructured 45 joins the maps, lead 12 and 4 (prereturn_u45_1075982, five seeds; drawn after the others
+    # so their numbers keep their draws)
+    u45 = os.path.join(R, "main", "act3", "m3_prereturn_u45", "raw", "interventions", "prereturn_u45_1075982")
+    for lead in (12, 4):
+        for s in range(1, 6):
+            d = pr.pooled(with_parts(one(os.path.join(u45, f"mt2_s64_unstr_tiles0045_s{s}_002000_water_thirst_lead{lead}.csv"))))
+            t = pd_.table(d, "treated", [4, 8, 12, 16], rng, DRAWS)
+            maps.append(t.assign(seed=s, map="u45", lead=lead))
     pd.concat(maps).to_csv(os.path.join(args.out_dir, "e_maps.csv"), index=False)
-    print(f"wrote b_obs, b_move, c_prereturn, d_where, e_retention, f_retention_training, d_training, e_maps to "
-          f"{args.out_dir}")
+
+    # a_consumption (14 Oct): Fig. 4a's events rerun with per-step drinking and eating (prereturn_consumption_2b49264,
+    # same collection seeds): thirst 12 and 4 steps before the turn, closer to the main water and drinking and eating
+    # within the first k follow steps, treated and food against noop, per seed
+    pc = os.path.join(R, "main", "act3", "m3_prereturn_consumption", "raw", "interventions", "prereturn_consumption_2b49264")
+    cons, arrival = [], []
+    for s in range(1, 6):
+        for name in ("water_thirst_lead12", "water_thirst_lead4"):
+            d = pr.pooled(with_parts(one(os.path.join(pc, f"mt2_s64_structds_tiles0064_s{s}_002000_{name}.csv"))))
+            table, _ = pr.summarise(d, STEPS, rng, DRAWS, within=True)
+            cons.append(table.assign(seed=s, patch=name, agreed=d.replay_prefix_ok.mean()))
+            arrival.append(pr.curves(d, ARRIVAL_STEPS).assign(seed=s, patch=name, lead=int(name.rsplit("lead", 1)[1])))
+    # 17 Oct: satiety 4 steps before the turn at every follow step (prereturn_consumption_satiety_faddb0c, the events of
+    # the satiety arm, same collection seeds; curves draws nothing, so the other files keep their numbers)
+    pcs = os.path.join(R, "main", "act3", "m3_prereturn_consumption_satiety", "raw", "interventions",
+                       "prereturn_consumption_satiety_faddb0c")
+    for s in range(1, 6):
+        d = pr.pooled(with_parts(one(os.path.join(pcs, f"mt2_s64_structds_tiles0064_s{s}_002000_water_satiety_lead4.csv"))))
+        arrival.append(pr.curves(d, ARRIVAL_STEPS).assign(seed=s, patch="water_satiety_lead4", lead=4))
+    pd.concat(cons).to_csv(os.path.join(args.out_dir, "a_consumption.csv"), index=False)
+    pd.concat(arrival).to_csv(os.path.join(args.out_dir, "a_arrival.csv"), index=False)
+
+    # e_obs_training (14 Oct): the observation patch over training on the four maps, seeds 1-3, updates 25-2,000
+    # (obs_consumption_f97ef5e: 25-1,000 in m3_obs_training_maps, 2,000 in m3_obs_consumption_2000), drinking and
+    # eating within 4, 8 and 16 steps, per arm against noop (obs_patch.summarise, as b)
+    ot = os.path.join(R, "main", "act3", "m3_obs_training_maps", "raw", "interventions", "obs_consumption_f97ef5e")
+    otr = []
+    for tag, label in MAP_TAGS.items():
+        for ckp in (25, 50, 100, 200, 400, 1000, 2000):
+            for s in (1, 2, 3):
+                for need, name in (("fed", "obs_fed_shown10"), ("thirsty", "obs_thirsty_shown95")):
+                    path = one(os.path.join(obs_dir if ckp == 2000 else ot, f"mt2_s64_{tag}_s{s}_{ckp:06d}_{name}.csv"))
+                    rows = pd.DataFrame(op.summarise(pd.read_csv(path), [4, 8, 16], rng, within=True))
+                    keep = rows.metric.isin([f"{m}_{k}" for m in ("drank", "ate") for k in (4, 8, 16)])
+                    otr.append(rows[keep & (rows.need == need)].assign(map=label, ckp=ckp, seed=s, patch=name))
+    pd.concat(otr).to_csv(os.path.join(args.out_dir, "e_obs_training.csv"), index=False)
+
+    # e_arrival_maps (15 Oct, Fig. 4d; 17 Oct: both measures of Fig. 4b): the share that has reached the main water and
+    # that has drunk from any water by 4 steps after the agent's own turn (follow step lead + 4), treated against noop,
+    # per map, patch and seed (prereturn.arrival_table), from the reruns with per-step consumption on the same events
+    # (structured 64: prereturn_consumption_2b49264, Fig. 4b's run, and prereturn_consumption_satiety_faddb0c;
+    # structured 45, unstructured 64: prereturn_consumption_maps_b21ca1f; unstructured 45: prereturn_u45_1075982);
+    # thirst 12 and 4 and satiety 4 steps before the turn; drawn after every other file so their numbers keep their draws
+    pcm = os.path.join(R, "main", "act3", "m3_prereturn_consumption_maps", "raw", "interventions",
+                       "prereturn_consumption_maps_b21ca1f")
+    arr_maps = []
+    for name, patch, lead in (("water_thirst_lead12", "thirst", 12), ("water_thirst_lead4", "thirst", 4),
+                              ("water_satiety_lead4", "satiety", 4)):
+        for label, base in (("B", "structds_tiles0064"), ("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064"),
+                            ("u45", "unstr_tiles0045")):
+            src = {"B": pcs if patch == "satiety" else pc, "s45": pcm, "u64": pcm, "u45": u45}[label]
+            for s in range(1, 6):
+                d = pr.pooled(with_parts(one(os.path.join(src, f"mt2_s64_{base}_s{s}_002000_{name}.csv"))))
+                for measure in ("reached", "drank"):
+                    arr_maps.append(pr.arrival_table(d, [lead + 4], rng, DRAWS, measure=measure)
+                                    .assign(map=label, lead=lead, seed=s, patch=patch, measure=measure))
+    pd.concat(arr_maps).to_csv(os.path.join(args.out_dir, "e_arrival_maps.csv"), index=False)
+    print(f"wrote b_obs, b_move, c_prereturn, d_where, e_retention, f_retention_training, d_training, e_maps, "
+          f"a_consumption, a_arrival, e_obs_training, e_arrival_maps to {args.out_dir}")
 
 
 if __name__ == "__main__":

@@ -68,7 +68,9 @@ def bin_mean_gain(d, x, mode="balanced", bins=None):
     return pd.DataFrame(rows)
 
 
-def by_map(d, x, mode, name):
+def map_bins(d, x, mode, name=""):
+    """Per bin of true distance and map, the within-bin gain mean, min and max over seeds, both errors and the test
+    records (pools labelled <map>_s<seed>); by_map prints it, claims.py reads it."""
     if f"c+{x}" not in set(d.input):
         raise SystemExit(f"{name}: no c+{x} rows; use the baseline this refit was run with")
     labels = d.ckp.astype(str)
@@ -79,9 +81,13 @@ def by_map(d, x, mode, name):
     b = d[d.input == f"c_shuffled+{x}"].set_index(["ckp", "bin"])
     j = a[["map", "n", "error"]].join(b[["error"]], rsuffix="_shuffled").reset_index()
     j["gain"] = 1 - j.error / j.error_shuffled
-    agg = j.groupby(["bin", "map"]).agg(gain=("gain", "mean"), lo=("gain", "min"), hi=("gain", "max"),
-                                         err=("error", "mean"), err_sh=("error_shuffled", "mean"), n=("n", "sum"),
-                                         seeds=("gain", "size")).reset_index()
+    return j.groupby(["bin", "map"]).agg(gain=("gain", "mean"), lo=("gain", "min"), hi=("gain", "max"),
+                                          err=("error", "mean"), err_sh=("error_shuffled", "mean"), n=("n", "sum"),
+                                          seeds=("gain", "size")).reset_index()
+
+
+def by_map(d, x, mode, name):
+    agg = map_bins(d, x, mode, name)
     agg["cell"] = agg.apply(lambda r: f"{r.gain:+.2f} [{r.lo:+.2f},{r.hi:+.2f}]  {r.err:.2f}/{r.err_sh:.2f}  "
                                       f"n {int(r.n)}", axis=1)
     order = sorted(set(agg.bin), key=lambda v: float(str(v).split("-")[0].rstrip("+")))

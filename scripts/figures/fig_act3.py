@@ -8,28 +8,27 @@ Patches by shade, marker and line style (thirst: dark circles, solid; satiety: d
 squares), maps by hue (as in Figs 2d-e and 3f), the food-patch control grey, means +- s.d. over five seeds, keys
 inside, no titles.
 
-  (a) pre-return: how much closer to the main water than in the agent's own unpatched run, by step from the turn
-      home in that run, for thirst and satiety patched from 4 steps before the turn (triangles, as d's lead 4), each
-      over the 16 steps it is held and 8 after (the short dotted tick marks the release), from the patch start (0 by
-      construction: both runs replay the same state) (prereturn.summarise; thirst 12 steps before, and satiety 12 before for seed 1, in
-      the supplement);
-  (b) observation patch at any moment with a remembered water out of view, held for 8 steps: per arm (satiety shown to
-      thirsty agents, thirst and hunger shown to fed agents, and the food value set high for thirsty agents as the
+  (a) observation patch (b until 15 Oct) at any moment with a remembered water out of view, held for 8 steps: per
+      arm (satiety shown to thirsty agents, thirst and hunger shown to fed agents, and the food value set high for thirsty agents as the
       control, grey), the change in drinking and eating within the 8 patched steps against the noop replay of the same
       event (obs_patch.summarise drank_8/ate_8, per-step consumption run of 12 Oct); within 4 and 16 steps and where
       the agents go are in the supplement (b_obs.csv, b_move.csv);
+  (b) pre-return (15 Oct; a until then): at every follow step, the share of events that have reached the main
+      water (its cell among the four neighbours, where the agent drinks; first arrival, so agents that drink and leave do not pull it down) and that have drunk,
+      patched against unpatched, thirst 12 steps before the turn, x from the agent's own turn in its unpatched run,
+      the 16 patched steps shaded (prereturn.curves, a_arrival.csv; thirst 4 before, satiety and the distance curve of
+      13 Oct in the supplement);
   (c) retention: the share of a perturbation of each memory kept over 8 steps at a low (needy) minus a high (sated)
       body level, mean +- s.d. of the paired difference, by memory and body variable, the main water first (as Figs 2b
       and 4a); the count of seed cells keeping more when needy is printed by figdata_act3.py (the nearest water, the
       true level and both levels in full: supplement);
-  (d) across maps: thirst 12 and 4 steps before the turn (circles, triangles), closer to the main water at the turn,
-      on structured 64 and the neighbours (design A); outward, and both measures 4 steps after the turn (e_maps.csv):
-      supplement;
-  (e) over training: thirst before the turn, closer to the main water at 8 steps, at updates 200, 400, 1,000, 2,000
-      (to become the observation patch over training on the four maps, b's partner, when that run lands);
-  (f, g) retention over training: the main water (f, c's first row) and the 8-step path (g), water level, needy minus
-      sated, on the four maps at updates 25-2,000, mean +- s.d. over seeds 1-3 (the other memories and the food level:
-      supplement).
+  (d) across maps (15 Oct, b's measure): reached the main water by 4 steps after the turn, unpatched (open) and
+      patched (filled) mean +- s.d., thirst 12 steps before the turn as in b, on structured 64 and the three
+      neighbours (e_arrival_maps.csv); thirst 4 and satiety 4 before, closer at the turn, outward and the later steps
+      (e_maps.csv): supplement;
+  (e) retention of the 8-step path over training (15 Oct; wide, as Fig. 3d): water level, needy minus sated, on the
+      four maps at updates 25-2,000, mean +- s.d. over seeds 1-3 (the main water and the other memories over training,
+      the satiety patch over training: supplement).
 """
 import argparse
 import os
@@ -43,8 +42,7 @@ import style as st
 
 DARK, LIGHT = st.BLUE_RAMP[4], st.BLUE_RAMP[2]
 LEG = dict(frameon=False, fontsize=5.3, handlelength=2.2, labelspacing=0.25, borderaxespad=0.3)
-TURN_STEP = {"water_thirst_lead12": 12, "water_thirst_lead4": 4, "water_satiety_lead4": 4}   # the patch's lead before the agent's own turn
-LEAD_MARKER = {12: "o", 4: "^"}
+LEAD_MARKER = {12: "o", 4: "^"}   # the supplement's pre-return panels (figS_act3.py)
 MEMORIES = (("home_water", "main water"), ("nearest_foliage", "remembered foliage"),
             ("past_offset_8", "8-step path"), ("position", "position"))
 
@@ -68,6 +66,52 @@ def need_five(values, what):
     return values
 
 
+ARRIVAL_MAPS = ("B", "s45", "u64", "u45")
+
+
+def arrival_panel(ax, arr, lead, patch="thirst"):
+    """The pre-return at every follow step (a_arrival.csv): reached the main water (solid) and drunk (dashed), patched
+    (dark) and unpatched (light), x from the agent's own turn in its unpatched run, the 16 patched steps shaded."""
+    sub = arr[arr.patch == f"water_{patch}_lead{lead}"]
+    if sorted(sub.step.unique()) != list(range(1, 25)):
+        raise SystemExit(f"a_arrival {patch} {lead}: steps {sorted(sub.step.unique())}, expected 1-24")
+    ax.axvspan(1 - lead, 16 - lead, color=st.GRID, alpha=0.6, lw=0, zorder=0)
+    for arm, colour in (("noop", LIGHT), ("treated", DARK)):
+        for measure, ls in (("reached", "-"), ("drank", "--")):
+            g = sub[sub.arm == arm].groupby("step")[measure]
+            v = g.apply(lambda x: need_five(x.to_numpy(), f"a_arrival {patch} {lead} {arm} {measure}") * 100)
+            m = np.array([np.mean(x) for x in v]); sd = np.array([np.std(x, ddof=1) for x in v])
+            xs = np.array(v.index) - lead
+            ax.fill_between(xs, m - sd, m + sd, color=colour, alpha=0.25, lw=0)
+            ax.plot(xs, m, color=colour, ls=ls, lw=1.1)
+    ax.axvline(0, color=st.INK2, lw=0.6, ls=":", zorder=1)
+    ax.set_xlim(1 - lead, 24 - lead)
+    ax.set_xticks([-8, -4, 0, 4, 8, 12] if lead == 12 else [0, 4, 8, 12, 16, 20])
+    ax.set_ylim(0, 100)
+
+
+def map_pairs(ax, am, patch, lead, start=0.0, marker="o", offset=0.0, half=0.13, measure="reached"):
+    """Across maps (e_arrival_maps.csv): reached the main water (or, measure "drank", drunk from any water; 17 Oct) by
+    4 steps after the turn, unpatched (open) and patched (filled) side by side per map from x = start, mean +- s.d.
+    over five seeds, maps by hue."""
+    for i, m in enumerate(ARRIVAL_MAPS):
+        v = am[(am.patch == patch) & (am.lead == lead) & (am.step == lead + 4) & (am["map"] == m)
+               & (am.measure == measure)]
+        for dx, col, filled in ((-half, "noop", False), (half, "treated", True)):
+            x = need_five(v[col].to_numpy() * 100, f"e_arrival_maps {m} {patch} {lead} {measure} {col}")
+            ebar(ax, start + i + offset + dx, x, st.MAP_COLOURS[m], marker, filled)
+
+
+def paired_maps(ax, am, patch, lead, marker="o", offset=0.0, half=0.13):
+    """One block of map_pairs, reached the main water, with its axis (the supplement's 4-before panel)."""
+    map_pairs(ax, am, patch, lead, marker=marker, offset=offset, half=half)
+    ax.set_xticks(range(len(ARRIVAL_MAPS)))
+    ax.set_xticklabels([st.MAP_SHORT[m] for m in ARRIVAL_MAPS])
+    ax.set_xlim(-0.6, len(ARRIVAL_MAPS) - 0.4)
+    ax.set_ylim(0, 70)
+    ax.set_xlabel("map (update 2,000)")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--data", required=True)
@@ -75,58 +119,35 @@ def main(argv=None):
     args = ap.parse_args(argv)
     st.setup()
     read = lambda f: pd.read_csv(os.path.join(args.data, f))
-    b, c, r, dt, em, rt = (read(x) for x in ("b_obs.csv", "c_prereturn.csv", "e_retention.csv", "d_training.csv",
-                                              "e_maps.csv", "f_retention_training.csv"))
+    b, arr, r, am, rt = (read(x) for x in ("b_obs.csv", "a_arrival.csv", "e_retention.csv", "e_arrival_maps.csv",
+                                            "f_retention_training.csv"))
     fig = plt.figure(figsize=(st.DOUBLE, 110 * st.MM))
-    outer = fig.add_gridspec(2, 1, hspace=0.5, left=0.075, right=0.985, top=0.95, bottom=0.1)
-    r1 = outer[0].subgridspec(1, 3, wspace=0.62, width_ratios=[1, 0.95, 1])
+    outer = fig.add_gridspec(2, 1, hspace=0.5, left=0.075, right=0.975, top=0.95, bottom=0.1)
+    r1 = outer[0].subgridspec(1, 3, wspace=0.62, width_ratios=[0.95, 1.05, 1])   # 15 Oct: a observation patch, b pre-return
     key = lambda items: [Line2D([], [], color=c_, ls=l_, lw=1.1 if l_ != "none" else 0, marker=m_, ms=2.6,
                                 mfc=c_ if f_ else "white", mec=c_, label=n_) for n_, c_, m_, l_, f_ in items]
 
-    # a: pre-return, closer to the main water than the unpatched run, by step from the agent's own turn in that run;
-    # thirst and satiety patched at the same step, 4 before the turn (triangles, e's marker for that lead), each curve
-    # spanning the 16 held steps; thirst 12 before (e and the supplement) and satiety 12 before (seed 1) are not drawn
-    ax = fig.add_subplot(r1[0])
-    for patch, name, ls, filled in (("water_thirst_lead4", "thirst", "-", True),
-                                    ("water_satiety_lead4", "satiety", "--", False)):
-        sub = c[(c.patch == patch) & (c.arm == "treated") & c.measure.str.startswith("closer_")]
-        sub = sub.assign(step=sub.measure.str.replace("closer_", "").astype(int))
-        sub = sub[sub.step <= 24]   # the 16 held steps and 8 after release (13 Oct)
-        lead = TURN_STEP[patch]   # the agent's own turn in its unpatched run, steps after the patch starts
-        if lead not in set(sub.step):
-            raise SystemExit(f"c_prereturn {patch}: no step {lead}")
-        groups = {k_ - lead: need_five(g.minus_noop.to_numpy(), f"c_prereturn {patch} step {k_}")
-                  for k_, g in sub.groupby("step")}
-        if -lead + 1 not in groups:
-            raise SystemExit(f"c_prereturn {patch}: no follow step 1 (rerun figdata_act3.py)")
-        # the patch start: both runs are replays from the same saved state, so the gap is 0 by construction (drawn
-        # without an error bar); every other point is measured
-        xs = [-lead] + sorted(groups)
-        m = [0.0] + [np.mean(groups[x]) for x in sorted(groups)]
-        sd = [np.nan] + [np.std(groups[x], ddof=1) for x in sorted(groups)]
-        ax.errorbar(xs, m, yerr=sd, color=DARK, ls=ls, lw=1.1, marker=LEAD_MARKER[lead], ms=2.4, elinewidth=0.7,
-                    capsize=1.2, capthick=0.7, mfc=DARK if filled else "white", mec=DARK, label=name)
-    ax.axhline(0, color=st.AXIS, lw=0.6)
-    ax.axvline(0, color=st.INK2, lw=0.6, ls=":", zorder=1)
-    # where the patch ends (16 held steps from 4 before the turn): a short dotted tick, not a full line like the turn's
-    ax.plot([12, 12], [-2.35, -1.55], color=st.INK2, lw=0.6, ls=":", zorder=1)   # below the curves, clear of the key
-    ax.text(12.5, -2.35, "patch\nends", fontsize=5.3, color=st.INK2, ha="left", va="bottom")
+    # b (a until 15 Oct): pre-return, every follow step - the share of events that have reached the main water (solid) and
+    # that have drunk (dashed), patched (dark) and unpatched (light), thirst 12 steps before the agent's own turn (the
+    # 4-before half moved to the supplement on 15 Oct: same pattern); x from that turn, the 16 patched steps shaded, 8
+    # after release. First passage, so agents that drink and leave do not pull the curve down
+    ax = fig.add_subplot(r1[1])
+    arrival_panel(ax, arr, 12)
+    ax.set_ylabel("share of events (%)")
     ax.set_xlabel("steps from the turn home in the unpatched run")
-    ax.set_ylabel("closer to the main water (tiles)")
-    ax.set_xticks([-4, 0, 4, 8, 12, 16, 20])
-    ax.set_xlim(-4.8, 20.8)
-    ax.set_ylim(-2.4, 3.6)
-    ax.legend(handles=key([("thirst", DARK, "^", "-", True), ("satiety", DARK, "^", "--", False)]),
-              loc="upper right", **LEG)   # right of the patch-end tick
-    st.panel_label(ax, "a")
+    ax.legend(handles=key([("drank (any water)", st.INK2, "", "--", True), ("reached main water", st.INK2, "", "-", True),
+                           ("patched", DARK, "", "-", True), ("unpatched", LIGHT, "", "-", True)]),
+              loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, columnspacing=1.0,
+              **{**LEG, "handlelength": 1.8})   # above the panel: every corner inside holds a curve; line styles left, colours right, each in the order the curves stack
+    st.panel_label(ax, "b")
 
-    # b: the observation patch at any moment, one column per arm: change in drinking (dark circles) and eating (light
+    # a (b until 15 Oct): the observation patch at any moment, one column per arm: change in drinking (dark circles) and eating (light
     # squares) against the noop replay of the same event, in points; the food value set high for thirsty agents is the
     # control (grey); within the 8 patched steps (drank_8, ate_8: per-step consumption, 13 Oct)
-    ax = fig.add_subplot(r1[1])
+    ax = fig.add_subplot(r1[0])
     ARMS = (("thirsty\n→ sated", "obs_thirsty_shown95", "thirsty", "treated", None),   # true state, then shown
-            ("fed\n→ thirsty", "obs_fed_shown10", "fed", "treated", None),
-            ("fed\n→ hungry", "obs_fed_shown10", "fed", "food", None),
+            ("sated\n→ thirsty", "obs_fed_shown10", "fed", "treated", None),
+            ("sated\n→ hungry", "obs_fed_shown10", "fed", "food", None),
             ("control", "obs_thirsty_shown95", "thirsty", "food", st.CONTROL))   # thirsty shown food 95 (already >= 70)
     for i, (_, patch, need, arm, grey) in enumerate(ARMS):
         for k, (metric, col, mk) in enumerate((("drank_8", DARK, "o"), ("ate_8", LIGHT, "s"))):
@@ -140,7 +161,7 @@ def main(argv=None):
     ax.set_ylabel("change in consumption within\nthe 8 patched steps (points)")
     ax.legend(handles=key([("drinking", DARK, "o", "none", True), ("eating", LIGHT, "s", "none", True)]),
               loc="lower right", **LEG)
-    st.panel_label(ax, "b")
+    st.panel_label(ax, "a")
 
     # c: retention by body variable and memory - the share of a perturbation surviving 8 steps at the low (needy)
     # minus the high (sated) body level, paired within seed, mean +- s.d. over seeds; rows per memory and body
@@ -167,79 +188,55 @@ def main(argv=None):
     ax.legend(handles=key([("water level", DARK, "o", "none", True), ("food level", LIGHT, "s", "none", True)]),
               loc="lower right", **LEG)
     st.panel_label(ax, "c", x=-0.45)
-    # bottom row (13 Oct), each panel under its top-row partner: d across maps under a, e over training under b, f
-    # retention over training under c
-    r2 = outer[1].subgridspec(1, 3, wspace=0.62, width_ratios=[0.95, 0.9, 1.25])   # f and g share the third slot
+    # bottom row (15 Oct): d across maps under b, then retention of the 8-step path over training (e, wide) - the satiety
+    # patch over training and the main water over training moved to the supplement; as in Fig. 3, one maps panel and
+    # one training panel
+    r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1, 1.6])   # as Fig. 3's bottom row, mirrored
 
-    # d: across maps, thirst patched 12 and 4 steps before the turn (markers as in a), closer to the main water at the
-    # turn (a's peak); outward and the read 4 steps after the turn go to the supplement
+    # d (15 Oct; 17 Oct: both of b's measures): across maps, by 4 steps after the agent's own turn, the share that has
+    # reached the main water (circles, left pair) and that has drunk from any water (diamonds, right pair), unpatched
+    # (open) and patched (filled), thirst 12 steps before the turn as in b; the unpatched share is what the patch acts
+    # on. Side by side per map so the two measures compare within a map (grouping by measure lost that, 17 Oct).
+    # Thirst 4 and satiety 4 before, and closer at the turn and outward: supplement
     ax = fig.add_subplot(r2[0])
-    MAPS = ("B", "s45", "u64")
-    for i, m in enumerate(MAPS):
-        for k, lead in enumerate((12, 4)):
-            v = em[(em.lead == lead) & (em.step == lead) & (em["map"] == m) & (em.measure == "closer_home")]
-            ebar(ax, i + 0.15 * (2 * k - 1), need_five(v.minus_noop.to_numpy(), f"e_maps {m} lead {lead}"),
-                 st.MAP_COLOURS[m], LEAD_MARKER[lead])
-    ax.axhline(0, color=st.AXIS, lw=0.6)
-    ax.set_xticks(range(len(MAPS)))
-    ax.set_xticklabels([st.MAP_SHORT[m] for m in MAPS])
-    ax.set_xlim(-0.6, len(MAPS) - 0.4)
+    for measure, marker, dx in (("reached", "o", -0.2), ("drank", "D", 0.2)):
+        map_pairs(ax, am, "thirst", 12, marker=marker, offset=dx, half=0.08, measure=measure)
+    ax.set_xticks(range(len(ARRIVAL_MAPS)))
+    ax.set_xticklabels([st.MAP_SHORT[m] for m in ARRIVAL_MAPS])
+    ax.set_xlim(-0.6, len(ARRIVAL_MAPS) - 0.4)
+    ax.set_ylim(0, 100)
     ax.set_xlabel("map (update 2,000)")
-    ax.set_ylabel("closer to the main water\nat the turn, thirst (tiles)")
-    ax.legend(handles=key([("12 before", st.INK2, "o", "none", True), ("4 before", st.INK2, "^", "none", True)]),
-              loc="upper right", **LEG)
+    ax.set_ylabel("share by 4 steps after\nthe turn (%)", labelpad=2)
+    ax.legend(handles=key([("reached main water", st.INK2, "o", "none", False), ("drank (any water)", st.INK2, "D", "none", False),
+                           ("unpatched", st.INK2, "o", "none", False), ("patched", st.INK2, "o", "none", True)]),
+              loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, columnspacing=1.0, **LEG)   # above, as b's
     st.panel_label(ax, "d")
 
-    # e: over training (structured 64; b's partner, the observation patch over training on four maps, replaces it when
-    # that run lands)
+    # e (15 Oct): retention of the 8-step path over training (the trace of Acts 1-2), water level, needy minus sated, one
+    # line per map (hue, as in Fig. 2d), mean +- s.d. over seeds 1-3, the band and dots of Fig. 2d; wide, as Fig. 3d. The
+    # main water over training (e until 15 Oct, with this as f) is in the supplement's retention-over-training figure
+    RT_MAPS, RT_CKPS = ("B", "s45", "u64", "u45"), [25, 50, 100, 200, 400, 1000, 2000]
     ax = fig.add_subplot(r2[1])
-    ckps = [200, 400, 1000, 2000]
-    sub = dt[dt.measure == "closer_8"]
-    groups = {k: need_five(sub[sub.ckp == k].minus_noop.to_numpy(), f"d_training {k}") for k in ckps}
-    line(ax, ckps, groups, st.MAP_COLOURS["B"], "o")
+    sub = rt[(rt.body == "water") & (rt.target == "past_offset_8")]
+    for m in RT_MAPS:
+        g = sub[sub["map"] == m]
+        if sorted(set(g.ckp)) != RT_CKPS or (g.groupby("ckp").seed.nunique() != 3).any():
+            raise SystemExit(f"f_retention_training {m} past_offset_8: expected seeds 1-3 at {RT_CKPS}")
+        diff = (g.gain_low - g.gain_high).groupby(g.ckp)
+        mu, sd = diff.mean(), diff.std(ddof=1)
+        ax.fill_between(mu.index, (mu - sd).values, (mu + sd).values, color=st.MAP_COLOURS[m], alpha=0.15, lw=0)
+        ax.plot(mu.index, mu.values, color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, mew=0)
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_xscale("log")
-    ax.set_xticks(ckps)
-    ax.set_xticklabels(["200", "400", "1,000", "2,000"])
+    ax.set_xticks([25, 50, 100, 200, 400, 1000, 2000])
+    ax.set_xticklabels(["25", "50", "100", "200", "400", "1,000", "2,000"])
     ax.minorticks_off()
-    ax.set_xlim(160, 2500)
+    ax.set_xlim(20, 2300)
     ax.set_xlabel("training update")
-    ax.set_ylabel("closer to the main water at\n8 steps, thirst (tiles)")
-    st.panel_label(ax, "e")
-
-    # f, g: retention over training (13 Oct: two panels in c's column, sharing the y axis) - the main water (f, c's first
-    # row) and the 8-step path (g, the trace of Acts 1-2), water level, needy minus sated, one line per map (hue, as in
-    # Fig. 2d), mean +- s.d. over seeds 1-3, the band and dots of Fig. 2d
-    RT_MAPS, RT_CKPS = ("B", "s45", "u64", "u45"), [25, 50, 100, 200, 400, 1000, 2000]
-    fg = r2[2].subgridspec(1, 2, wspace=0.28)
-    ax_f = fig.add_subplot(fg[0])
-    ax_g = fig.add_subplot(fg[1], sharey=ax_f)
-    for ax, target, name, letter in ((ax_f, "home_water", "main water", "f"), (ax_g, "past_offset_8", "8-step path", "g")):
-        sub = rt[(rt.body == "water") & (rt.target == target)]
-        for m in RT_MAPS:
-            g = sub[sub["map"] == m]
-            if sorted(set(g.ckp)) != RT_CKPS or (g.groupby("ckp").seed.nunique() != 3).any():
-                raise SystemExit(f"f_retention_training {m} {target}: expected seeds 1-3 at {RT_CKPS}")
-            diff = (g.gain_low - g.gain_high).groupby(g.ckp)
-            mu, sd = diff.mean(), diff.std(ddof=1)
-            ax.fill_between(mu.index, (mu - sd).values, (mu + sd).values, color=st.MAP_COLOURS[m], alpha=0.15, lw=0)
-            ax.plot(mu.index, mu.values, color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, mew=0)
-        ax.axhline(0, color=st.AXIS, lw=0.6)
-        ax.set_xscale("log")
-        ax.set_xticks([25, 100, 2000])   # narrow panels: three labels
-        ax.set_xticklabels(["25", "100", "2,000"])
-        ax.minorticks_off()
-        ax.set_xlim(20, 2300)
-        ax.text(0.05, 0.97, name, transform=ax.transAxes, fontsize=6, color=st.INK, va="top", ha="left")
-        st.panel_label(ax, letter, x=-0.5 if letter == "f" else -0.12)
-    ax_f.set_ylim(-0.15, 0.62)   # room for the memory names and the key above the curves
-    ax_f.set_ylabel("kept over 8 steps, needy − sated\n(water level)")
-    ax_g.tick_params(axis="y", labelleft=False)
-    for ax in (ax_f, ax_g):
-        ax.set_xlabel("training update" if ax is ax_f else "")
-    ax_f.xaxis.set_label_coords(1.14, -0.13)   # one label centred under the pair
-    ax_g.legend(handles=[Line2D([], [], color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, label=st.MAP_SHORT[m])
-                         for m in RT_MAPS], loc="upper left", bbox_to_anchor=(0.0, 0.88), **LEG)
+    ax.set_ylabel("8-step path kept over 8 steps,\nneedy − sated (water level)")
+    ax.legend(handles=[Line2D([], [], color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, label=st.MAP_SHORT[m])
+                       for m in RT_MAPS], loc="upper left", **LEG)
+    st.panel_label(ax, "e", x=-0.11)
 
     st.save(fig, args.out)
     print(f"wrote {args.out}")

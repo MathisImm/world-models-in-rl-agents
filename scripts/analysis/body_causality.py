@@ -16,7 +16,8 @@ sigma drinking fell 23 points while *eating* fell 42, which no thirst manipulati
 Here the dose is chosen and the level change is measured, so every write stays inside the training distribution.
 Reported per need class and follow step:
 
-  * drinking, eating and heading toward the agent's own remembered water, per arm;
+  * drinking, eating and heading toward the agent's own remembered water, per arm (with --within also drinking and
+    eating within the first k follow steps, from the per-step gains);
   * the slope of each on the *delivered* level change, holding the written dose fixed. Across the dose arms the two
     rise together, so neither alone separates "the represented level drives behaviour" from "writing hurts"; the
     blind arm writes the largest dose and delivers nothing, which is what identifies them.
@@ -61,7 +62,19 @@ def toward_own(d, k):
     return out
 
 
-def summarise(d, steps, rng, path):
+def consumed(d, kind, k):
+    """1 where the agent gained water (food) on any of the first k follow steps, from the per-step gain columns (the
+    rule of obs_patch.consumed; files from intervene.py 18c7091 on)."""
+    cols = [f"{kind}_gain_{j}" for j in range(1, k + 1)]
+    missing = [c for c in cols if c not in d.columns]
+    if missing:
+        raise SystemExit(f"no per-step consumption columns {missing[:2]}...: file written before intervene.py 18c7091")
+    return (d[cols].fillna(0.0).to_numpy(float).sum(axis=1) > 0).astype(float)
+
+
+def summarise(d, steps, rng, path, within=False):
+    """within: also drank_k / ate_k (drinking and eating within the first k follow steps), per arm and as the largest
+    dose and the blind arm against sigma 0 (raises on files without the per-step gains)."""
     if set(d.experiment) != {"body"}:
         raise SystemExit(f"{path}: expected body rows only")
     for column in ("decoded_before_dr", "decoded_after_dr", "edit_whitened", "drank", "ate"):
@@ -103,6 +116,16 @@ def summarise(d, steps, rng, path):
                     rows.append({**base, "step": k, "metric": "toward_own", "arm": label, "value": point,
                                  "ci_low": lo, "ci_high": hi, "events": n, "dose": np.nan})
             rows += contrasts(values, part, episodes, rng, {**base, "step": k, "metric": "toward_own"})
+        if within:
+            for k in steps:
+                for kind, name in (("water", "drank"), ("food", "ate")):
+                    values = consumed(part, kind, k)
+                    for arm, sub in part.groupby("arm"):
+                        v = values[(part.arm == arm).to_numpy()]
+                        rows.append({**base, "step": k, "metric": f"{name}_within", "arm": arm,
+                                     "value": float(v.mean()), "ci_low": np.nan, "ci_high": np.nan, "events": len(v),
+                                     "dose": np.nan})
+                    rows += contrasts(values, part, episodes, rng, {**base, "step": k, "metric": f"{name}_within"})
     return rows
 
 
@@ -127,13 +150,15 @@ def main(argv=None):
     ap.add_argument("--steps", default="4,8,16")
     ap.add_argument("--shadow-drift", choices=_nec.SHADOW_DRIFT, default=None,
                     help="held ladders: keep or drop sigma-0 events that drifted from their shadow (required if any)")
+    ap.add_argument("--within", action="store_true",
+                    help="also drinking and eating within the first k follow steps (metric drank_within, ate_within)")
     args = ap.parse_args(argv)
     steps = [int(s) for s in args.steps.split(",") if s]
     rng = np.random.default_rng(0)
     frames = []
     for p in args.csvs:
         d = _nec.shadow_drift(pd.read_csv(p), args.shadow_drift, p)
-        frames.append(pd.DataFrame(summarise(d, steps, rng, p)).assign(file=p))
+        frames.append(pd.DataFrame(summarise(d, steps, rng, p, args.within)).assign(file=p))
     out = pd.concat(frames)
     pd.set_option("display.width", 220)
     pd.set_option("display.max_rows", 600)

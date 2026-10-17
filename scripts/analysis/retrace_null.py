@@ -22,6 +22,7 @@ One well above it says they prefer their own footsteps to a shorter route, which
 interesting claim.
 """
 import argparse
+import os
 
 import numpy as np
 import pandas as pd
@@ -124,6 +125,9 @@ def main(argv=None):
     ap.add_argument("--max-trips", type=int, default=4000)
     ap.add_argument("--split-seed", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out-csv", default=None,
+                    help="write the per-trip rows (actual, shortest-path, random-walk and goal-biased references) here "
+                         "(13 Oct 2026: the paper's numbers come from CSVs, not from this script's printout)")
     args = ap.parse_args(argv)
 
     trips = pd.read_csv(args.trips)
@@ -170,6 +174,10 @@ def main(argv=None):
             "goal_steps": float(np.nanmean([len(w) for w in gw])) if gw else np.nan,
             "outbound_steps": a - s})
     d = pd.DataFrame(rows)
+    if d.empty:
+        raise SystemExit("no returned trip could be matched to its trajectory")
+    if args.out_csv:
+        d.assign(trips=os.path.basename(args.trips)).to_csv(args.out_csv, index=False)
     print(f"{args.trips.split('/')[-1]}   {len(d)} returned trips, {args.walks} random walks each\n")
     print(f"  actual retrace share            {d.actual_retrace.mean():.3f}")
     print(f"  shortest-path retrace share     {d.optimal_retrace.mean():.3f}   <- what efficiency alone gives")

@@ -13,7 +13,7 @@ import os
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
-SURFACE = "#fcfcfb"
+SURFACE = "#ffffff"   # white since 17 Oct: the figures sit on the white page (was #fcfcfb)
 INK = "#0b0b0b"
 INK2 = "#52514e"
 MUTED = "#898781"
