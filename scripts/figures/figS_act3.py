@@ -99,7 +99,7 @@ def main(argv=None):
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.axvline(0, color=st.INK2, lw=0.6, ls=":", zorder=1)
     ax.set_xticks([-12, -4, 0, 4, 12, 20])
-    ax.set_xlabel("steps from the turn home in the unpatched run")
+    ax.set_xlabel("steps from the unpatched turn")
     ax.set_ylabel("closer to the main water (tiles)")
     ax.legend(handles=key([(n, DARK, LEAD_MARKER[ld], ls, f) for _, n, ld, ls, f in VARIANTS]), loc="upper left",
               **{**LEG, "frameon": True, "facecolor": st.SURFACE, "edgecolor": "none", "framealpha": 1})   # masks the turn line
@@ -174,7 +174,7 @@ def main(argv=None):
         ax.set_xticks(range(len(MAPS3)))
         ax.set_xticklabels([st.MAP_SHORT[m] for m in MAPS3])
         ax.set_xlim(-0.6, len(MAPS3) - 0.4)
-        ax.set_xlabel("map (update 2,000)")
+        ax.set_xlabel("map type")
         ax.set_ylabel(ylabel)
         if letter == "f":
             ax.set_ylim(-2.3, 4.6)
@@ -377,13 +377,13 @@ def steps_figure(args, key):
     ax = fig.add_subplot(r3[0])
     arrival_panel(ax, arr, 4)
     ax.set_ylabel("share of events (%)")
-    ax.set_xlabel("steps from the turn home in the unpatched run")
+    ax.set_xlabel("steps from the unpatched turn")
     st.panel_label(ax, "j")
     # k (17 Oct): satiety 4 steps before the turn at every step (prereturn_consumption_satiety_faddb0c), as j
     ax = fig.add_subplot(r3[1])
     arrival_panel(ax, arr, 4, patch="satiety")
     ax.set_ylabel("share of events (%)")
-    ax.set_xlabel("steps from the turn home in the unpatched run")
+    ax.set_xlabel("steps from the unpatched turn")
     ax.legend(handles=key([("drank (any water)", st.INK2, "", "--", True), ("reached main water", st.INK2, "", "-", True),
                            ("patched", DARK, "", "-", True), ("unpatched", LIGHT, "", "-", True)]),
               loc="upper left", **{**LEG, "handlelength": 1.8})   # j and k share it; k's upper left is empty
@@ -391,7 +391,7 @@ def steps_figure(args, key):
     ax = fig.add_subplot(r3[2])
     for patch, marker, dx in (("thirst", "^", -0.17), ("satiety", "v", 0.17)):
         paired_maps(ax, am, patch, 4, marker=marker, offset=dx, half=0.07)
-    ax.set_ylabel("at the main water by 4 steps\nafter the turn (%)", labelpad=2)
+    ax.set_ylabel("share at 4 steps after the turn (%)", labelpad=2)
     ax.legend(handles=key([("thirst, 4 before", st.INK2, "^", "none", True), ("satiety, 4 before", st.INK2, "v", "none", True),
                            ("unpatched", st.INK2, "o", "none", False)]), loc="upper left", **LEG)
     st.panel_label(ax, "l")

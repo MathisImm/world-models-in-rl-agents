@@ -183,7 +183,7 @@ def main(argv=None):
     ax.set_xticks(range(len(MAPS)))
     ax.set_xticklabels([st.MAP_SHORT[m] for m in MAPS])
     ax.set_xlim(-0.6, len(MAPS) - 0.4)
-    ax.set_xlabel("map (update 2,000)")
+    ax.set_xlabel("map type")
     ax.set_ylabel("forward progress per move")
     ax.legend(handles=[Line2D([], [], color=st.INK2, lw=0, marker="o", ms=2.8, label="trace intact"),
                        Line2D([], [], color=st.INK2, lw=0, marker="o", ms=2.8, mfc="white", label="trace removed"),
@@ -196,7 +196,7 @@ def main(argv=None):
     # before it the share is undefined in some cells), at 2,000 on the four maps by need (j)
     r3 = outer[2].subgridspec(1, 3, wspace=0.4)
     share_axis = lambda ax_: (ax_.axhline(1, color=st.AXIS, lw=0.6, ls=":"), ax_.axhline(0, color=st.AXIS, lw=0.6),
-                              ax_.set_ylim(0, 1.3), ax_.set_ylabel("share of forward progress\naccounted for by the trace"))
+                              ax_.set_ylim(0, 1.3), ax_.set_ylabel("share accounted for by the path"))
     ax = fig.add_subplot(r3[0])
     for k, (need, name, col, mk) in enumerate(NEEDS):
         sub = et[(et.metric == "forward") & (et.arm == SHARE) & (et.need == need)]
@@ -246,8 +246,8 @@ def main(argv=None):
     ax.set_xticks(range(len(MAPS)))
     ax.set_xticklabels([st.MAP_SHORT[m] for m in MAPS])
     ax.set_xlim(-0.6, len(MAPS) - 0.4)
-    ax.set_xlabel("map (update 2,000)")
-    ax.set_ylabel("share of forward progress\naccounted for by the trace")
+    ax.set_xlabel("map type")
+    ax.set_ylabel("share accounted for by the path")
     ax.legend(handles=[Line2D([], [], color=st.INK2, lw=0, marker="o", ms=2.6, label="thirsty"),
                        Line2D([], [], color=st.INK2, lw=0, marker="s", ms=2.6, mfc="white", label="hungry")],
               loc="lower right", **LEG)

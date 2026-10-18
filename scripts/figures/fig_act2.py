@@ -34,7 +34,7 @@ import pandas as pd
 
 import style as st
 
-SCR_X = 1.35
+SCR_X = -0.2   # the control's x, left of alpha = 0 since 18 Oct: next to the intact value it should match
 
 
 def alpha(arm):
@@ -57,19 +57,23 @@ def mean_sd(ax, x, groups, colour, marker, ls="-", lw=1.1, dodge=0.0, label=None
                 zorder=zorder)
 
 
-def ladder(ax, d, scale, needs):
-    """The alpha ladder per need (mean +- s.d. over seeds), the scrambled arm as a grey point at SCR_X."""
+def ladder(ax, d, scale, needs, control="blind"):
+    """The alpha ladder per need (mean +- s.d. over seeds), the control arm as a grey point at SCR_X: since 18 Oct the
+    blind write (same size, where the read-out cannot see it), the rotation being an edit of its own (a, e)."""
     for k, (need, name, col, mk) in enumerate(needs):
         sub = d[d.need == need]
-        dg = 0.02 * (k - (len(needs) - 1) / 2)
+        dg = 0.045 * (k - (len(needs) - 1) / 2)   # needs side by side, markers and error bars clear of each other
         lad = {alpha(a): g.value.to_numpy() * scale for a, g in sub[sub.arm.str.startswith("fade_")].groupby("arm")}
         mean_sd(ax, "add", lad, col, mk, dodge=dg, label=name)
-        scr = sub[sub.arm == "scramble"].value.to_numpy() * scale
-        mean_sd(ax, "add", {SCR_X: scr}, st.CONTROL, mk, lw=0, dodge=dg, zorder=3)
-    ax.set_xticks([0, 0.5, 1, SCR_X])
-    ax.set_xticklabels(["0", "0.5", "1", "rot."])
-    ax.set_xlabel("share of the content removed (α)")
-    ax.set_xlim(-0.1, SCR_X + 0.15)
+        ctl = sub[sub.arm == control].value.to_numpy() * scale
+        if len(ctl) != 5:
+            raise SystemExit(f"{need}: {len(ctl)} seeds in the {control} arm, expected 5")
+        mean_sd(ax, "add", {SCR_X: ctl}, st.CONTROL, mk, lw=0, dodge=1.2 * dg, zorder=3)   # the controls close together, still apart
+    ax.set_xticks([SCR_X, 0, 0.5, 1])
+    ax.set_xticklabels(["blind", "0", "0.5", "1"])
+    ax.set_xlabel("share removed, α")
+    ax.set_xlim(SCR_X - 0.12, 1.12)
+    ax.axvline(0.35 * SCR_X, color=st.GRID, lw=0.8, zorder=0)   # divides the control from the ladder, clear of both
 
 
 def needs_mean(d, keys):
@@ -92,7 +96,6 @@ def main(argv=None):
     fig = plt.figure(figsize=(st.DOUBLE, 110 * st.MM))
     outer = fig.add_gridspec(2, 1, hspace=0.45, left=0.075, right=0.985, top=0.95, bottom=0.09)
     from matplotlib.lines import Line2D
-    rot_h = Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.4, label="rotated")
     key = lambda items: [Line2D([], [], color=c_, lw=1.1, ls=l_, marker=m_, ms=2.4, label=n_) for n_, c_, m_, l_ in items]
     need_h = key([(n_, c_, m_, "-") for _, n_, c_, m_ in NEEDS])
     all_h = key([(n_, c_, m_, "-") for _, n_, c_, m_ in NEEDS + (FED,)])
@@ -102,7 +105,7 @@ def main(argv=None):
     ladder(ax, b[b.step == 8], 1.0, NEEDS + (FED,))
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_ylabel("forward progress per move")
-    ax.legend(handles=all_h + [rot_h], loc="upper right", **LEG)
+    ax.legend(handles=all_h, loc="upper right", **LEG)   # the control left of alpha = 0, labelled on the axis
     st.panel_label(ax, "b")
 
     ax = fig.add_subplot(r1[0])
@@ -123,9 +126,9 @@ def main(argv=None):
     ax.set_yticks([0, 90, 180, 270, 360])
     ax.set_xlim(0, 360)
     ax.set_ylim(0, 360)
-    ax.set_xlabel("trace rotated by (°)")
-    ax.set_ylabel("course turned by (°)")
-    ax.legend(handles=all_h + [Line2D([], [], color=st.AXIS, lw=0.8, ls="--", label="follows the trace")],
+    ax.set_xlabel("rotation (°)")
+    ax.set_ylabel("course turn (°)")
+    ax.legend(handles=all_h + [Line2D([], [], color=st.AXIS, lw=0.8, ls="--", label="follows the rotation")],
               loc="upper left", **LEG)
     st.panel_label(ax, "a")
 
@@ -139,7 +142,7 @@ def main(argv=None):
     ladder(ax, w, 1.0, NEEDS + (FED,))
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_ylabel("change in drinking (points)")
-    ax.legend(handles=all_h + [rot_h], loc="lower left", **LEG)
+    ax.legend(handles=all_h, loc="lower left", bbox_to_anchor=(0.16, 0.0), **LEG)   # right of the divider
     st.panel_label(ax, "c")
 
     r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.6, 1])   # as Fig. 2: over training wide, maps narrow (14 Oct)
@@ -167,7 +170,7 @@ def main(argv=None):
     ax.minorticks_off()
     ax.set_xlim(20, 2300)
     ax.set_xlabel("training update")
-    ax.set_ylabel("forward progress lost when\nthe trace is removed (per move)")
+    ax.set_ylabel("progress lost at α = 1 (per move)")
     ax.legend(handles=[Line2D([], [], color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, label=st.MAP_SHORT[m])
                        for m in TRAIN_MAPS], loc="upper left", **LEG)
     st.panel_label(ax, "d", x=-0.11)
@@ -192,8 +195,8 @@ def main(argv=None):
     ax.set_xlim(-0.6, len(MAPS) - 0.4)
     ax.set_ylim(0, 100)
     ax.set_yticks([0, 30, 60, 90])
-    ax.set_xlabel("map (update 2,000)")
-    ax.set_ylabel("course off the rotated trace (°)")
+    ax.set_xlabel("map type")
+    ax.set_ylabel("off the rotation (°)")
     ax.legend(handles=[Line2D([], [], color=c_, lw=0, marker=m_, ms=2.6, label=n_) for _, n_, c_, m_ in NEEDS + (FED,)],
               loc="center left", **LEG)
     st.panel_label(ax, "e", x=-0.25)

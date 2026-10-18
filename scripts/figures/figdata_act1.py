@@ -20,7 +20,7 @@ m1_environment, a6_training_u64) through the analysis scripts' own functions and
                    the shape; bins under 100 records are not used in the main panel)
   e_returns.csv    share of trips returning to the main water per checkpoint and seed, B, structured 45 and
                    unstructured 64 (the supplement since 11 Oct)
-  e_survival.csv   median life and the share alive at age 64 per checkpoint and seed, B and unstructured 64 seeds 1-3
+  e_survival.csv   median life and the share alive at age 64 per checkpoint and seed, the four maps, seeds 1-3 (17 Oct)
                    (survival.py, Kaplan-Meier; a5_survival)
   f_env.csv        Fig. 2e: the 8-step offset beyond 8 views at ages 16, 32 and 64, averaged with equal weight over the
                    bins common to all 20 networks at every age (common_bins, the rule of e_gain), per network, four
@@ -226,9 +226,11 @@ def main(argv=None):
 
     # e: survival along the same training trajectories
     sv = item(R, "appendix", "A5_returns", "a5_survival")
-    surv = pd.concat([pd.read_csv(f) for f in files(os.path.join(sv, "survival_3ed9a90", "trainlen_*_s?.csv"), 6)])
+    # B and unstructured 64 from the 9 Oct run, structured 45 and unstructured 45 from the 17 Oct run (seeds 1-3 each)
+    surv = pd.concat([pd.read_csv(f) for f in files(os.path.join(sv, "survival_3ed9a90", "trainlen_*_s?.csv"), 6)
+                      + files(os.path.join(sv, "survival_2fc3e9c", "trainlen_*_s?.csv"), 6)])
     surv[["map", "seed"]] = surv.run.apply(lambda r: pd.Series(run_map(r)))
-    if not set(surv["map"]) == {"B", "u64"}:
+    if not set(surv["map"]) == {"B", "s45", "u64", "u45"}:
         raise SystemExit(f"unexpected maps in the training survival: {sorted(set(surv['map']))}")
     surv[["map", "seed", "ckp", "median", "alive_64", "lives"]].to_csv(os.path.join(args.out_dir, "e_survival.csv"),
                                                                     index=False)

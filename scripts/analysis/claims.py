@@ -53,6 +53,26 @@ def _home(r, need, metric, arm):
     return v
 
 
+def _path_arm(r, arm):
+    """Fig. 3b: forward progress per move in one arm (fade_000 intact, fade_100 removed), thirsty and hungry walking
+    agents, per seed (18 Oct: the fade reported against the intact agent, beside the blind write)."""
+    d = _act2(r, "b_path")
+    v = d[(d.metric == "forward") & (d.arm == arm) & d.need.isin(["thirsty", "hungry"])].value
+    if len(v) != 10:
+        raise ValueError(f"b_path {arm}: {len(v)} rows, expected 2 needs x 5 seeds")
+    return v
+
+
+def _path_blind(r):
+    """Fig. 3b's blind arm: forward progress with the content written where the read-out cannot see it, minus intact,
+    thirsty and hungry walking agents, per seed (17 Oct)."""
+    d = _act2(r, "b_path")
+    v = d[(d.metric == "forward") & (d.arm == "blind - fade_000") & d.need.isin(["thirsty", "hungry"])].value
+    if len(v) != 10:
+        raise ValueError(f"b_path blind: {len(v)} rows, expected 2 needs x 5 seeds")
+    return v
+
+
 def _home_heading_falls(r):
     d = _csv(r, "figdata/act2/c_home.csv")
     s = d[(d.need == "thirsty") & (d.metric == "toward_own") & (d.arm == "slope on alpha") & (d.step == 8)]
@@ -864,6 +884,12 @@ CLAIMS = {
                                  "ckp == 200").value.mean())]),
     "a2.path.momentum.2000": (A2, "the same at 2,000", lambda r: [float(_needs_mean(_act2(r, "d_training").query(
         "arm == 'fade_000'")).query("ckp == 2000").value.mean())]),
+    "a2.path.intact": (A2, "forward progress per move, path intact, thirsty and hungry, per seed",
+                       lambda r: rng(_path_arm(r, "fade_000"))),
+    "a2.path.removed": (A2, "forward progress per move at alpha = 1, thirsty and hungry, per seed",
+                        lambda r: rng(_path_arm(r, "fade_100"))),
+    "a2.path.blind": (A2, "blind write minus intact, forward progress per move, thirsty and hungry, per seed",
+                      lambda r: rng(_path_blind(r))),
     "a2.path.share.training": (A2, "share at 200, 400, 1,000 and 2,000, thirsty and hungry, per seed",
                                lambda r: rng(_share(_act2(r, "e_training")))),
     "a2.maps.forward.unstr": (A2, "forward progress, trace intact, unstructured maps, needs averaged per seed",
@@ -893,6 +919,10 @@ CLAIMS = {
     "a2.home.unedited.thirsty": (A2, "unedited drinking, thirsty, %", lambda r: rng(_home(r, "thirsty", "drank", "fade_000"), 100)),
     "a2.home.unedited.hungry_fed": (A2, "unedited drinking, hungry and fed, %", lambda r: rng(pd.concat(
         [_home(r, n, "drank", "fade_000") for n in ("hungry", "fed")]), 100)),
+    "a2.home.blind": (A2, "blind write minus intact, drinking within 8 steps, thirsty, hungry and fed, points", lambda r: rng(
+        pd.concat([_home(r, n, "drank", "blind - fade_000") for n in ("thirsty", "hungry", "fed")]), 100)),
+    "a2.home.slope.all": (A2, "drinking per unit alpha, thirsty, hungry and fed, points (magnitudes)", lambda r: rng(
+        pd.concat([_home(r, n, "drank", "slope on alpha") for n in ("thirsty", "hungry", "fed")]), 100, True)),
     "a2.home.slope.hungry": (A2, "drinking per unit alpha, hungry", lambda r: rng(_home(r, "hungry", "drank", "slope on alpha"), 100)),
     "a2.home.slope.fed": (A2, "drinking per unit alpha, fed", lambda r: rng(_home(r, "fed", "drank", "slope on alpha"), 100)),
     "a2.home.heading.seeds": (A2, "seeds on which the heading falls (interval below 0)",

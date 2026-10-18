@@ -109,7 +109,7 @@ def paired_maps(ax, am, patch, lead, marker="o", offset=0.0, half=0.13):
     ax.set_xticklabels([st.MAP_SHORT[m] for m in ARRIVAL_MAPS])
     ax.set_xlim(-0.6, len(ARRIVAL_MAPS) - 0.4)
     ax.set_ylim(0, 70)
-    ax.set_xlabel("map (update 2,000)")
+    ax.set_xlabel("map type")
 
 
 def main(argv=None):
@@ -134,7 +134,7 @@ def main(argv=None):
     ax = fig.add_subplot(r1[1])
     arrival_panel(ax, arr, 12)
     ax.set_ylabel("share of events (%)")
-    ax.set_xlabel("steps from the turn home in the unpatched run")
+    ax.set_xlabel("steps from the unpatched turn")
     ax.legend(handles=key([("drank (any water)", st.INK2, "", "--", True), ("reached main water", st.INK2, "", "-", True),
                            ("patched", DARK, "", "-", True), ("unpatched", LIGHT, "", "-", True)]),
               loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, columnspacing=1.0,
@@ -158,7 +158,7 @@ def main(argv=None):
     ax.set_xticks(range(len(ARMS)))
     ax.set_xticklabels([a[0] for a in ARMS], fontsize=5.6)   # four two-line labels in a narrow panel
     ax.set_xlim(-0.5, len(ARMS) - 0.5)
-    ax.set_ylabel("change in consumption within\nthe 8 patched steps (points)")
+    ax.set_ylabel("change in consumption (points)")
     ax.legend(handles=key([("drinking", DARK, "o", "none", True), ("eating", LIGHT, "s", "none", True)]),
               loc="lower right", **LEG)
     st.panel_label(ax, "a")
@@ -205,8 +205,8 @@ def main(argv=None):
     ax.set_xticklabels([st.MAP_SHORT[m] for m in ARRIVAL_MAPS])
     ax.set_xlim(-0.6, len(ARRIVAL_MAPS) - 0.4)
     ax.set_ylim(0, 100)
-    ax.set_xlabel("map (update 2,000)")
-    ax.set_ylabel("share by 4 steps after\nthe turn (%)", labelpad=2)
+    ax.set_xlabel("map type")
+    ax.set_ylabel("share at 4 steps after the turn (%)", labelpad=2)
     ax.legend(handles=key([("reached main water", st.INK2, "o", "none", False), ("drank (any water)", st.INK2, "D", "none", False),
                            ("unpatched", st.INK2, "o", "none", False), ("patched", st.INK2, "o", "none", True)]),
               loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, columnspacing=1.0, **LEG)   # above, as b's
@@ -233,7 +233,7 @@ def main(argv=None):
     ax.minorticks_off()
     ax.set_xlim(20, 2300)
     ax.set_xlabel("training update")
-    ax.set_ylabel("8-step path kept over 8 steps,\nneedy − sated (water level)")
+    ax.set_ylabel("path kept, needy − sated")
     ax.legend(handles=[Line2D([], [], color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, label=st.MAP_SHORT[m])
                        for m in RT_MAPS], loc="upper left", **LEG)
     st.panel_label(ax, "e", x=-0.11)

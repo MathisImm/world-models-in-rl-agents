@@ -17,7 +17,7 @@ Middle, over training (seeds 1-3):
   (e) the absolute errors behind a gain over training, where the baseline moves: c plus 8 views against the shuffled
       control, 16 steps back at age 32 within the 12-20-tile bin, structured 64 and unstructured 64;
   (f) the share of trips that return to the main water, on the four maps;
-  (g) the median life, structured 64 and unstructured 64.
+  (g) the median life on the four maps (17 Oct; structured 64 and unstructured 64 until then).
 Bottom (h), over training within every bin of true distance, 8 steps back at age 16 and 16 steps back at age 32,
 structured 64 and unstructured 64 (mean over three seeds; bins under 100 test records at some checkpoint faded): every
 bin from 2 tiles up shows the rise and fall of Fig. 2d, and the 0-2-tile bins stay near zero.
@@ -168,11 +168,11 @@ def main(argv=None):
 
     ax = fig.add_subplot(r2[3])
     sub = es[(es.ckp > 0) & (es.ckp <= LAST)]
-    for m in ("B", "u64"):
+    for m in MAPS:   # the four maps since 17 Oct (survival_2fc3e9c adds structured and unstructured 45)
         band(ax, sub[sub["map"] == m].groupby("ckp")["median"], st.MAP_COLOURS[m])
     training_axis(ax)
     ax.set_ylabel("median life (steps)")
-    map_key(ax, ("B", "u64"), "upper left")
+    map_key(ax, MAPS, "upper left")
     st.panel_label(ax, "g")
 
     # bottom: within every bin of true distance, structured 64 and unstructured 64

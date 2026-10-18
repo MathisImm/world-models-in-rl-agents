@@ -292,8 +292,8 @@ def fade_card(fig, ax, x, y, w, h):
     text(ax, x + 3, y + 38.6, r"held at $(1-\alpha)\,\hat y_{\rm shadow} + \alpha\,\bar y$,  "
                               r"$\alpha$ = 0, .25, .5, .75, 1", fs=FS_SMALL, colour=WRITE)
     text(ax, x + 3, y + 41.9, "dashed: the shadow, an unedited copy on the same", fs=5.0, colour=st.MUTED)
-    text(ax, x + 3, y + 44.6, "observations; rotated: content turned by a random angle;", fs=5.0, colour=st.MUTED)
-    text(ax, x + 3, y + 47.3, r"blind: same dose unseen; share $= (\alpha_0 - \alpha_1)/(\alpha_0 - $rot.$)$", fs=5.0,
+    text(ax, x + 3, y + 44.6, "observations; rotation: content turned by a random angle;", fs=5.0, colour=st.MUTED)
+    text(ax, x + 3, y + 47.3, "blind: same dose unseen, the control", fs=5.0,
          colour=st.MUTED)
 
 
