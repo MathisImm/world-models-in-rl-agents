@@ -45,11 +45,24 @@ def rng(values, scale=1.0, absolute=False):
 
 
 # --- Act 2: the main-water fade (Fig. 3c; figdata act2/c_home.csv, c_water.csv) -----------------------------------
+NEEDS3 = ("thirsty", "hungry", "fed")
+
+
 def _home(r, need, metric, arm):
     d = _csv(r, "figdata/act2/c_home.csv")
     v = d[(d.need == need) & (d.metric == metric) & (d.arm == arm) & (d.step == 8)].value
     if len(v) != 5:
         raise ValueError(f"c_home {need} {metric} {arm}: {len(v)} seeds")
+    return v
+
+
+def _home_arrival(r, need, k, arm):
+    """The main-water fade's arrival at the main water by follow step k (c_home_arrival.csv: first passage), one arm
+    per seed (18 Oct)."""
+    d = _act2(r, "c_home_arrival")
+    v = d[(d.need == need) & (d.step == k) & (d.arm == arm) & (d.metric == "reached")]
+    if len(v) != 5:
+        raise ValueError(f"c_home_arrival {need} {k} {arm}: {len(v)} seeds")
     return v
 
 
@@ -73,10 +86,60 @@ def _path_blind(r):
     return v
 
 
+def _home_first(r, need, k, arm):
+    """Fig. 3c (c_home_first_drink.csv, 19 Oct): the first drink within k follow steps taken at the main water, one arm
+    per seed."""
+    d = _act2(r, "c_home_first_drink")
+    v = d[(d.need == need) & (d.step == k) & (d.arm == arm) & (d.metric == "drank_at_home")]
+    if len(v) != 5:
+        raise ValueError(f"c_home_first_drink {need} {k} {arm}: {len(v)} seeds")
+    return v
+
+
+# The cells the supplement names as unresolved (17 Nov): thirsty agents on seeds 1 and 5, sated agents on seed 3.
+FIRST16_UNRESOLVED = {("thirsty", 1), ("thirsty", 5), ("fed", 3)}
+
+
+def _home_first_unresolved(r):
+    """Magnitudes (points) of the first-drink slopes whose interval includes zero; stops if they are not the named cells."""
+    d = pd.concat([_home_first(r, n, 16, "slope on alpha") for n in NEEDS3])
+    open_ = d[(d.ci_low <= 0) & (d.ci_high >= 0)]
+    cells = {(n, int(s)) for n, s in zip(open_.need, open_.seed)}
+    if cells != FIRST16_UNRESOLVED:
+        raise ValueError(f"unresolved first-drink cells are {sorted(cells)}, the text names {sorted(FIRST16_UNRESOLVED)}")
+    return rng(open_.value, 100, True)
+
+
 def _home_heading_falls(r):
     d = _csv(r, "figdata/act2/c_home.csv")
     s = d[(d.need == "thirsty") & (d.metric == "toward_own") & (d.arm == "slope on alpha") & (d.step == 8)]
     return s[s.ci_high < 0].value
+
+
+# --- Supplement: the main-water fade at the turn home (II.2.h; figdata_prereturn_fade.py, 16 Nov) -------------------
+def _pfade(r, need, arm, column="value", metric="reached", step=32):
+    """ladder.csv: one arm (or 'slope on alpha', 'blind - fade_000') per seed, by follow step 32."""
+    d = _csv(r, "figdata/prereturn_fade/ladder.csv")
+    v = d[(d.need == need) & (d.arm == arm) & (d.metric == metric) & (d.step == step)][column]
+    if len(v) != 5:
+        raise ValueError(f"prereturn_fade ladder {need} {arm} {metric} {step}: {len(v)} seeds")
+    return v
+
+
+def _pfade_drop(r, need, arm):
+    """A fall in reaching the main water, as magnitudes in points: refuses a seed whose change is not a fall."""
+    v = _pfade(r, need, arm)
+    if (v >= 0).any():
+        raise ValueError(f"prereturn_fade {need} {arm}: not a fall on every seed")
+    return rng(v, 100, True)
+
+
+def _pfade_trips(r, column, needs):
+    d = _csv(r, "figdata/prereturn_fade/trips.csv")
+    v = d[d.need.isin(needs)][column]
+    if len(v) != 5 * len(needs):
+        raise ValueError(f"prereturn_fade trips {column}: {len(v)} rows")
+    return v
 
 
 # --- Act 3 (figdata act3) -------------------------------------------------------------------------------------------
@@ -138,10 +201,34 @@ def _neighbours_at_16(r, measure):
     return pd.concat([_maps(r, m, lead, 16, measure) for m in ("s45", "u64") for lead in (12, 4)])
 
 
+def _retention_real_between(r):
+    """Seed x body x memory cells where retention with the agent's own level fed in lies between the low and the high
+    level (18 Oct; moved from the Fig. 4 caption to the supplement)."""
+    d = _csv(r, "figdata/act3/e_retention.csv")
+    c = d[d.target.isin(["home_water", "nearest_foliage", "past_offset_8", "position"])]
+    lo, hi = c[["gain_low", "gain_high"]].min(axis=1), c[["gain_low", "gain_high"]].max(axis=1)
+    return [int(((c.gain_real >= lo) & (c.gain_real <= hi)).sum()), len(c)]
+
+
 def _retention_cells(r):
     d = _csv(r, "figdata/act3/e_retention.csv")
     c = d[d.target.isin(["home_water", "nearest_foliage", "past_offset_8", "position"])]
     return [int((c.gain_low > c.gain_high).sum()), len(c)]
+
+
+# The cells the supplement names as reversed (17 Nov): thirst on the main-water memory, seeds 2 and 4.
+RETENTION_REVERSED = {("water", "home_water", 2), ("water", "home_water", 4)}
+
+
+def _retention_reversed(r):
+    """How much less the needy body keeps in the cells where it keeps less; stops if they are not the named cells."""
+    d = _csv(r, "figdata/act3/e_retention.csv")
+    c = d[d.target.isin(["home_water", "nearest_foliage", "past_offset_8", "position"])]
+    rev = c[c.gain_low <= c.gain_high]
+    cells = {(b, t, int(s)) for b, t, s in zip(rev.body, rev.target, rev.seed)}
+    if cells != RETENTION_REVERSED:
+        raise ValueError(f"reversed retention cells are {sorted(cells)}, the text names {sorted(RETENTION_REVERSED)}")
+    return rng(rev.gain_high - rev.gain_low)
 
 
 def _retention_training_2000(r, target):
@@ -919,10 +1006,31 @@ CLAIMS = {
     "a2.home.unedited.thirsty": (A2, "unedited drinking, thirsty, %", lambda r: rng(_home(r, "thirsty", "drank", "fade_000"), 100)),
     "a2.home.unedited.hungry_fed": (A2, "unedited drinking, hungry and fed, %", lambda r: rng(pd.concat(
         [_home(r, n, "drank", "fade_000") for n in ("hungry", "fed")]), 100)),
-    "a2.home.blind": (A2, "blind write minus intact, drinking within 8 steps, thirsty, hungry and fed, points", lambda r: rng(
+    "a2.home.blind": (A2, "blind write minus intact, drinking within the 16 follow steps, thirsty, hungry and fed, points", lambda r: rng(
         pd.concat([_home(r, n, "drank", "blind - fade_000") for n in ("thirsty", "hungry", "fed")]), 100)),
+    "a2.home.reached8.thirsty": (A2, "reached the main water by 8 steps, slope per unit alpha, thirsty, points (magnitudes)",
+                                 lambda r: rng(_home_arrival(r, "thirsty", 8, "slope on alpha").value, 100, True)),
+    "a2.home.reached8.thirsty.seeds": (A2, "seeds whose arrival slope interval lies below zero, thirsty, by 8 steps",
+                                       lambda r: [int((_home_arrival(r, "thirsty", 8, "slope on alpha").ci_high < 0).sum())]),
     "a2.home.slope.all": (A2, "drinking per unit alpha, thirsty, hungry and fed, points (magnitudes)", lambda r: rng(
         pd.concat([_home(r, n, "drank", "slope on alpha") for n in ("thirsty", "hungry", "fed")]), 100, True)),
+    "a2.home.first16.slope": (A2, "first drink at the main water within 16 steps, slope per unit alpha, thirsty, hungry "
+                              "and fed, points (magnitudes)", lambda r: rng(pd.concat(
+        [_home_first(r, n, 16, "slope on alpha").value for n in NEEDS3]), 100, True)),
+    "a2.home.first16.seeds": (A2, "seed and need cells (of 15) whose slope interval lies below zero, 16 steps",
+                              lambda r: [int(sum((_home_first(r, n, 16, "slope on alpha").ci_high < 0).sum()
+                                                 for n in NEEDS3))]),
+    "a2.home.first16.sign": (A2, "seed and need cells (of 15) whose slope is below zero, 16 steps",
+                             lambda r: [int(sum((_home_first(r, n, 16, "slope on alpha").value < 0).sum()
+                                                for n in NEEDS3))]),
+    "a2.home.first16.unresolved": (A2, "the slopes whose interval includes zero (thirsty seeds 1 and 5, sated seed 3), "
+                                   "16 steps, points (magnitudes)", _home_first_unresolved),
+    "a2.home.first16.blind": (A2, "blind write minus intact, first drink at the main water within 16 steps, thirsty, "
+                              "hungry and fed, points", lambda r: rng(pd.concat(
+        [_home_first(r, n, 16, "blind - fade_000").value for n in NEEDS3]), 100)),
+    "a2.home.first16.unedited": (A2, "first drink at the main water within 16 steps, intact, thirsty, hungry and fed, %",
+                                 lambda r: rng(pd.concat([_home_first(r, n, 16, "fade_000").value for n in NEEDS3]),
+                                               100)),
     "a2.home.slope.hungry": (A2, "drinking per unit alpha, hungry", lambda r: rng(_home(r, "hungry", "drank", "slope on alpha"), 100)),
     "a2.home.slope.fed": (A2, "drinking per unit alpha, fed", lambda r: rng(_home(r, "fed", "drank", "slope on alpha"), 100)),
     "a2.home.heading.seeds": (A2, "seeds on which the heading falls (interval below 0)",
@@ -943,6 +1051,8 @@ CLAIMS = {
     "a3.obs.satiety.drank16": (A3, "satiety to thirsty, drinking within 16", lambda r: rng(_obs(r, "obs_thirsty_shown95", "thirsty", "drank_16", "treated"), 100)),
     "a3.obs.thirst.drank16": (A3, "thirst to fed, drinking within 16", lambda r: rng(_obs(r, "obs_fed_shown10", "fed", "drank_16", "treated"), 100)),
     "a3.obs.hunger.drank8": (A3, "hunger to fed, drinking within 8", lambda r: rng(_obs(r, "obs_fed_shown10", "fed", "drank_8", "food"), 100)),
+    "a3.obs.hunger.drank8.mag": (A3, "hunger to fed, drinking within 8, points (magnitudes)",
+                                 lambda r: rng(_obs(r, "obs_fed_shown10", "fed", "drank_8", "food"), 100, True)),
     "a3.obs.hunger.ate8": (A3, "hunger to fed, eating within 8", lambda r: rng(_obs(r, "obs_fed_shown10", "fed", "ate_8", "food"), 100)),
     "a3.obs.control.drank8": (A3, "control, drinking within 8", lambda r: rng(_obs(r, "obs_thirsty_shown95", "thirsty", "drank_8", "food"), 100)),
     "a3.obs.control.ate8": (A3, "control, eating within 8", lambda r: rng(_obs(r, "obs_thirsty_shown95", "thirsty", "ate_8", "food"), 100)),
@@ -990,6 +1100,10 @@ CLAIMS = {
                               lambda r: [abs(_variant(r, "structured 64", "foliage_hunger", "closer_own", 8)[0])]),
     "a3.hunger.s1.outward16": (A3, "seed 1, hunger: outward at 16", lambda r: _variant(r, "structured 64", "foliage_hunger", "outward", 16)),
     "a3.retention.cells": (A3, "seed x body x memory cells where the needy body keeps more", _retention_cells),
+    "a3.retention.reversed": (A3, "the two cells where the needy body keeps less (thirst, main water, seeds 2 and 4): "
+                              "high minus low", _retention_reversed),
+    "a3.retention.real_between": (A3, "cells where retention at the agent's own level lies between low and high",
+                                  _retention_real_between),
     "a3.retention.path2000": (A3, "8-step path over training: needy minus sated at 2,000, map means",
                               lambda r: rng(_retention_training_2000(r, "past_offset_8"))),
     # supplement
@@ -1190,6 +1304,24 @@ CLAIMS = {
         _act2(r, "b_trail").query("need == 'fed' and arm == 'fade_000'").value)),
     "s.path.sated.trail1": (S, "the same with the trace removed", lambda r: rng(
         _act2(r, "b_trail").query("need == 'fed' and arm == 'fade_100'").value)),
+    "s.pfade.cosine": (S, "turn home: mean cosine of the decoded and the true offset to the main water, per seed",
+                       lambda r: rng(_csv(r, "figdata/prereturn_fade/checks.csv").decoded_cosine)),
+    "s.pfade.apart": (S, "turn home: events where water and the 8-step path point apart, %, per seed",
+                      lambda r: rng(_csv(r, "figdata/prereturn_fade/checks.csv").water_path_apart, 100)),
+    "s.pfade.hungry": (S, "turn home: reached the main water by step 32, fall from intact to removed, hungry, points",
+                       lambda r: _pfade_drop(r, "hungry", "slope on alpha")),
+    "s.pfade.fed": (S, "the same, sated", lambda r: _pfade_drop(r, "fed", "slope on alpha")),
+    "s.pfade.blind.hungry": (S, "the blind write's fall against intact, hungry, points",
+                             lambda r: _pfade_drop(r, "hungry", "blind - fade_000")),
+    "s.pfade.blind.fed": (S, "the same, sated", lambda r: _pfade_drop(r, "fed", "blind - fade_000")),
+    "s.pfade.thirsty": (S, "the fall from intact to removed, thirsty, points", lambda r: _pfade_drop(r, "thirsty", "slope on alpha")),
+    "s.pfade.thirsty.seeds": (S, "thirsty seeds whose slope interval lies below zero", lambda r: [
+        int((_pfade(r, "thirsty", "slope on alpha", "ci_high") < 0).sum())]),
+    "s.pfade.dist.thirsty": (S, "intact thirsty events: Manhattan distance to the main water at the event, tiles, per seed",
+                             lambda r: rng(_pfade_trips(r, "distance_event", ["thirsty"]))),
+    "s.pfade.dist.others": (S, "the same, hungry and sated", lambda r: rng(_pfade_trips(r, "distance_event", ["hungry", "fed"]))),
+    "s.pfade.elsewhere": (S, "intact thirsty events: first drink within 32 steps at other water, %, per seed",
+                          lambda r: rng(_pfade_trips(r, "first_drink_elsewhere_32", ["thirsty"]), 100)),
     "s.spawn.far32": (S, "spawn code at 32 where home lies 10+ tiles from spawn, per seed", lambda r: rng(
         _spawn(r, 32, "home_10+").gain)),
     "s.spawn.first32": (S, "spawn code at 32 before the first drink, per seed", lambda r: rng(_spawn(r, 32, "no_home").gain)),
@@ -1259,7 +1391,7 @@ TREE = {
     "s.edit5000": "II.3.b", "s.edit.hard": "II.3.c", "s.water5000": "II.2.b", "s.readout": "R.13", "s.path": "II.1.d",
     "s.turnmodel": "III.4.b", "s.pretrain": "L2.5.b", "s.gates": "III.5.d", "s.ladder": "III.5.c", "s.ladder5000": "III.5.b",
     "s.var": "III.1.c", "s.param.broken_control": "I.1.d", "s.param.ladder_dose": "III.5.c", "s.wtrain": "L2.5.b", "s.mapsB": "III.1.h", "s.mapsN": "III.1.h",
-    "s.behaviour": "I.5.e",
+    "s.behaviour": "I.5.e", "s.pfade": "II.2.h",
 }
 
 

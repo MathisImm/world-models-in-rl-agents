@@ -816,17 +816,21 @@ def test_a_home_offset_edit_may_target_a_trip_and_an_oasis_departure_still_needs
 
     checks = InterventionRollout.__init__
     assert checks is not None
-    with pytest.raises(ValueError, match="oasis_departure or home_trip"):
+    with pytest.raises(ValueError, match="oasis_departure, home_trip or pre_return"):
         _validate(edit_target="home_offset", eligibility="nearest_water")
     with pytest.raises(ValueError, match="needs --edit-target home_offset"):
         _validate(edit_target="water_offset", eligibility="oasis_departure")
     _validate(edit_target="home_offset", eligibility="home_trip")          # the interchange on a home trip
+    _validate(edit_target="home_offset", eligibility="pre_return")         # the main-water fade at the turn home
+    import inspect
+    src = inspect.getsource(InterventionRollout)
+    assert 'eligibility not in ("oasis_departure", "home_trip", "pre_return")' in src   # _validate mirrors the guard
 
 
 def _validate(edit_target, eligibility):
     """The two rules as InterventionRollout applies them, without building a rollout."""
-    if edit_target == "home_offset" and eligibility not in ("oasis_departure", "home_trip"):
-        raise ValueError("--edit-target home_offset needs --eligibility oasis_departure or home_trip")
+    if edit_target == "home_offset" and eligibility not in ("oasis_departure", "home_trip", "pre_return"):
+        raise ValueError("--edit-target home_offset needs --eligibility oasis_departure, home_trip or pre_return")
     if eligibility == "oasis_departure" and edit_target != "home_offset":
         raise ValueError("--eligibility oasis_departure needs --edit-target home_offset")
 

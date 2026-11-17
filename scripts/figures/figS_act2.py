@@ -8,7 +8,8 @@ grey, maps by hue, mean +- s.d. over seeds):
 
   (a) the nearest-water fade on structured 64 at 2,000 (Fig. 3c until 13 Oct): change in drinking of thirsty agents
       against alpha, with the memory rotated (c_water.csv);
-  (b) the main-water fade, all three needs: change in drinking against alpha (as Fig. 3c since 14 Oct);
+  (b) the main-water fade, all three needs: change in drinking from any water within the 16 follow steps (the drank
+      column) against alpha (as Fig. 3c drew it 14-19 Oct; Fig. 3c now draws the first drink at the main water);
   (c) the same events: change in the heading toward the main water (cosine, points) against alpha (c_home.csv);
   (d) the position edit: walk-back toward the true position against the step after the write, released (one write)
       and held (re-installed for 16 steps), with the placebo and the sham (d_edit.csv);
@@ -20,7 +21,11 @@ grey, maps by hue, mean +- s.d. over seeds):
       14 Oct);
   (h-j) the share of forward progress the trace accounts for: over training on structured 64 by need (h,
       e_training.csv), over training on the four maps from update 100 (i, d_maps_training.csv; undefined before in
-      some cells), at 2,000 on the four maps by need (j, f_maps.csv).
+      some cells), at 2,000 on the four maps by need (j, f_maps.csv);
+  (k, l) the main-water fade's events: reached the main water by 8 (k) and 16 follow steps (l), change from the
+      unedited agent against alpha, all three needs, with the blind write (c_home_arrival.csv; 18 Oct).
+Panels a-c keep the rotated memory as their grey reference (the supplement's shares use it); k, l and Fig. 3 show the
+blind write.
 """
 import argparse
 import os
@@ -65,10 +70,10 @@ def main(argv=None):
     args = ap.parse_args(argv)
     st.setup()
     read = lambda f: pd.read_csv(os.path.join(args.data, f))
-    cw, ch, ed, et, fm, dm = (read(x) for x in ("c_water.csv", "c_home.csv", "d_edit.csv", "e_training.csv", "f_maps.csv",
-                                                "d_maps_training.csv"))
-    fig = plt.figure(figsize=(st.DOUBLE, 165 * st.MM))   # three rows since 14 Oct
-    outer = fig.add_gridspec(3, 1, hspace=0.55, left=0.07, right=0.985, top=0.965, bottom=0.065)
+    cw, ch, ed, et, fm, dm, ca = (read(x) for x in ("c_water.csv", "c_home.csv", "d_edit.csv", "e_training.csv",
+                                                    "f_maps.csv", "d_maps_training.csv", "c_home_arrival.csv"))
+    fig = plt.figure(figsize=(st.DOUBLE, 215 * st.MM))   # four rows since 18 Oct (k, l: arrival at the main water)
+    outer = fig.add_gridspec(4, 1, hspace=0.6, left=0.07, right=0.985, top=0.972, bottom=0.05)
     r1 = outer[0].subgridspec(1, 4, wspace=0.45)
     key = lambda items: [Line2D([], [], color=c_, lw=1.1, ls=l_, marker=m_, ms=2.4, label=n_) for n_, c_, m_, l_ in items]
     rot_h = Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.4, label="rotated")
@@ -76,10 +81,10 @@ def main(argv=None):
 
     # a: the nearest-water fade (thirsty agents), as Fig. 3c drew it until 13 Oct
     ax = fig.add_subplot(r1[0])
-    ladder(ax, change_from_unedited(cw[cw.step == 8], NEEDS[:1]), 1.0, NEEDS[:1])
+    ladder(ax, change_from_unedited(cw[cw.step == 8], NEEDS[:1]), 1.0, NEEDS[:1], control="scramble")
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_ylabel("change in drinking (points)")
-    ax.legend(handles=key([(n_, c_, m_, "-") for _, n_, c_, m_ in NEEDS[:1]]) + [rot_h], loc="lower left", **LEG)
+    ax.legend(handles=key([(n_, c_, m_, "-") for _, n_, c_, m_ in NEEDS[:1]]) + [rot_h], loc="upper right", **LEG)
     ax.text(0.0, 1.02, "nearest water", transform=ax.transAxes, fontsize=6, color=st.INK, ha="left", va="bottom")
     st.panel_label(ax, "a")
 
@@ -87,13 +92,14 @@ def main(argv=None):
     for i, (metric, ylabel, letter) in enumerate((("drank", "change in drinking (points)", "b"),
                                                    ("toward_own", "change in heading to the\nmain water (points)", "c"))):
         ax = fig.add_subplot(r1[1 + i])
-        ladder(ax, change_from_unedited(ch[(ch.step == 8) & (ch.metric == metric)], all_needs), 1.0, all_needs)
+        ladder(ax, change_from_unedited(ch[(ch.step == 8) & (ch.metric == metric)], all_needs), 1.0, all_needs,
+               control="scramble")   # the supplement keeps the rotated reference of its shares
         ax.axhline(0, color=st.AXIS, lw=0.6)
         ax.set_ylabel(ylabel)
         ax.text(0.0, 1.02, "main water", transform=ax.transAxes, fontsize=6, color=st.INK, ha="left", va="bottom")
         if letter == "b":
             ax.legend(handles=key([(n_, c_, m_, "-") for _, n_, c_, m_ in all_needs]) + [rot_h], loc="lower left",
-                      **LEG)
+                      bbox_to_anchor=(0.16, 0.0), **LEG)   # right of the divider, clear of the rotated points
         st.panel_label(ax, letter)
 
     # d: the position edit - walk-back toward the true position after one write (released) or a held one, with the
@@ -252,6 +258,22 @@ def main(argv=None):
                        Line2D([], [], color=st.INK2, lw=0, marker="s", ms=2.6, mfc="white", label="hungry")],
               loc="lower right", **LEG)
     st.panel_label(ax, "j")
+
+    # k, l (18 Oct): the main-water fade's events, reached the main water by 8 and 16 follow steps (first passage, as
+    # Fig. 4b, d), change from the unedited agent against alpha, all three needs, the blind write as the control
+    r4 = outer[3].subgridspec(1, 4, wspace=0.45)
+    blind_h = Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.4, label="blind write")
+    for i, (k, letter) in enumerate(((8, "k"), (16, "l"))):
+        ax = fig.add_subplot(r4[i])
+        ladder(ax, change_from_unedited(ca[(ca.step == k) & (ca.metric == "reached")], all_needs), 1.0, all_needs,
+               control="blind")
+        ax.axhline(0, color=st.AXIS, lw=0.6)
+        ax.set_ylabel(f"change in reaching the main\nwater by {k} steps (points)")
+        ax.text(0.0, 1.02, "main water", transform=ax.transAxes, fontsize=6, color=st.INK, ha="left", va="bottom")
+        if letter == "k":
+            ax.legend(handles=key([(n_, c_, m_, "-") for _, n_, c_, m_ in all_needs]) + [blind_h], loc="lower left",
+                      bbox_to_anchor=(0.16, 0.0), **LEG)
+        st.panel_label(ax, letter)
 
     st.save(fig, args.out)
     print(f"wrote {args.out}")

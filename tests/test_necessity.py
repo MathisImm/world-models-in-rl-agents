@@ -199,3 +199,17 @@ def test_trip_phase_is_relative_to_the_main_water():
     # 1: home 10 east, 8 steps ago it stood 6 east: then 4 from home, now 10 - walking away (outbound)
     # 2: home 2 east, 8 steps ago 6 west: then 8 from home, now 2 - walking toward it (inbound)
     assert list(pf.trip_phase(d)) == ["outbound", "inbound", "no main water"]
+
+
+def test_reached_is_first_passage_within_k_steps():
+    # main water 3 tiles north; A walks there by step 2 and on, B never comes within reach, C dies after arriving
+    # (step 2), D dies at step 1 before arriving
+    d = pd.DataFrame({"own_dr": [-3.0] * 4, "own_dc": [0.0] * 4})
+    path = {"A": [-1, -2, -2, 0], "B": [1, 2, 3, 4], "C": [-1, -2, np.nan, np.nan], "D": [np.nan] * 4}
+    for j in range(1, 5):
+        d[f"dr_{j}"] = [path[a][j - 1] for a in "ABCD"]
+        d[f"dc_{j}"] = [0.0 if np.isfinite(path[a][j - 1]) else np.nan for a in "ABCD"]
+    assert nec.reached(d, 1, "water").tolist() == [0, 0, 0, 0]
+    assert nec.reached(d, 4, "water").tolist() == [1, 0, 1, 0]   # A has walked off by step 4 and still counts
+    with pytest.raises(SystemExit):
+        nec.reached(d, 5, "water")

@@ -34,3 +34,4 @@ the same date.
 - `2026-10-06_water_fade_B400.sh` - water fade on B at update 400 (Woody)
 - `2026-10-06_verify_analyses.sh` - the analyses first run inline on 5-6 October, re-run as committed scripts on a compute node
 - `2026-10-06_prereturn_neighbours.sh` - the seven remaining pre-return variants on both neighbours at 2,000 (Woody)
+- `2026-11-17_fill_500_750.sh` - updates 500 and 750 for the path fade (Fig. 3d) and retention (Fig. 4e) over training, four maps, seeds 1-3, protocols of 2026-10-12 (TinyFat); intervene.py since then only logs more columns

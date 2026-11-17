@@ -38,7 +38,7 @@ from fig_act3 import DARK, LEAD_MARKER, LEG, LIGHT, arrival_panel, ebar, need_fi
 VARIANTS = (("water_thirst_lead12", "thirst, 12 before", 12, "-", True),
             ("water_thirst_lead4", "thirst, 4 before", 4, "-", True),
             ("water_satiety_lead4", "satiety, 4 before", 4, "--", False))
-ARMS = (("sated\n(thirsty)", "obs_thirsty_shown95", "thirsty", "treated", None),   # state shown (true state)
+ARMS = (("sated\n(thirsty)", "obs_thirsty_shown95", "thirsty", "treated", None),   # need shown (true need)
         ("thirsty\n(sated)", "obs_fed_shown10", "fed", "treated", None),
         ("hungry\n(sated)", "obs_fed_shown10", "fed", "food", None),
         ("control\n(thirsty)", "obs_thirsty_shown95", "thirsty", "food", st.CONTROL))
@@ -63,7 +63,7 @@ def by_arm(ax, values, ylabel):
     ax.set_xticklabels([a[0] for a in ARMS], fontsize=5.6)
     ax.set_xlim(-0.5, len(ARMS) - 0.5)
     ax.set_ylabel(ylabel)
-    ax.set_xlabel("state shown (true state)")
+    ax.set_xlabel("need shown (true need)")
 
 
 def main(argv=None):
@@ -153,7 +153,7 @@ def main(argv=None):
     ax.set_xticklabels([a[0] for a in ARMS], fontsize=5.6)
     ax.set_xlim(-0.5, len(ARMS) - 0.5)
     ax.set_ylabel("tiles at 16 steps, patched − noop")
-    ax.set_xlabel("state shown (true state)")
+    ax.set_xlabel("need shown (true need)")
     ax.set_ylim(-2.3, 2.9)
     ax.legend(handles=key([(n.replace("\n", " "), st.INK2, mk, "none", True) for _, n, mk in MEAS]), loc="upper left",
               **LEG)

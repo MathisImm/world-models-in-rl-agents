@@ -11,6 +11,12 @@ the settings of the reported reads (follow step 8, ended holds kept, shadow-drif
                    seed and need, on the four maps (Fig. 3b: structured 64)
   c_water.csv      drinking per arm, the slope on alpha and the share accounted for, per seed (thirsty agents), fading
                    the nearest water (supplement since 13 Oct; its training curve feeds e_training)
+  c_home_arrival.csv  the main-water fade's events: reached the main water by follow step 4, 8 and 16 (first passage,
+                   as Fig. 4b, d), per need, arm and seed, slope on alpha, blind and scramble against alpha = 0 (18 Oct)
+  c_home_first_drink.csv  the same events, the first drink within follow step 4, 8 and 16 taken at the main water
+                   (prereturn.first_drink_at_home), thirsty agents from the rerun with per-step drinking
+                   (home_fade_consumption_c5faa79, the events of home_fade_60f1acb), hungry and fed from
+                   home_fade_needs_5d0b038 (Fig. 3c since 19 Oct)
   c_home.csv       the same for the main-water fade (II.2.f/g; Fig. 3c since 13 Oct), thirsty agents and, from the
                    second run, hungry and fed ones, per seed and need (seed 1's thirsty shards 1-2 from the pilot);
                    drinking (drank) and the heading toward the main water (toward_own; the supplement)
@@ -54,6 +60,7 @@ def _module(name):
 
 nec = _module("necessity")
 pf = _module("path_fade")
+pr = _module("prereturn")
 pe = _module("position_edit")
 rf = _module("rotation_follow")
 STEP = 8
@@ -61,6 +68,8 @@ WATER_TRAINING_METRICS = ("drank", "toward_own")   # e_water_training; c_water a
 HOME_METRICS = ("drank", "toward_own")   # c_home: drinking and the heading toward the main water (the faded target)
 MAP_CKPS = [25, 50, 100, 200, 400, 1000]   # d_maps_training: updates read before 2,000 (as Fig. 2d)
 MAP_SEEDS = [1, 2, 3]
+ARRIVAL_STEPS = (4, 8, 16)   # c_home_arrival: reached the main water by these follow steps (18 Oct)
+FIRST_DRINK_STEPS = (4, 8, 16)   # c_home_first_drink: the first drink by these follow steps (19 Oct)
 
 
 def files(pattern, at_least=1):
@@ -102,6 +111,34 @@ def water_rows(paths, rng, seed, ckp, metrics=("drank",)):
     return out[out.metric.isin(metrics)].assign(seed=seed, ckp=ckp)
 
 
+def fade_event_rows(name, d, seed, score, metric, steps, rng):
+    """Per need and follow step k, an event score per arm (mean over events), its slope on alpha and the blind and
+    scramble arms against alpha = 0 (c_home_arrival, c_home_first_drink)."""
+    rows = []
+    for need, part in d.groupby("need"):
+        arms, episodes = part.arm.to_numpy(), part.episode.to_numpy()
+        alpha = np.array([nec.alpha_of(x) for x in arms])
+        for k in steps:
+            v = score(part, k)
+            base = dict(seed=seed, need=need, step=k, metric=metric)
+            for arm in sorted(set(arms)):
+                m = arms == arm
+                rows.append({**base, "arm": arm, "value": float(v[m].mean()), "ci_low": np.nan, "ci_high": np.nan,
+                             "events": int(m.sum())})
+            fit = nec.slope(v, alpha, episodes, rng)
+            if fit is None:
+                raise SystemExit(f"{name} {need}: no slope on alpha for {metric}")
+            rows.append({**base, "arm": "slope on alpha", "value": fit[0], "ci_low": fit[1], "ci_high": fit[2],
+                         "events": fit[3]})
+            for other in nec.CONTRASTED:
+                fit = nec.contrast(v, arms, episodes, other, "fade_000", rng)
+                if fit is None:
+                    raise SystemExit(f"{name} {need}: no {other} arm for {metric}")
+                rows.append({**base, "arm": f"{other} - fade_000", "value": fit[0], "ci_low": fit[1],
+                             "ci_high": fit[2], "events": fit[3]})
+    return rows
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--results", required=True)
@@ -118,6 +155,7 @@ def main(argv=None):
 
     hf = item(R, "main", "act2", "m2_home_fade")
     hfn = os.path.join(item(R, "main", "act2", "m2_home_fade_needs"), "home_fade_needs_5d0b038")
+    hfc = os.path.join(item(R, "main", "act2", "m2_home_fade_consumption"), "home_fade_consumption_c5faa79")
     path, water, home, edit, train, rot, water_all = [], [], [], [], [], [], []
     for s in range(1, 6):
         run = B.format(s=s)
@@ -210,8 +248,45 @@ def main(argv=None):
     if (dm.groupby(["map", "ckp"]).seed.nunique() != len(MAP_SEEDS)).any() or dm.ckp.nunique() != len(MAP_CKPS) + 1:
         raise SystemExit("d_maps_training: every map needs seeds 1-3 at updates 25-2,000")
     dm.to_csv(os.path.join(args.out_dir, "d_maps_training.csv"), index=False)
-    print(f"wrote b_path, b_trail, b_rotation, c_water, c_home, d_edit, d_training, d_maps_training, e_training, e_water_training, f_maps "
-          f"to {args.out_dir}")
+
+    # c_home_arrival (18 Oct): the main-water fade's events of c_home, the share that has reached the main water by
+    # follow step k (necessity.reached: first passage, the arrival measure of Fig. 4b, d), per need, arm and seed, with
+    # the slope on alpha and the blind and scramble arms against alpha = 0. Its own generator, drawn last: every other
+    # file keeps its draws
+    rng_a = np.random.default_rng(1)
+    arrival = []
+    for s in range(1, 6):
+        run = B.format(s=s)
+        for paths in (files(os.path.join(hf, "home_fade_*", f"{run}_002000_home_fade_thirsty_shard*.csv"), 5),
+                      files(os.path.join(hfn, f"{run}_002000_home_fade_hungry_fed_shard*.csv"), 4)):
+            name, d = one_run(paths)
+            arrival += fade_event_rows(name, d, s, lambda p, k: nec.reached(p, k, "water"), "reached", ARRIVAL_STEPS,
+                                       rng_a)
+    arrival = pd.DataFrame(arrival)
+    if (arrival.groupby("need").seed.nunique() != 5).any() or arrival.need.nunique() != 3:
+        raise SystemExit("c_home_arrival: expected five seeds for each of thirsty, hungry and fed")
+    arrival.to_csv(os.path.join(args.out_dir, "c_home_arrival.csv"), index=False)
+    # c_home_first_drink (19 Oct, Fig. 3c): whether the first drink within k follow steps came at the main water
+    # (prereturn.first_drink_at_home, from the per-step gains), per need, arm and seed. The thirsty events are the
+    # rerun's (home_fade_consumption_c5faa79: home_fade_60f1acb's events with per-step drinking), hungry and fed those of
+    # home_fade_needs_5d0b038. Its own generator, drawn last
+    rng_f = np.random.default_rng(2)
+    first = []
+    for s in range(1, 6):
+        run = B.format(s=s)
+        for paths in (files(os.path.join(hfc, f"{run}_002000_home_fade_thirsty_shard*.csv"), 8),
+                      files(os.path.join(hfn, f"{run}_002000_home_fade_hungry_fed_shard*.csv"), 4)):
+            name, d = one_run(paths)
+            if not (np.allclose(d.own_dr, d.home_dr) and np.allclose(d.own_dc, d.home_dc)):
+                raise SystemExit(f"{name}: the faded offset is not the main water's")
+            first += fade_event_rows(name, d, s, pr.first_drink_at_home, "drank_at_home", FIRST_DRINK_STEPS, rng_f)
+    first = pd.DataFrame(first)
+    if (first.groupby("need").seed.nunique() != 5).any() or first.need.nunique() != 3:
+        raise SystemExit("c_home_first_drink: expected five seeds for each of thirsty, hungry and fed")
+    first.to_csv(os.path.join(args.out_dir, "c_home_first_drink.csv"), index=False)
+    print(f"wrote b_path, b_trail, b_rotation, c_water, c_home, c_home_arrival, c_home_first_drink, d_edit, d_training, "
+          f"d_maps_training, "
+          f"e_training, e_water_training, f_maps to {args.out_dir}")
 
 
 if __name__ == "__main__":

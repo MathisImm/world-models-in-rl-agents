@@ -134,6 +134,24 @@ def outcomes(d, k, resource):
     return out
 
 
+def reached(d, k, resource):
+    """1 where the agent has stood within reach of the remembered cell (Manhattan, as outcomes) at any follow step up to
+    k: first passage, so an agent that arrives, drinks and walks on still counts, and one whose life ends after
+    arriving does too; 0 where it never arrives within k steps or dies before (as prereturn.reached, Fig. 4b, d;
+    18 Oct, for the main-water fade of Fig. 3c)."""
+    cols = [c for j in range(1, k + 1) for c in (f"dr_{j}", f"dc_{j}")]
+    missing = [c for c in cols if c not in d.columns]
+    if missing:
+        raise SystemExit(f"no per-step displacements {missing[:2]}...: cannot place the agent up to step {k}")
+    own = d[["own_dr", "own_dc"]].to_numpy(float)
+    got = np.zeros(len(d), dtype=bool)
+    for j in range(1, k + 1):
+        step = d[[f"dr_{j}", f"dc_{j}"]].to_numpy(float)
+        remaining = np.abs(own - step).sum(1) - 1e-9
+        got |= ~np.isnan(step).any(1) & (remaining <= REACH[resource])
+    return got.astype(float)
+
+
 def _episode_sums(values, index, episodes):
     out = np.zeros(episodes)
     np.add.at(out, index, values)

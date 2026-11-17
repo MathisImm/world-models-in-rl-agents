@@ -122,8 +122,13 @@ def main(argv=None):
     b, arr, r, am, rt = (read(x) for x in ("b_obs.csv", "a_arrival.csv", "e_retention.csv", "e_arrival_maps.csv",
                                             "f_retention_training.csv"))
     fig = plt.figure(figsize=(st.DOUBLE, 110 * st.MM))
-    outer = fig.add_gridspec(2, 1, hspace=0.5, left=0.075, right=0.975, top=0.95, bottom=0.1)
-    r1 = outer[0].subgridspec(1, 3, wspace=0.62, width_ratios=[0.95, 1.05, 1])   # 15 Oct: a observation patch, b pre-return
+    # two row grids (18 Oct): the bottom row starts further right, room for d's memory labels left of its axis
+    row_top = fig.add_gridspec(1, 1, left=0.075, right=0.975, top=0.95, bottom=0.61)[0]
+    row_bottom = fig.add_gridspec(1, 1, left=0.155, right=0.975, top=0.44, bottom=0.1)[0]
+    # 18 Oct: one row per experiment - the patch on top (a observation patch, b pre-return, c pre-return across map
+    # types, next to b), retention below (d per memory, e over training, wide)
+    r1 = row_top.subgridspec(1, 3, wspace=0.62, width_ratios=[0.95, 1.05, 1])
+    r2 = row_bottom.subgridspec(1, 2, wspace=0.3, width_ratios=[1, 1.6])
     key = lambda items: [Line2D([], [], color=c_, ls=l_, lw=1.1 if l_ != "none" else 0, marker=m_, ms=2.6,
                                 mfc=c_ if f_ else "white", mec=c_, label=n_) for n_, c_, m_, l_, f_ in items]
 
@@ -145,7 +150,7 @@ def main(argv=None):
     # squares) against the noop replay of the same event, in points; the food value set high for thirsty agents is the
     # control (grey); within the 8 patched steps (drank_8, ate_8: per-step consumption, 13 Oct)
     ax = fig.add_subplot(r1[0])
-    ARMS = (("thirsty\n→ sated", "obs_thirsty_shown95", "thirsty", "treated", None),   # true state, then shown
+    ARMS = (("thirsty\n→ sated", "obs_thirsty_shown95", "thirsty", "treated", None),   # true need, then the need shown
             ("sated\n→ thirsty", "obs_fed_shown10", "fed", "treated", None),
             ("sated\n→ hungry", "obs_fed_shown10", "fed", "food", None),
             ("control", "obs_thirsty_shown95", "thirsty", "food", st.CONTROL))   # thirsty shown food 95 (already >= 70)
@@ -163,9 +168,9 @@ def main(argv=None):
               loc="lower right", **LEG)
     st.panel_label(ax, "a")
 
-    # c: retention by body variable and memory - the share of a perturbation surviving 8 steps at the low (needy)
-    # minus the high (sated) body level, paired within seed, mean +- s.d. over seeds; rows per memory and body
-    ax = fig.add_subplot(r1[2])
+    # d (c until 18 Oct): retention by body variable and memory - the share of a perturbation surviving 8 steps at the
+    # low (needy) minus the high (sated) body level, paired within seed, mean +- s.d. over seeds; rows per memory and body
+    ax = fig.add_subplot(r2[0])
     rows = [(body, target) for target, _ in MEMORIES for body in ("water", "food")]
     ax.axvline(0, color=st.AXIS, lw=0.7, zorder=1)
     for i, (body, target) in enumerate(rows):
@@ -185,20 +190,16 @@ def main(argv=None):
     ax.set_xlim(-0.15, 0.7)
     ax.set_xticks([0, 0.2, 0.4, 0.6])
     ax.set_xlabel("share kept over 8 steps, needy − sated")
-    ax.legend(handles=key([("water level", DARK, "o", "none", True), ("food level", LIGHT, "s", "none", True)]),
+    ax.legend(handles=key([("thirst", DARK, "o", "none", True), ("hunger", LIGHT, "s", "none", True)]),
               loc="lower right", **LEG)
-    st.panel_label(ax, "c", x=-0.45)
-    # bottom row (15 Oct): d across maps under b, then retention of the 8-step path over training (e, wide) - the satiety
-    # patch over training and the main water over training moved to the supplement; as in Fig. 3, one maps panel and
-    # one training panel
-    r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1, 1.6])   # as Fig. 3's bottom row, mirrored
+    st.panel_label(ax, "d", x=-0.45)
 
-    # d (15 Oct; 17 Oct: both of b's measures): across maps, by 4 steps after the agent's own turn, the share that has
+    # c (d until 18 Oct; 17 Oct: both of b's measures): across map types, next to b, by 4 steps after the agent's own turn, the share that has
     # reached the main water (circles, left pair) and that has drunk from any water (diamonds, right pair), unpatched
     # (open) and patched (filled), thirst 12 steps before the turn as in b; the unpatched share is what the patch acts
     # on. Side by side per map so the two measures compare within a map (grouping by measure lost that, 17 Oct).
     # Thirst 4 and satiety 4 before, and closer at the turn and outward: supplement
-    ax = fig.add_subplot(r2[0])
+    ax = fig.add_subplot(r1[2])
     for measure, marker, dx in (("reached", "o", -0.2), ("drank", "D", 0.2)):
         map_pairs(ax, am, "thirst", 12, marker=marker, offset=dx, half=0.08, measure=measure)
     ax.set_xticks(range(len(ARRIVAL_MAPS)))
@@ -207,10 +208,12 @@ def main(argv=None):
     ax.set_ylim(0, 100)
     ax.set_xlabel("map type")
     ax.set_ylabel("share at 4 steps after the turn (%)", labelpad=2)
-    ax.legend(handles=key([("reached main water", st.INK2, "o", "none", False), ("drank (any water)", st.INK2, "D", "none", False),
-                           ("unpatched", st.INK2, "o", "none", False), ("patched", st.INK2, "o", "none", True)]),
+    # one entry per marker kind (16 Nov): measure and arm keys apart drew 'reached' and 'unpatched' as the same open
+    # circle; full measure names (b's legend, the caption) do not fit the page width
+    ax.legend(handles=key([("reached, unpatched", st.INK2, "o", "none", False), ("drank, unpatched", st.INK2, "D", "none", False),
+                           ("reached, patched", st.INK2, "o", "none", True), ("drank, patched", st.INK2, "D", "none", True)]),
               loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, columnspacing=1.0, **LEG)   # above, as b's
-    st.panel_label(ax, "d")
+    st.panel_label(ax, "c")
 
     # e (15 Oct): retention of the 8-step path over training (the trace of Acts 1-2), water level, needy minus sated, one
     # line per map (hue, as in Fig. 2d), mean +- s.d. over seeds 1-3, the band and dots of Fig. 2d; wide, as Fig. 3d. The

@@ -912,8 +912,9 @@ class InterventionRollout(EpisodeCollector):
         self.cross_need, self.patch_steps, self.patch_value, self.replay = cross_need, patch_steps, patch_value, replay
         self.lead_steps, self._natural_apex = lead_steps, {}
         self._record_only, self._natural_track, self._track = False, {}, {}
-        if edit_target == "home_offset" and eligibility not in ("oasis_departure", "home_trip"):
-            raise ValueError("--edit-target home_offset needs --eligibility oasis_departure or home_trip")
+        # pre_return reads the main water as home_trip does (home_trip_target): the fade at the turn home (20 Oct)
+        if edit_target == "home_offset" and eligibility not in ("oasis_departure", "home_trip", "pre_return"):
+            raise ValueError("--edit-target home_offset needs --eligibility oasis_departure, home_trip or pre_return")
         if eligibility == "oasis_departure" and edit_target != "home_offset":
             raise ValueError("--eligibility oasis_departure needs --edit-target home_offset")
         self.eligibility = eligibility
