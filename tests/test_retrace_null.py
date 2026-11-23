@@ -76,3 +76,22 @@ def test_calibration_picks_a_bias_that_reproduces_the_asked_for_length():
     lens = [len(rn.goal_walk(free, start, home, bias, 200, rng)) for _ in range(60)]
     got = np.mean([n for n in lens if n < 200])
     assert shortest <= got <= shortest * 4, got      # in the right ballpark, not the greedy route
+
+
+def test_a_return_reaches_the_home_beside_it_not_diagonally():
+    """The references end where a trip returns (behaviour.excursions, 22 Nov 2026): beside the home, not with it in
+    view diagonally."""
+    import importlib.util
+    import pathlib
+
+    import numpy as np
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "analysis" / "retrace_null.py"
+    spec = importlib.util.spec_from_file_location("retrace_null_beside", path)
+    rn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rn)
+    assert rn.beside((5, 6), (4, 6)) and not rn.beside((5, 7), (4, 6)) and not rn.beside((4, 6), (4, 6))
+    free = np.ones((12, 12), dtype=bool)
+    free[4, 6] = False                                        # the home water
+    path_back = rn.bfs_back(free, (9, 9), (4, 6))
+    assert rn.beside(path_back[-1], (4, 6)) and len(path_back) - 1 == 7   # (9, 9) to (5, 6): 4 + 3 steps

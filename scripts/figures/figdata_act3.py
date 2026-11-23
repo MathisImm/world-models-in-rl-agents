@@ -1,6 +1,9 @@
 """The numbers drawn in Fig. 4 (Act 3), as tidy CSVs, from the collected paper results.
 
-    figdata_act3.py --results <Paper/paper_results> --out-dir <dir>
+    figdata_act3.py --results <Paper/paper_results> --out-dir <dir> (--all | --only <file>,...) --workers N
+
+Each output is built from units with their own generators (figdata_units.py, 22 Nov), so one file can be rebuilt alone
+and the intervals do not depend on what else is built.
 
 Through the analysis scripts' own functions:
   b_obs.csv        observation patch on B at 2,000: drinking and eating change (treated and food arm against noop)
@@ -42,7 +45,6 @@ Through the analysis scripts' own functions:
                    eating within 4, 8 and 16 steps, treated and food against noop (obs_patch.summarise within; 14 Oct)
 Missing files stop the script (2026-10-08).
 """
-import argparse
 import glob
 import importlib.util
 import os
@@ -54,6 +56,9 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ANALYSIS = os.path.join(os.path.dirname(HERE), "analysis")
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from figdata_units import Unit, build, parse_args   # noqa: E402
 
 
 def _module(name):
@@ -78,14 +83,52 @@ def one(pattern):
     return found[0]
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--results", required=True)
-    ap.add_argument("--out-dir", required=True)
-    args = ap.parse_args(argv)
-    os.makedirs(args.out_dir, exist_ok=True)
-    rng = np.random.default_rng(0)
-    R = args.results
+# --- units: one analysis call on one run each, with its own generator (figdata_units, 22 Nov) ---------------------
+def load(paths, loader):
+    """A run's events: one CSV read as it is ("csv") or shards and continuations pooled (prereturn.pooled)."""
+    if loader == "csv":
+        if len(paths) != 1:
+            raise SystemExit(f"loader csv reads one file, got {len(paths)}")
+        return pd.read_csv(paths[0])
+    if loader == "pooled":
+        return pr.pooled(paths)
+    raise SystemExit(f"unknown loader {loader!r}")
+
+
+def u_obs(rng, paths):
+    return pd.DataFrame(op.summarise(load(paths, "csv"), [4, 8, 16], rng, within=True))
+
+
+def u_dest(rng, paths, loader, arm, steps):
+    return pd_.table(load(paths, loader), arm, list(steps), rng, DRAWS)
+
+
+def u_pre(rng, paths, loader, steps, within):
+    table, _ = pr.summarise(load(paths, loader), list(steps), rng, DRAWS, within=within)
+    return table
+
+
+def u_cons(rng, paths):
+    d = load(paths, "pooled")
+    table, _ = pr.summarise(d, STEPS, rng, DRAWS, within=True)
+    return table.assign(agreed=d.replay_prefix_ok.mean())
+
+
+def u_curves(rng, paths):   # draws nothing
+    return pr.curves(load(paths, "pooled"), ARRIVAL_STEPS)
+
+
+def u_arrival(rng, paths, steps, measure):
+    return pr.arrival_table(load(paths, "pooled"), list(steps), rng, DRAWS, measure=measure)
+
+
+def outputs(R):
+    rel = lambda path: os.path.relpath(path, R)
+
+    def unit(kind, fn, paths, **kw):
+        key = (kind,) + tuple(rel(p) for p in paths) + tuple(f"{k}={v!r}" for k, v in sorted(kw.items()))
+        return Unit(key, fn, paths=list(paths), **kw)
+
     iv = lambda item: os.path.join(R, "main", "act3", item, "raw", "interventions", "trained2000_fa99519")
     for item in ("m3_prereturn",):   # the observation patch: m3_obs_consumption_2000 since 13 Oct
         if not os.path.isdir(iv(item)):
@@ -93,75 +136,44 @@ def main(argv=None):
     obs_dir = os.path.join(R, "main", "act3", "m3_obs_consumption_2000", "raw", "interventions", "obs_consumption_f97ef5e")
     if not os.path.isdir(obs_dir):
         raise SystemExit(f"{obs_dir} missing: collect m3_obs_consumption_2000 first")
-    obs, pre, where, move = [], [], [], []
     dA = os.path.join(R, "main", "act3", "m3_prereturn_designA", "raw", "interventions", "prereturn_core_c302344")
     with_parts = lambda main_: [main_] + sorted(glob.glob(main_[:-4] + "_from*.csv"))   # continued shards, pooled
+    chk = os.path.join(R, "appendix", "act3", "a_act3_checks", "raw", "interventions")
+    u45 = os.path.join(R, "main", "act3", "m3_prereturn_u45", "raw", "interventions", "prereturn_u45_1075982")
+    pc = os.path.join(R, "main", "act3", "m3_prereturn_consumption", "raw", "interventions", "prereturn_consumption_2b49264")
+    pcs = os.path.join(R, "main", "act3", "m3_prereturn_consumption_satiety", "raw", "interventions",
+                       "prereturn_consumption_satiety_faddb0c")
+    pcm = os.path.join(R, "main", "act3", "m3_prereturn_consumption_maps", "raw", "interventions",
+                       "prereturn_consumption_maps_b21ca1f")
+    ot = os.path.join(R, "main", "act3", "m3_obs_training_maps", "raw", "interventions", "obs_consumption_f97ef5e")
+
+    # b_obs, b_move, d_where, c_prereturn: structured 64 at 2,000, per seed
+    obs, move, where, pre = [], [], [], []
     for s in range(1, 6):
         run = f"mt2_s64_structds_tiles0064_s{s}_002000"
-        print(f"seed {s}", flush=True)
         for need, name in (("fed", "obs_fed_shown10"), ("thirsty", "obs_thirsty_shown95")):
-            path = one(os.path.join(obs_dir, f"{run}_{name}.csv"))
-            d = pd.read_csv(path)
-            rows = pd.DataFrame(op.summarise(d, [4, 8, 16], rng, within=True))
-            keep = rows.metric.isin(["drank", "ate"] + [f"{m}_{k}" for m in ("drank", "ate") for k in (4, 8, 16)])
-            obs.append(rows[keep & (rows.need == need)].assign(seed=s, patch=name))
+            path = [one(os.path.join(obs_dir, f"{run}_{name}.csv"))]
+            obs.append((dict(seed=s, patch=name, need=need), unit("obs", u_obs, path)))
             if need == "fed":   # the food arm shown low to fed agents: hunger
-                t = pd_.table(d, "food", [8, 16], rng, DRAWS)
-                where.append(t.assign(seed=s, patch="hunger (fed agents, observation patch)"))
+                where.append((dict(seed=s, patch="hunger (fed agents, observation patch)"),
+                              unit("destination", u_dest, path, loader="csv", arm="food", steps=(8, 16))))
             # b (12 Oct): where every arm of the observation patch sends the agent, treated (the water value) and food
             for arm in ("treated", "food"):
-                move.append(pd_.table(d, arm, [8, 16], rng, DRAWS).assign(seed=s, patch=name, need=need, arm=arm))
+                move.append((dict(seed=s, patch=name, need=need, arm=arm),
+                             unit("destination", u_dest, path, loader="csv", arm=arm, steps=(8, 16))))
         for name in ("water_thirst_lead12", "water_satiety_lead4"):
-            d = pd.read_csv(one(os.path.join(iv("m3_prereturn"), f"{run}_{name}.csv")))
-            table, _ = pr.summarise(d, STEPS, rng, DRAWS)
-            pre.append(table.assign(seed=s, patch=name))
+            path = [one(os.path.join(iv("m3_prereturn"), f"{run}_{name}.csv"))]
+            pre.append((dict(seed=s, patch=name), unit("prereturn", u_pre, path, loader="csv", steps=tuple(STEPS),
+                                                       within=False)))
             if name == "water_thirst_lead12":
-                t = pd_.table(d, "treated", [8, 16], rng, DRAWS)
-                where.append(t.assign(seed=s, patch="thirst before the turn"))
+                where.append((dict(seed=s, patch="thirst before the turn"),
+                              unit("destination", u_dest, path, loader="csv", arm="treated", steps=(8, 16))))
         # thirst 4 steps before the turn, as satiety (13 Oct: Fig. 4a patches both at the same step; design A run)
-        d = pr.pooled(with_parts(one(os.path.join(dA, f"{run}_water_thirst_lead4.csv"))))
-        table, _ = pr.summarise(d, STEPS, rng, DRAWS)
-        pre.append(table.assign(seed=s, patch="water_thirst_lead4"))
-    pd.concat(obs).to_csv(os.path.join(args.out_dir, "b_obs.csv"), index=False)
-    pd.concat(pre).to_csv(os.path.join(args.out_dir, "c_prereturn.csv"), index=False)
-    pd.concat(where).to_csv(os.path.join(args.out_dir, "d_where.csv"), index=False)
-    pd.concat(move).to_csv(os.path.join(args.out_dir, "b_move.csv"), index=False)
-    ret = sorted(glob.glob(os.path.join(R, "main", "act3", "m3_retention", "raw", "retention_seeds_37bdc8e", "*.csv")))
-    if len(ret) != 5:
-        raise SystemExit(f"expected five retention files, found {len(ret)}")
-    home = sorted(glob.glob(os.path.join(R, "main", "act3", "m3_retention_home", "raw", "retention_home_2b49264", "*.csv")))
-    if len(home) != 5:
-        raise SystemExit(f"expected five main-water retention files, found {len(home)}")
-    r = pd.concat([pd.read_csv(f) for f in ret + home], ignore_index=True)
-    r = r[r.horizon == 8]
-    r["seed"] = r.run.str.extract(r"_s(\d)$")[0].astype(int)
-    if r.duplicated(["seed", "body", "target"]).any():
-        raise SystemExit("e_retention: a seed, body and memory twice")
-    cols = ["seed", "body", "target", "level_low", "level_high", "gain_low", "gain_real", "gain_high", "high_minus_low",
-            "ci_low", "ci_high"]
-    r[cols].to_csv(os.path.join(args.out_dir, "e_retention.csv"), index=False)
-    for water in ("home_water", "nearest_water"):   # the count the caption gives: cells where the needy level keeps more
-        cells = r[r.target.isin([water, "nearest_foliage", "past_offset_8", "position"])]
-        print(f"retention, {water} with the other three memories: needy keeps more in "
-              f"{int((cells.gain_low > cells.gain_high).sum())} of {len(cells)} seed x body x memory cells")
-    # bottom row (13 Oct): retention over training on the four maps, seeds 1-3, updates 25-2,000
-    rt = sorted(glob.glob(os.path.join(R, "main", "act3", "m3_retention_training_maps", "raw",
-                                       "retention_training_maps_45cb2dd", "*_age16.csv")))
-    if len(rt) != 84:
-        raise SystemExit(f"expected 84 retention-over-training files (4 maps x 3 seeds x 7 updates), found {len(rt)}")
-    parts = []
-    for f in rt:
-        m = re.search(r"mt2_s64_(\w+?)_s(\d)_(\d{6})_age16\.csv$", os.path.basename(f))
-        if m is None:
-            raise SystemExit(f"unexpected retention file name {f}")
-        d = pd.read_csv(f)
-        parts.append(d[d.horizon == 8].assign(map=MAP_TAGS[m[1]], seed=int(m[2]), ckp=int(m[3])))
-    rt = pd.concat(parts, ignore_index=True)
-    if rt.duplicated(["map", "seed", "ckp", "body", "target"]).any():
-        raise SystemExit("f_retention_training: a cell twice")
-    rt[["map", "ckp"] + cols].to_csv(os.path.join(args.out_dir, "f_retention_training.csv"), index=False)
+        paths = with_parts(one(os.path.join(dA, f"{run}_water_thirst_lead4.csv")))
+        pre.append((dict(seed=s, patch="water_thirst_lead4"),
+                    unit("prereturn", u_pre, paths, loader="pooled", steps=tuple(STEPS), within=False)))
+
     # d (12 Oct): thirst 12 steps before the turn over training, five seeds at 200, 400, 1,000 and 2,000
-    chk = os.path.join(R, "appendix", "act3", "a_act3_checks", "raw", "interventions")
     if not os.path.isdir(chk):
         raise SystemExit(f"{chk} missing: collect a_act3_checks first")
     train = []
@@ -176,15 +188,13 @@ def main(argv=None):
                 src = os.path.join(chk, "peak_B200_3bb7060" if ckp == 200 else "peak_body_509ef6e")
             else:
                 src = os.path.join(chk, "trainlen_use_f833075")
-            d = pd.read_csv(one(os.path.join(src, f"{run}_water_thirst_lead12.csv")))
-            table, _ = pr.summarise(d, [8], rng, DRAWS)
-            train.append(table[table.arm == "treated"].assign(seed=s, ckp=ckp))
-    pd.concat(train).to_csv(os.path.join(args.out_dir, "d_training.csv"), index=False)
+            path = [one(os.path.join(src, f"{run}_water_thirst_lead12.csv"))]
+            train.append((dict(seed=s, ckp=ckp), unit("prereturn", u_pre, path, loader="csv", steps=(8,), within=False)))
 
     # e (12 Oct): thirst before the turn across maps at 2,000 - structured 64, and the neighbours of design A,
     # toward home and outward at 8 and 16 steps; patched 12 steps before the turn (s45/u64 seeds 2-5 in
     # prereturn_core_c302344, seed 1 from the 5 October round) and, since 13 Oct the drawn one, 4 steps before (design
-    # A: all seeds there, neighbour seed 1 in prereturn_neighbours_56669d5)
+    # A: all seeds there, neighbour seed 1 in prereturn_neighbours_56669d5); unstructured 45 since 14 Oct
     maps = []
     for lead in (12, 4):
         for label, base in (("B", "structds_tiles0064"), ("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064")):
@@ -197,63 +207,39 @@ def main(argv=None):
                     paths = [one(os.path.join(chk, src, f"{run}_{name}"))]
                 else:
                     paths = with_parts(one(os.path.join(dA, f"{run}_{name}")))
-                d = pr.pooled(paths)
-                t = pd_.table(d, "treated", [4, 8, 12, 16], rng, DRAWS)   # 4 and 12: the turn for lead 4 and 12
-                maps.append(t.assign(seed=s, map=label, lead=lead))
-    # 14 Oct: unstructured 45 joins the maps, lead 12 and 4 (prereturn_u45_1075982, five seeds; drawn after the others
-    # so their numbers keep their draws)
-    u45 = os.path.join(R, "main", "act3", "m3_prereturn_u45", "raw", "interventions", "prereturn_u45_1075982")
+                maps.append((dict(seed=s, map=label, lead=lead),   # 4 and 12: the turn for lead 4 and 12
+                             unit("destination", u_dest, paths, loader="pooled", arm="treated", steps=(4, 8, 12, 16))))
     for lead in (12, 4):
         for s in range(1, 6):
-            d = pr.pooled(with_parts(one(os.path.join(u45, f"mt2_s64_unstr_tiles0045_s{s}_002000_water_thirst_lead{lead}.csv"))))
-            t = pd_.table(d, "treated", [4, 8, 12, 16], rng, DRAWS)
-            maps.append(t.assign(seed=s, map="u45", lead=lead))
-    pd.concat(maps).to_csv(os.path.join(args.out_dir, "e_maps.csv"), index=False)
+            paths = with_parts(one(os.path.join(u45, f"mt2_s64_unstr_tiles0045_s{s}_002000_water_thirst_lead{lead}.csv")))
+            maps.append((dict(seed=s, map="u45", lead=lead),
+                         unit("destination", u_dest, paths, loader="pooled", arm="treated", steps=(4, 8, 12, 16))))
 
-    # a_consumption (14 Oct): Fig. 4a's events rerun with per-step drinking and eating (prereturn_consumption_2b49264,
-    # same collection seeds): thirst 12 and 4 steps before the turn, closer to the main water and drinking and eating
-    # within the first k follow steps, treated and food against noop, per seed
-    pc = os.path.join(R, "main", "act3", "m3_prereturn_consumption", "raw", "interventions", "prereturn_consumption_2b49264")
+    # a_consumption, a_arrival (14 Oct): Fig. 4a's events rerun with per-step drinking and eating
+    # (prereturn_consumption_2b49264, same collection seeds); 17 Oct: satiety 4 steps before the turn at every follow
+    # step (prereturn_consumption_satiety_faddb0c)
     cons, arrival = [], []
     for s in range(1, 6):
         for name in ("water_thirst_lead12", "water_thirst_lead4"):
-            d = pr.pooled(with_parts(one(os.path.join(pc, f"mt2_s64_structds_tiles0064_s{s}_002000_{name}.csv"))))
-            table, _ = pr.summarise(d, STEPS, rng, DRAWS, within=True)
-            cons.append(table.assign(seed=s, patch=name, agreed=d.replay_prefix_ok.mean()))
-            arrival.append(pr.curves(d, ARRIVAL_STEPS).assign(seed=s, patch=name, lead=int(name.rsplit("lead", 1)[1])))
-    # 17 Oct: satiety 4 steps before the turn at every follow step (prereturn_consumption_satiety_faddb0c, the events of
-    # the satiety arm, same collection seeds; curves draws nothing, so the other files keep their numbers)
-    pcs = os.path.join(R, "main", "act3", "m3_prereturn_consumption_satiety", "raw", "interventions",
-                       "prereturn_consumption_satiety_faddb0c")
+            paths = with_parts(one(os.path.join(pc, f"mt2_s64_structds_tiles0064_s{s}_002000_{name}.csv")))
+            cons.append((dict(seed=s, patch=name), unit("consumption", u_cons, paths)))
+            arrival.append((dict(seed=s, patch=name, lead=int(name.rsplit("lead", 1)[1])),
+                            unit("curves", u_curves, paths)))
     for s in range(1, 6):
-        d = pr.pooled(with_parts(one(os.path.join(pcs, f"mt2_s64_structds_tiles0064_s{s}_002000_water_satiety_lead4.csv"))))
-        arrival.append(pr.curves(d, ARRIVAL_STEPS).assign(seed=s, patch="water_satiety_lead4", lead=4))
-    pd.concat(cons).to_csv(os.path.join(args.out_dir, "a_consumption.csv"), index=False)
-    pd.concat(arrival).to_csv(os.path.join(args.out_dir, "a_arrival.csv"), index=False)
+        paths = with_parts(one(os.path.join(pcs, f"mt2_s64_structds_tiles0064_s{s}_002000_water_satiety_lead4.csv")))
+        arrival.append((dict(seed=s, patch="water_satiety_lead4", lead=4), unit("curves", u_curves, paths)))
 
     # e_obs_training (14 Oct): the observation patch over training on the four maps, seeds 1-3, updates 25-2,000
-    # (obs_consumption_f97ef5e: 25-1,000 in m3_obs_training_maps, 2,000 in m3_obs_consumption_2000), drinking and
-    # eating within 4, 8 and 16 steps, per arm against noop (obs_patch.summarise, as b)
-    ot = os.path.join(R, "main", "act3", "m3_obs_training_maps", "raw", "interventions", "obs_consumption_f97ef5e")
     otr = []
     for tag, label in MAP_TAGS.items():
         for ckp in (25, 50, 100, 200, 400, 1000, 2000):
             for s in (1, 2, 3):
                 for need, name in (("fed", "obs_fed_shown10"), ("thirsty", "obs_thirsty_shown95")):
-                    path = one(os.path.join(obs_dir if ckp == 2000 else ot, f"mt2_s64_{tag}_s{s}_{ckp:06d}_{name}.csv"))
-                    rows = pd.DataFrame(op.summarise(pd.read_csv(path), [4, 8, 16], rng, within=True))
-                    keep = rows.metric.isin([f"{m}_{k}" for m in ("drank", "ate") for k in (4, 8, 16)])
-                    otr.append(rows[keep & (rows.need == need)].assign(map=label, ckp=ckp, seed=s, patch=name))
-    pd.concat(otr).to_csv(os.path.join(args.out_dir, "e_obs_training.csv"), index=False)
+                    path = [one(os.path.join(obs_dir if ckp == 2000 else ot, f"mt2_s64_{tag}_s{s}_{ckp:06d}_{name}.csv"))]
+                    otr.append((dict(map=label, ckp=ckp, seed=s, patch=name, need=need), unit("obs", u_obs, path)))
 
-    # e_arrival_maps (15 Oct, Fig. 4d; 17 Oct: both measures of Fig. 4b): the share that has reached the main water and
-    # that has drunk from any water by 4 steps after the agent's own turn (follow step lead + 4), treated against noop,
-    # per map, patch and seed (prereturn.arrival_table), from the reruns with per-step consumption on the same events
-    # (structured 64: prereturn_consumption_2b49264, Fig. 4b's run, and prereturn_consumption_satiety_faddb0c;
-    # structured 45, unstructured 64: prereturn_consumption_maps_b21ca1f; unstructured 45: prereturn_u45_1075982);
-    # thirst 12 and 4 and satiety 4 steps before the turn; drawn after every other file so their numbers keep their draws
-    pcm = os.path.join(R, "main", "act3", "m3_prereturn_consumption_maps", "raw", "interventions",
-                       "prereturn_consumption_maps_b21ca1f")
+    # e_arrival_maps (15 Oct, Fig. 4d; 17 Oct: both measures of Fig. 4b): reached the main water and drunk from any
+    # water by 4 steps after the agent's own turn (follow step lead + 4), treated against noop, per map, patch and seed
     arr_maps = []
     for name, patch, lead in (("water_thirst_lead12", "thirst", 12), ("water_thirst_lead4", "thirst", 4),
                               ("water_satiety_lead4", "satiety", 4)):
@@ -261,13 +247,99 @@ def main(argv=None):
                             ("u45", "unstr_tiles0045")):
             src = {"B": pcs if patch == "satiety" else pc, "s45": pcm, "u64": pcm, "u45": u45}[label]
             for s in range(1, 6):
-                d = pr.pooled(with_parts(one(os.path.join(src, f"mt2_s64_{base}_s{s}_002000_{name}.csv"))))
+                paths = with_parts(one(os.path.join(src, f"mt2_s64_{base}_s{s}_002000_{name}.csv")))
                 for measure in ("reached", "drank"):
-                    arr_maps.append(pr.arrival_table(d, [lead + 4], rng, DRAWS, measure=measure)
-                                    .assign(map=label, lead=lead, seed=s, patch=patch, measure=measure))
-    pd.concat(arr_maps).to_csv(os.path.join(args.out_dir, "e_arrival_maps.csv"), index=False)
-    print(f"wrote b_obs, b_move, c_prereturn, d_where, e_retention, f_retention_training, d_training, e_maps, "
-          f"a_consumption, a_arrival, e_obs_training, e_arrival_maps to {args.out_dir}")
+                    arr_maps.append((dict(map=label, lead=lead, seed=s, patch=patch, measure=measure),
+                                     unit("arrival", u_arrival, paths, steps=(lead + 4,), measure=measure)))
+
+    us = lambda rows: [u for _, u in rows]
+    tagged = lambda r, rows: [r[u.key].assign(**tags) for tags, u in rows]
+
+    def b_obs(r):
+        out = []
+        for tags, u in obs:
+            rows = r[u.key]
+            keep = rows.metric.isin(["drank", "ate"] + [f"{m}_{k}" for m in ("drank", "ate") for k in (4, 8, 16)])
+            out.append(rows[keep & (rows.need == tags["need"])].assign(seed=tags["seed"], patch=tags["patch"]))
+        return pd.concat(out)
+
+    def d_training(r):
+        return pd.concat([r[u.key][r[u.key].arm == "treated"].assign(**tags) for tags, u in train])
+
+    def e_obs_training(r):
+        out = []
+        for tags, u in otr:
+            rows = r[u.key]
+            keep = rows.metric.isin([f"{m}_{k}" for m in ("drank", "ate") for k in (4, 8, 16)])
+            t = {k: v for k, v in tags.items() if k != "need"}
+            out.append(rows[keep & (rows.need == tags["need"])].assign(**t))
+        return pd.concat(out)
+
+    return {
+        "b_obs": (us(obs), b_obs),
+        "b_move": (us(move), lambda r: pd.concat(tagged(r, move))),
+        "c_prereturn": (us(pre), lambda r: pd.concat(tagged(r, pre))),
+        "d_where": (us(where), lambda r: pd.concat(tagged(r, where))),
+        "e_retention": ([], lambda r: retention(R)),
+        "f_retention_training": ([], lambda r: retention_training(R)),
+        "d_training": (us(train), d_training),
+        "e_maps": (us(maps), lambda r: pd.concat(tagged(r, maps))),
+        "a_consumption": (us(cons), lambda r: pd.concat(tagged(r, cons)).pipe(   # agreed last, as before 22 Nov
+            lambda t: t[[c for c in t.columns if c != "agreed"] + ["agreed"]])),
+        "a_arrival": (us(arrival), lambda r: pd.concat(tagged(r, arrival))),
+        "e_obs_training": (us(otr), e_obs_training),
+        "e_arrival_maps": (us(arr_maps), lambda r: pd.concat(tagged(r, arr_maps))),
+    }
+
+
+RETENTION_COLS = ["seed", "body", "target", "level_low", "level_high", "gain_low", "gain_real", "gain_high",
+                  "high_minus_low", "ci_low", "ci_high"]
+
+
+def retention(R):
+    """e_retention: horizon 8, five seeds of B and the main water (no draws here: the intervals are retention.py's)."""
+    ret = sorted(glob.glob(os.path.join(R, "main", "act3", "m3_retention", "raw", "retention_seeds_37bdc8e", "*.csv")))
+    if len(ret) != 5:
+        raise SystemExit(f"expected five retention files, found {len(ret)}")
+    home = sorted(glob.glob(os.path.join(R, "main", "act3", "m3_retention_home", "raw", "retention_home_2b49264", "*.csv")))
+    if len(home) != 5:
+        raise SystemExit(f"expected five main-water retention files, found {len(home)}")
+    r = pd.concat([pd.read_csv(f) for f in ret + home], ignore_index=True)
+    r = r[r.horizon == 8]
+    r["seed"] = r.run.str.extract(r"_s(\d)$")[0].astype(int)
+    if r.duplicated(["seed", "body", "target"]).any():
+        raise SystemExit("e_retention: a seed, body and memory twice")
+    for water in ("home_water", "nearest_water"):   # the count the caption gives: cells where the needy level keeps more
+        cells = r[r.target.isin([water, "nearest_foliage", "past_offset_8", "position"])]
+        print(f"retention, {water} with the other three memories: needy keeps more in "
+              f"{int((cells.gain_low > cells.gain_high).sum())} of {len(cells)} seed x body x memory cells")
+    return r[RETENTION_COLS]
+
+
+def retention_training(R):
+    """f_retention_training (13 Oct): retention over training on the four maps, seeds 1-3, updates 25-2,000
+    (21 Nov: updates 500 and 750 from fill_500_750_1e21be6, same protocol)."""
+    rtm = os.path.join(R, "main", "act3", "m3_retention_training_maps", "raw")
+    rt = sorted(glob.glob(os.path.join(rtm, "retention_training_maps_45cb2dd", "*_age16.csv"))
+                + glob.glob(os.path.join(rtm, "fill_500_750_1e21be6", "retention", "*_age16.csv")))
+    if len(rt) != 108:
+        raise SystemExit(f"expected 108 retention-over-training files (4 maps x 3 seeds x 9 updates), found {len(rt)}")
+    parts = []
+    for f in rt:
+        m = re.search(r"mt2_s64_(\w+?)_s(\d)_(\d{6})_age16\.csv$", os.path.basename(f))
+        if m is None:
+            raise SystemExit(f"unexpected retention file name {f}")
+        d = pd.read_csv(f)
+        parts.append(d[d.horizon == 8].assign(map=MAP_TAGS[m[1]], seed=int(m[2]), ckp=int(m[3])))
+    rt = pd.concat(parts, ignore_index=True)
+    if rt.duplicated(["map", "seed", "ckp", "body", "target"]).any():
+        raise SystemExit("f_retention_training: a cell twice")
+    return rt[["map", "ckp"] + RETENTION_COLS]
+
+
+def main(argv=None):
+    args = parse_args(__doc__, argv)
+    build(outputs(args.results), args)
 
 
 if __name__ == "__main__":

@@ -71,16 +71,18 @@ for known ground act on both; which one was visited more recently does not, so r
 excursions: trips away from the home water (rules in rlmt_repro.drink_sites) and the choices made on them. The view is
 3x3, so any return from a distance needs memory; which memory is the question.
   * trips: a trip starts at the last age t0 at which the home is in view before the agent reaches a Chebyshev distance
-    of `min_distance` from it, and ends at the first of: home in view again ("returned"), a drink elsewhere
-    ("drank_elsewhere"), or the end of the life ("ended"). Returned trips are described by their route from the apex
-    (the farthest point): return steps, efficiency ((Manhattan distance at the apex - 1) / return steps; 1 = straight),
+    of `min_distance` from it, and ends at the first of: beside the home
+    again (one of its four neighbours, where it drinks from it; "returned"), a drink elsewhere
+    ("drank_elsewhere"; a drink elsewhere before min_distance means there is no trip), or the end of the life
+    ("ended"). Returned trips are described by their route from the apex (the turn: the last age at the largest
+    Manhattan distance from the home): return steps, efficiency ((Manhattan distance at the apex - 1) / return steps; 1 = straight),
     and the shares of return steps on cells of the outbound leg (retracing) and on cells never occupied before the
     apex (a new route). Outcome shares are not split by anything seen at the apex: the apex of a trip that ends at
     another water lies next to it by construction;
   * choices: prospective states on trips, every `choice_every` ages. At age t the home is at least `min_distance`
     away, no water is in view, and a water cell seen earlier in the life (not the home, not within 1 of it, out of
     view) lies at least `margin` closer (Manhattan) than the home: the nearest such cell N. Outcome: what happens
-    first after t - home in view, a drink at N, a drink at any other water, or the end of the life. An agent heading
+    first after t - beside the home, a drink at N, a drink at any other water, or the end of the life. An agent heading
     for the nearest remembered water reaches N first; one going home passes it by. States are split by whether N was
     in view since the trip started ("n_seen_this_trip": retracing the outbound leg leads past N, so going home first
     works against retracing) or only before it ("n_seen_before_trip"), and by thirst at t (water <= low_level).
@@ -422,25 +424,50 @@ def excursions(traj, vitals, tiles, min_distance, margin, choice_every):
             continue
         home, bouts = homes[t]
         cheb = np.abs(traj - home).max(1)
+        # A trip starts at the last age the home is in view before t_away and ends beside the home: on one of its four
+        # neighbours, where the agent drinks from it (drink_sites; 22 Nov 2026, before, back in view, which counted
+        # passing it diagonally as a return).
+        beside = np.abs(traj - home).sum(1) == 1
         if cheb[t] > VIEW_RADIUS:
             t += 1
             continue
         away = np.flatnonzero(cheb[t:] >= min_distance)
+        t_away = t + int(away[0]) if len(away) else T
+        # The main water is the trip's at every age of it (23 Nov 2026). A drink before t_away that changes it - at
+        # another water, or one counted for two cells of one water body - restarts the search at that age with the new
+        # main water, also when the agent never gets min_distance from the old one; before, the trip kept the main water
+        # of the age the search started from, and the search stopped there. A trip is thus decided by the ages up to its
+        # t_away, as on_trip (collection/intervene.py) decides it on the life so far.
+        changed = [u for u in range(t + 1, t_away) if not np.array_equal(homes[u][0], home)]
+        if changed:
+            t = changed[0]
+            continue
         if len(away) == 0:
             break
-        t_away = t + int(away[0])
         t0 = t_away - 1 - int(np.argmax(cheb[t:t_away][::-1] <= VIEW_RADIUS))  # last age with the home in view
         home_index = index[(int(home[0]), int(home[1]))]
+        # A drink at another water ends a trip from its start (22 Nov 2026; before, only from t_away): one before the
+        # agent is min_distance out ends it before it was ever that far, so there is no trip, and the search resumes
+        # there. The main water is therefore the same at every age of a trip.
+        elsewhere = [u for u in range(t0 + 1, t_away) if u in drink_cells and home_index not in drink_cells[u]]
+        if elsewhere:
+            t = elsewhere[0]
+            continue
         end, outcome = T - 1, "ended"
         for u in range(t_away, T):
             if u in drink_cells and home_index not in drink_cells[u]:
                 end, outcome = u, "drank_elsewhere"
                 break
-            if cheb[u] <= VIEW_RADIUS:
+            if beside[u]:
                 end, outcome = u, "returned"
                 break
-        apex = t0 + int(np.argmax(cheb[t0:end + 1]))
-        d_apex = int(np.abs(traj[apex] - home).sum())
+        if any(not np.array_equal(homes[u][0], home) for u in range(t0, end)):
+            raise RuntimeError(f"trip from age {t0}: the main water {tuple(home)} changes before its end at {end}")
+        # The turn: the last age at the largest walking (Manhattan) distance from the main water, after which the agent
+        # is never as far again on this trip (22 Nov 2026; before, the first age at the largest Chebyshev distance).
+        manh = np.abs(traj[t0:end + 1] - home).sum(1)
+        apex = t0 + len(manh) - 1 - int(np.argmax(manh[::-1]))
+        d_apex = int(manh[apex - t0])
         trip = {"start": t0, "apex": apex, "end": end, "outcome": outcome, "home_row": int(home[0]),
                 "home_col": int(home[1]), "home_bouts": bouts, "apex_distance": int(cheb[apex]),
                 "water_at_apex": int(levels[apex]), "return_steps": np.nan, "efficiency": np.nan,
@@ -472,7 +499,7 @@ def excursions(traj, vitals, tiles, min_distance, margin, choice_every):
                     if home_index not in drink_cells[v]:
                         first = "drank_elsewhere"
                         break
-                if cheb[v] <= VIEW_RADIUS:
+                if beside[v]:
                     first = "home"
                     break
             choices.append({"age": u, "trip_start": t0, "home_distance": d_home, "nearer_distance": int(d[n]),

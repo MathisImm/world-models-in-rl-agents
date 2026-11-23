@@ -34,6 +34,20 @@ $PY $A/prereturn_variants.py --results "$RESULTS" --out-csv "$RESULTS/prereturn_
   --out-tex "$T/supp_prereturn_variants.tex"
 $PY $A/sample_tables.py --results "$RESULTS" --status "$STATUS" --work-prefix "$WORK_PREFIX" \
   --out-csv "$RESULTS/sample_sizes_runs.csv" --out-tex "$T/supp_samples.tex"
+# the 10-SD write limit and the shadow check on the fades the Act 2 figures draw (Methods, State Edits): skipped,
+# stopped and shadow-drift shares per network
+LIMIT_GROUPS=()
+for item in m2_path_fade m2_path_fade_maps m2_water_fade m2_home_fade m2_home_fade_consumption m2_home_fade_needs \
+            m2_use_training m2_use_1000 m2_use_training_maps; do
+  LIMIT_GROUPS+=(--group "$item=$RESULTS/main/act2/$item/raw/**/*fade*.csv")
+done
+$PY $A/edit_limit_shares.py --without-skip-file exclude --out-csv "$RESULTS/edit_limit_shares.csv" "${LIMIT_GROUPS[@]}" \
+  > /dev/null
+# Methods, Perceived Body: replay agreement of the pre-return runs behind Fig. 4b, c (thirst 12 steps before the turn)
+$PY $A/replay_agreement.py --out-csv "$RESULTS/replay_agreement.csv" \
+  --group "m3_prereturn_consumption=$RESULTS/main/act3/m3_prereturn_consumption/raw/**/*_water_thirst_lead12*.csv" \
+  --group "m3_prereturn_consumption_maps=$RESULTS/main/act3/m3_prereturn_consumption_maps/raw/**/*_water_thirst_lead12*.csv" \
+  --group "m3_prereturn_u45=$RESULTS/main/act3/m3_prereturn_u45/raw/**/*_water_thirst_lead12*.csv" > /dev/null
 $PY $A/sample_by_need.py --figdata "$RESULTS/figdata" --out-csv "$RESULTS/sample_sizes_by_need.csv" \
   --out-tex "$T/supp_need_samples.tex" > /dev/null
 # every number the text wraps as \claim must still match the results; a mismatch stops here

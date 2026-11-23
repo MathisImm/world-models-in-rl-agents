@@ -816,21 +816,26 @@ def test_a_home_offset_edit_may_target_a_trip_and_an_oasis_departure_still_needs
 
     checks = InterventionRollout.__init__
     assert checks is not None
-    with pytest.raises(ValueError, match="oasis_departure, home_trip or pre_return"):
+    with pytest.raises(ValueError, match="oasis_departure, home_trip, pre_return, on_trip or trip_turn"):
         _validate(edit_target="home_offset", eligibility="nearest_water")
     with pytest.raises(ValueError, match="needs --edit-target home_offset"):
         _validate(edit_target="water_offset", eligibility="oasis_departure")
     _validate(edit_target="home_offset", eligibility="home_trip")          # the interchange on a home trip
     _validate(edit_target="home_offset", eligibility="pre_return")         # the main-water fade at the turn home
+    _validate(edit_target="home_offset", eligibility="on_trip")            # the main-water fade on trips (22 Nov)
+    _validate(edit_target="home_offset", eligibility="trip_turn")          # the fade before a trip's turn (22 Nov)
     import inspect
     src = inspect.getsource(InterventionRollout)
-    assert 'eligibility not in ("oasis_departure", "home_trip", "pre_return")' in src   # _validate mirrors the guard
+    assert ('eligibility not in ("oasis_departure", "home_trip", "pre_return", "on_trip",\n'
+            '                                                                "trip_turn")') in src   # _validate mirrors it
 
 
 def _validate(edit_target, eligibility):
     """The two rules as InterventionRollout applies them, without building a rollout."""
-    if edit_target == "home_offset" and eligibility not in ("oasis_departure", "home_trip", "pre_return"):
-        raise ValueError("--edit-target home_offset needs --eligibility oasis_departure, home_trip or pre_return")
+    if edit_target == "home_offset" and eligibility not in ("oasis_departure", "home_trip", "pre_return", "on_trip",
+                                                            "trip_turn"):
+        raise ValueError("--edit-target home_offset needs --eligibility oasis_departure, home_trip, pre_return, "
+                         "on_trip or trip_turn")
     if eligibility == "oasis_departure" and edit_target != "home_offset":
         raise ValueError("--eligibility oasis_departure needs --edit-target home_offset")
 
@@ -843,6 +848,7 @@ def test_the_run_writes_every_episode_as_it_finishes_and_keeps_no_rows(tmp_path)
     from rlmt_repro.collection.intervene import InterventionRollout
 
     self = object.__new__(InterventionRollout)
+    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start, 22 Nov)
     self.fade_hold = None
     self.max_whitened = 10.0
     self.max_path_collinearity = None
@@ -879,6 +885,7 @@ def test_a_continuation_runs_only_the_remaining_episodes(tmp_path):
     from rlmt_repro.collection.intervene import InterventionRollout
 
     self = object.__new__(InterventionRollout)
+    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start, 22 Nov)
     self.fade_hold, self.max_whitened, self.max_path_collinearity = None, 10.0, None
     self.state_cov = self.state_mean = None
     self.require_approach, self.approach_margin, self.max_distance = False, 0.5, None
@@ -981,6 +988,7 @@ def test_the_row_records_eating_next_to_drinking():
     from rlmt_repro.collection.intervene import InterventionRollout
 
     self = object.__new__(InterventionRollout)
+    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start, 22 Nov)
     self.fade_hold = None
     self.max_whitened = 10.0
     self.max_path_collinearity = None
@@ -1037,6 +1045,7 @@ def test_the_natural_read_out_trace_is_one_array_per_tick_and_reaches_the_row():
     from rlmt_repro.collection.intervene import InterventionRollout
 
     self = object.__new__(InterventionRollout)
+    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start, 22 Nov)
     self.fade_hold = None
     self.max_whitened = 10.0
     self.max_path_collinearity = None
@@ -1161,6 +1170,10 @@ def test_pre_return_requires_replay():
     from rlmt_repro.collection.intervene import InterventionRollout
     src = inspect.getsource(InterventionRollout.__init__)
     assert 'eligibility == "pre_return" and not replay' in src
+    assert "trip_turn" in ELIGIBILITY
+    assert "--eligibility trip_turn needs --replay" in src
+    assert "--eligibility trip_turn follows trips from the main water: it needs a water target" in src
+    assert "--eligibility trip_turn fixes its event from the trip" in src
 
 
 def test_a_relative_fade_hold_writes_nothing_at_alpha_zero_and_follows_the_current_read_out_otherwise():
@@ -1496,3 +1509,145 @@ def test_the_shadow_gap_log_records_every_check_before_the_guard_stops(tmp_path)
     assert event["shadow_gap_max"] > 1e-3 and event["shadow_gap_step"] == 2      # recorded, no stop
     lines = open(self.shadow_gap_log).read().splitlines()
     assert len(lines) == 3 and lines[1].startswith("7,2,2,fade_000,") and lines[2].split(",")[5] == "0"
+
+
+def _life(moves, start, tiles, drink_at):
+    """Positions and (health, food, water) per age: water falls by 1 a step and rises by 10 at the ages in drink_at."""
+    import numpy as np
+
+    traj, water = [start], [50]
+    for age, (dr, dc) in enumerate(moves, 1):
+        traj.append((traj[-1][0] + dr, traj[-1][1] + dc))
+        water.append(water[-1] + 10 if age in drink_at else water[-1] - 1)
+    return [tuple(p) for p in traj], [(100, 100, w) for w in water]
+
+
+def test_on_trip_is_open_until_the_agent_drinks_elsewhere_or_sees_the_main_water_again():
+    import numpy as np
+
+    from rlmt_repro.collection.intervene import open_trip_start
+
+    tiles = np.full((20, 20), 2)
+    tiles[2, 2] = tiles[12, 8] = 1                                    # the main water and another
+    out = [(1, 0)] * 7                                                # (3, 2) -> (10, 2)
+    traj, vit = _life([(0, 0)] + out, (3, 2), tiles, {1})             # drinks at the main water, then leaves
+    assert open_trip_start(traj[:4], vit[:4], tiles) is None          # 2 tiles away: no trip found yet
+    start, home = open_trip_start(traj, vit, tiles)
+    assert home == (2, 2) and start == 1                              # last age with the main water in view
+    over = [(0, 1)] * 6 + [(1, 0)]                                    # to (11, 8), next to the other water
+    traj2, vit2 = _life([(0, 0)] + out + over + [(0, 0), (-1, 0)], (3, 2), tiles, {1, 16})
+    assert open_trip_start(traj2[:16], vit2[:16], tiles) is not None
+    assert open_trip_start(traj2[:17], vit2[:17], tiles) is None      # drank at the other water: the trip ended
+    assert open_trip_start(traj2, vit2, tiles) is None                # and does not reopen out there
+    back = [(-1, 0)] * 6                                              # (10, 2) -> (4, 2), then (3, 2): in view
+    traj3, vit3 = _life([(0, 0)] + out + back + [(-1, 0)], (3, 2), tiles, {1})
+    assert open_trip_start(traj3, vit3, tiles) is None                # back in view: returned
+
+
+def test_on_trip_on_the_life_so_far_equals_the_trips_found_in_hindsight():
+    import numpy as np
+
+    from rlmt_repro.collection.intervene import TRIP_MIN_DISTANCE, open_trip_start
+    from rlmt_repro.drink_sites import DrinkMemory
+    from rlmt_repro.probing.behaviour import excursions
+
+    rng = np.random.default_rng(1)
+    tiles = np.full((30, 30), 2)
+    for r, c in ((3, 3), (3, 20), (15, 10), (25, 25), (24, 4)):
+        tiles[r, c] = 1
+    water = {(int(r), int(c)) for r, c in np.argwhere(tiles == 1)}
+    checked, answers, outcomes = 0, set(), set()
+    for life in range(12):
+        pos, traj, vit, level = (3, 4), [(3, 4)], [(100, 100, 50)], 50
+        for age in range(1, 400):
+            step = [(0, 1), (0, -1), (1, 0), (-1, 0), (0, 0)][rng.integers(5) if rng.random() < 0.4 else life % 4]
+            if rng.random() < 0.5:
+                step = [(0, 1), (0, -1), (1, 0), (-1, 0)][rng.integers(4)]
+            new = (min(29, max(0, pos[0] + step[0])), min(29, max(0, pos[1] + step[1])))
+            near_before = any(abs(pos[0] - r) + abs(pos[1] - c) == 1 for r, c in water)   # drinks from 4 neighbours
+            level = level + 10 if near_before and rng.random() < 0.7 else level - 1
+            pos = new
+            traj.append(pos)
+            vit.append((100, 100, level))
+        trips, _ = excursions(np.array(traj), np.array(vit), tiles, TRIP_MIN_DISTANCE, 1, 10 ** 9)
+        outcomes |= {t["outcome"] for t in trips}
+        memory, levels = DrinkMemory(), [v[2] for v in vit]
+        for u in range(1, len(traj)):
+            if levels[u] > levels[u - 1]:
+                memory.drink(u, traj[u - 1], water)
+            home = memory.home()
+            if home is None or max(abs(traj[u][0] - home[0][0]), abs(traj[u][1] - home[0][1])) < TRIP_MIN_DISTANCE:
+                continue
+            hindsight = any(t["start"] <= u and (u < t["end"] or (t["outcome"] == "ended" and u <= t["end"]))
+                            for t in trips)
+            assert (open_trip_start(traj[:u + 1], vit[:u + 1], tiles) is not None) == hindsight, (life, u)
+            checked += 1
+            answers.add(hindsight)
+    assert checked > 500 and answers == {True, False} and {"returned", "drank_elsewhere"} <= outcomes
+
+
+def _trip_tiles():
+    import numpy as np
+
+    tiles = np.full((40, 40), 2)
+    tiles[2, 2] = tiles[30, 30] = 1                                   # the main water and another, far away
+    return tiles
+
+
+def test_trip_turn_fires_lead_steps_before_the_turn_of_a_returned_trip_found_by_excursions():
+    import numpy as np
+
+    from rlmt_repro.collection.intervene import TRIP_MIN_DISTANCE, trip_turn_choice
+    from rlmt_repro.probing.behaviour import excursions
+
+    tiles = _trip_tiles()
+    out, back = [(1, 0)] * 15, [(-1, 0)] * 15                         # (3, 2) -> (18, 2) -> (3, 2): back in view
+    traj, vit = _life([(0, 0)] + out + back, (3, 2), tiles, {1})
+    trips, _ = excursions(np.array(traj), np.array(vit), tiles, TRIP_MIN_DISTANCE, 1, 10 ** 9)
+    assert [t["outcome"] for t in trips] == ["returned"]
+    rng = np.random.default_rng(0)
+    age, trip = trip_turn_choice(traj, vit, tiles, 12, lambda a: True, rng)
+    assert trip["apex"] == 16 and age == 4 and trip["start"] == 1   # the turn is excursions' apex; 4 > start 1
+    assert (trip["home_row"], trip["home_col"]) == (2, 2)
+    assert trip_turn_choice(traj, vit, tiles, 15, lambda a: True, rng) is None      # 16 - 15 = 1: the trip's start
+    assert trip_turn_choice(traj, vit, tiles, 12, lambda a: a != 4, rng) is None    # the step admits no event
+    away, vit_away = _life([(0, 0)] + out, (3, 2), tiles, {1})                     # never comes back: no turn
+    assert trip_turn_choice(away, vit_away, tiles, 4, lambda a: True, rng) is None
+
+
+def test_trip_turn_never_draws_a_trip_whose_main_water_changed_on_the_way_out():
+    """A drink at another water ends a trip from its start (behaviour.excursions, 22 Nov): two visits beside the way
+    out make that water the main water, so there is no trip from the first one, only a later trip from the second."""
+    import numpy as np
+
+    from rlmt_repro.collection.intervene import trip_turn_choice
+
+    tiles = _trip_tiles()
+    tiles[5, 1] = 1                                                   # beside (5, 2), 3 tiles from the main water
+    moves = ([(0, 0), (1, 0), (1, 0), (0, 0), (-1, 0), (0, 0), (0, 0), (1, 0), (0, 0)]   # two visits at (5, 1)
+             + [(1, 0)] * 13 + [(-1, 0)] * 15)                        # (5, 2) -> (18, 2) -> (3, 2)
+    traj, vit = _life(moves, (3, 2), tiles, {1, 4, 9})
+    assert traj[3] == traj[8] == (5, 2) and traj[22] == (18, 2) and traj[-1] == (3, 2)
+    assert trip_turn_choice(traj, vit, tiles, 12, lambda a: True, np.random.default_rng(0)) is None
+    age, trip = trip_turn_choice(traj, vit, tiles, 8, lambda a: True, np.random.default_rng(0))
+    assert (trip["home_row"], trip["home_col"], trip["start"], trip["apex"], age) == (5, 1, 10, 22, 14)
+    traj, vit = _life(moves, (3, 2), tiles, {1})                      # the same way without the two drinks
+    age, trip = trip_turn_choice(traj, vit, tiles, 12, lambda a: True, np.random.default_rng(0))
+    assert (trip["home_row"], trip["home_col"], trip["start"], age) == (2, 2, 1, trip["apex"] - 12)
+
+
+def test_trip_turn_draws_each_qualifying_trip_and_only_those():
+    import numpy as np
+
+    from rlmt_repro.collection.intervene import TRIP_MIN_DISTANCE, trip_turn_choice
+    from rlmt_repro.probing.behaviour import excursions
+
+    tiles = _trip_tiles()
+    leg = [(1, 0)] * 14 + [(-1, 0)] * 14 + [(0, 0)]                   # out to 14 tiles and back, a pause
+    short = [(1, 0)] * 6 + [(-1, 0)] * 6 + [(0, 0)]                   # out to 7: its turn is too close to its start
+    traj, vit = _life([(0, 0)] + leg + short + leg + leg, (3, 2), tiles, {1})
+    trips, _ = excursions(np.array(traj), np.array(vit), tiles, TRIP_MIN_DISTANCE, 1, 10 ** 9)
+    assert [t["outcome"] for t in trips] == ["returned"] * 4
+    drawn = {trip_turn_choice(traj, vit, tiles, 12, lambda a: True, np.random.default_rng(k))[1]["start"]
+             for k in range(60)}
+    assert drawn == {t["start"] for t in trips if t["apex"] - t["start"] > 12} and len(drawn) == 3

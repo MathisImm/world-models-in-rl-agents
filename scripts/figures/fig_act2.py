@@ -154,7 +154,7 @@ def main(argv=None):
     # the share is undefined in 17 of the 48 seed and need cells (necessity.share_accounted: its gap interval includes
     # zero); from 100 on it is defined everywhere and near 1 (text). Forward progress per arm: supplement.
     ax = fig.add_subplot(r2[0])
-    TRAIN_MAPS, ckps = ("B", "s45", "u64", "u45"), [25, 50, 100, 200, 400, 1000, 2000]
+    TRAIN_MAPS, ckps = ("B", "s45", "u64", "u45"), [25, 50, 100, 200, 400, 500, 750, 1000, 2000]
     arms = needs_mean(dm[dm.arm.isin(["fade_000", "fade_100"])], ["map", "ckp", "arm"])
     lost = arms.pivot_table(index=["map", "ckp", "seed"], columns="arm", values="value")
     lost = (lost.fade_000 - lost.fade_100).rename("value").reset_index()

@@ -33,6 +33,15 @@ def _csv(results, rel):
     return pd.read_csv(path)
 
 
+def _replay_agreement(r):
+    """replay_agreement.csv: the 20 runs behind Fig. 4b, c (four map types x five seeds, thirst 12 before the turn)."""
+    d = _csv(r, "replay_agreement.csv")
+    maps = d.run.str.replace(r"_s\d+$", "", regex=True)
+    if len(d) != 20 or maps.nunique() != 4 or (maps.value_counts() != 5).any() or set(d.design) != {"water_thirst_lead12"}:
+        raise ValueError(f"replay_agreement.csv: expected four map types x five seeds of water_thirst_lead12, got {len(d)} rows")
+    return d
+
+
 def rng(values, scale=1.0, absolute=False):
     """[min, max] of a series, scaled (points: 100) and optionally as magnitudes; refuses an empty series."""
     v = np.asarray(values, float) * scale
@@ -832,6 +841,7 @@ A1 = "main.tex, Act 1"
 A2 = "main.tex, Act 2"
 A3 = "main.tex, Act 3"
 S = "supplements.tex"
+M = "main.tex, Methods"
 CLAIMS = {
     # Act 1, what the agents do (d_returns: B against the memoryless control at 2,000; a5_survival)
     "a1.returns.B": (A1, "trips returned to the main water, trained, %", lambda r: _returns(r, "B", "share_returned")),
@@ -1106,6 +1116,17 @@ CLAIMS = {
                                   _retention_real_between),
     "a3.retention.path2000": (A3, "8-step path over training: needy minus sated at 2,000, map means",
                               lambda r: rng(_retention_training_2000(r, "past_offset_8"))),
+    # Methods, State Edits: the 10-SD write limit on the fades of the Act 2 figures (edit_limit_shares.csv), per network
+    "m.limit.skipped": (M, "events skipped before the edit was drawn, % per network, range",
+                        lambda r: rng(_csv(r, "edit_limit_shares.csv").skipped_share, 100)),
+    "m.limit.ended": (M, "events whose edit stopped at the limit, % per network, largest",
+                      lambda r: [rng(_csv(r, "edit_limit_shares.csv").ended_share, 100)[1]]),
+    "m.shadow.flagged": (M, "alpha = 0 events drifting more than 1e-3 from the shadow, % per network, largest",
+                         lambda r: [rng(_csv(r, "edit_limit_shares.csv").shadow_share, 100)[1]]),
+    # Methods, Perceived Body: the replayed pre-return run repeated the unpatched one up to the patch (Fig. 4b, c runs;
+    # replay_agreement.csv), % of events per run, range
+    "m.replay.agreed": (M, "pre-return events whose replay agreed with the unpatched run up to the patch, % per run",
+                        lambda r: rng(_replay_agreement(r).agreed_share, 100)),
     # supplement
     "s.samples.continued": (S, "shards completed by a continuation", lambda r: [int(_csv(r, "sample_sizes_runs.csv").continued.sum())]),
     "s.phase.means": (S, "phase table: means over seeds, thirsty and hungry", lambda r: rng(
@@ -1392,6 +1413,9 @@ TREE = {
     "s.turnmodel": "III.4.b", "s.pretrain": "L2.5.b", "s.gates": "III.5.d", "s.ladder": "III.5.c", "s.ladder5000": "III.5.b",
     "s.var": "III.1.c", "s.param.broken_control": "I.1.d", "s.param.ladder_dose": "III.5.c", "s.wtrain": "L2.5.b", "s.mapsB": "III.1.h", "s.mapsN": "III.1.h",
     "s.behaviour": "I.5.e", "s.pfade": "II.2.h",
+    "m.limit": "R.6",
+    "m.shadow": "R.6",
+    "m.replay": "III.1.g",
 }
 
 

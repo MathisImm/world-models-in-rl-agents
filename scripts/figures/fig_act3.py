@@ -218,7 +218,7 @@ def main(argv=None):
     # e (15 Oct): retention of the 8-step path over training (the trace of Acts 1-2), water level, needy minus sated, one
     # line per map (hue, as in Fig. 2d), mean +- s.d. over seeds 1-3, the band and dots of Fig. 2d; wide, as Fig. 3d. The
     # main water over training (e until 15 Oct, with this as f) is in the supplement's retention-over-training figure
-    RT_MAPS, RT_CKPS = ("B", "s45", "u64", "u45"), [25, 50, 100, 200, 400, 1000, 2000]
+    RT_MAPS, RT_CKPS = ("B", "s45", "u64", "u45"), [25, 50, 100, 200, 400, 500, 750, 1000, 2000]
     ax = fig.add_subplot(r2[1])
     sub = rt[(rt.body == "water") & (rt.target == "past_offset_8")]
     for m in RT_MAPS:

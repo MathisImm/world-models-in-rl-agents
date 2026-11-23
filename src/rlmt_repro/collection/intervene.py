@@ -331,7 +331,71 @@ def nearest_remembered(seen, position):
     return offsets[best].astype(np.float64), int(distances[best])
 
 
-ELIGIBILITY = ("nearest_water", "nearest_foliage", "home_trip", "oasis_departure", "pre_return", "walking")
+ELIGIBILITY = ("nearest_water", "nearest_foliage", "home_trip", "oasis_departure", "pre_return", "walking", "on_trip",
+               "trip_turn")
+# on_trip (22 Nov 2026): home_trip's conditions, and the agent is on a trip from its main water as the Methods define
+# it (Needs, Main Water and Trips) - probing.behaviour.excursions, the function behind the trips of Fig. 2, run on the
+# agent's life so far, finds an open trip at this step. home_trip alone also admits agents that have drunk elsewhere
+# since leaving the main water (for whom the trip has ended) and is kept unchanged for the runs collected with it.
+TRIP_MIN_DISTANCE = 4   # a trip reaches 4 tiles (Chebyshev) from the main water (Methods; behaviour.py --min-distance 4)
+
+
+def open_trip_start(track, vitals_track, tiles, min_distance=TRIP_MIN_DISTANCE):
+    """(start age, main-water cell) of the trip the agent is on at the last age of its life so far, else None.
+
+    track: positions per age from spawn; vitals_track: (health, food, water) per age. The trip is the last one
+    behaviour.excursions finds on these ages, if it is still open there (outcome "ended" at the last age: neither back
+    beside the main water nor drunk elsewhere). At ages at least min_distance (Chebyshev) from the main water this
+    is the hindsight answer: whether a trip covers an age depends only on earlier ages."""
+    from ..probing.behaviour import excursions   # imported here: only this rule needs it
+    if any(p is None for p in track) or len(track) != len(vitals_track):
+        raise ValueError("on_trip needs a position and vitals at every age of the life")
+    trips, _ = excursions(np.asarray(track, dtype=np.int64), np.asarray(vitals_track, dtype=np.int64), tiles,
+                          min_distance, 1, 10 ** 9)
+    if not trips or trips[-1]["outcome"] != "ended" or trips[-1]["end"] != len(track) - 1:
+        return None
+    return trips[-1]["start"], (trips[-1]["home_row"], trips[-1]["home_col"])
+
+
+# trip_turn (22 Nov 2026): the pre-return design on trips. pre_return fires lead_steps before natural_apex, the last
+# farthest step (Manhattan) of the whole unintervened life from the main water it has at the end, which need not lie on
+# a trip or start a return. trip_turn takes the trips probing.behaviour.excursions finds on the unintervened life - the
+# trips of Fig. 2 and the Methods (Needs, Main Water and Trips) - and fires lead_steps before the turn of one returned
+# trip, drawn at random per agent among the trips on which that step lies after the trip's start and admits an event.
+# pre_return is kept unchanged for the runs collected with it.
+TRIP_TURN_FIELDS = ("trip_start", "trip_apex", "trip_end", "trip_apex_distance", "trip_home_row", "trip_home_col",
+                    "event_row", "event_col")   # logged with every trip_turn event (the trip; where the agent stood)   # logged with every trip_turn event
+TRIP_TURN_STREAM = 7   # the stream of the per-episode generator that draws the trip (independent of self.rng)
+
+
+def trip_turn_choice(track, vitals_track, tiles, lead_steps, admissible, rng):
+    """(event age, trip) for one unintervened life, or None when no trip qualifies.
+
+    The trips are those behaviour.excursions finds on the whole life (TRIP_MIN_DISTANCE, as everywhere); a trip
+    qualifies when it returned beside its main water, the step lead_steps before its turn (the trip's apex) lies
+    after its start - so the main water is out of view and the agent is on the trip - and admissible(age) holds
+    there. One qualifying trip is drawn uniformly with rng. The main water is the trip's at every age of it
+    (excursions ends a trip at any drink elsewhere); this is checked, not assumed."""
+    from ..probing.behaviour import WATER, _home_track, excursions   # imported here: only the trip rules need them
+    if lead_steps < 1:
+        raise ValueError(f"trip_turn needs lead_steps >= 1, got {lead_steps}")
+    if any(p is None for p in track) or len(track) != len(vitals_track):
+        raise ValueError("trip_turn needs a position and vitals at every age of the life")
+    traj, life = np.asarray(track, dtype=np.int64), np.asarray(vitals_track, dtype=np.int64)
+    trips, _ = excursions(traj, life, tiles, TRIP_MIN_DISTANCE, 1, 10 ** 9)
+    water = {(int(r), int(c)) for r, c in np.argwhere(tiles == WATER)}
+    homes = _home_track(traj, life, water, np.flatnonzero(np.diff(life[:, 2]) > 0) + 1)   # as excursions reads them
+    ok = [t for t in trips if t["outcome"] == "returned" and t["apex"] - lead_steps > t["start"]
+          and admissible(t["apex"] - lead_steps)]
+    for t in ok:
+        home = homes[t["apex"] - lead_steps]
+        if home is None or tuple(int(v) for v in home[0]) != (t["home_row"], t["home_col"]):
+            raise RuntimeError(f"trip from {t['start']}: the main water at age {t['apex'] - lead_steps} is "
+                               f"{None if home is None else home[0]}, not the trip's {(t['home_row'], t['home_col'])}")
+    if not ok:
+        return None
+    trip = ok[int(rng.integers(len(ok)))]
+    return trip["apex"] - lead_steps, trip
 EXPERIMENTS = ("swap", "edit", "erase", "transplant", "interchange", "obs_patch", "fade", "body")
 # How much of the read-out's value a fade arm removes, replacing it with the value of the average state.
 FADE_ALPHAS = (0.0, 0.25, 0.5, 0.75, 1.0)
@@ -829,9 +893,9 @@ class InterventionRollout(EpisodeCollector):
             raise ValueError(f"eligibility must be one of {ELIGIBILITY}, got {eligibility!r}")
         if eligibility == "oasis_departure" and experiment != "edit":
             raise ValueError("--eligibility oasis_departure is implemented for the edit experiment only")
-        if eligibility == "home_trip" and experiment not in ("edit", "swap", "interchange", "obs_patch",
-                                                              "fade", "body"):
-            raise ValueError(f"--eligibility home_trip is not implemented for {experiment}")
+        if eligibility in ("home_trip", "on_trip") and experiment not in ("edit", "swap", "interchange", "obs_patch",
+                                                                          "fade", "body"):
+            raise ValueError(f"--eligibility {eligibility} is not implemented for {experiment}")
         if cross_need and (experiment not in ("swap", "interchange") or len(set(needs)) != 2):
             raise ValueError("--cross-need needs --experiment swap or interchange and exactly two --needs")
         if (experiment == "obs_patch") != (patch_steps > 0 and patch_value is not None):
@@ -869,6 +933,14 @@ class InterventionRollout(EpisodeCollector):
         self.sham_hold = sham_hold
         if eligibility == "pre_return" and not replay:
             raise ValueError("--eligibility pre_return needs --replay: the apex comes from the unintervened run")
+        if eligibility == "trip_turn":
+            if not replay:
+                raise ValueError("--eligibility trip_turn needs --replay: the trips come from the unintervened run")
+            if self.resource != "water":
+                raise ValueError("--eligibility trip_turn follows trips from the main water: it needs a water target")
+            if max_distance is not None or require_approach or max_path_collinearity is not None:
+                raise ValueError("--eligibility trip_turn fixes its event from the trip: --max-distance, "
+                                 "--require-approach and --max-path-collinearity would drop drawn trips")
         if freeze_actions and not replay:
             raise ValueError("--freeze-actions replays the natural episode's actions: it needs --replay")
         if freeze_actions and experiment not in ("edit", "erase", "interchange"):
@@ -910,14 +982,19 @@ class InterventionRollout(EpisodeCollector):
         self.state_chol_h = None if self.state_cov_h is None else np.linalg.cholesky(self.state_cov_h)
         self._moves = {}
         self.cross_need, self.patch_steps, self.patch_value, self.replay = cross_need, patch_steps, patch_value, replay
-        self.lead_steps, self._natural_apex = lead_steps, {}
+        self.lead_steps, self._natural_apex, self._trip_turn = lead_steps, {}, {}
         self._record_only, self._natural_track, self._track = False, {}, {}
         # pre_return reads the main water as home_trip does (home_trip_target): the fade at the turn home (20 Oct)
-        if edit_target == "home_offset" and eligibility not in ("oasis_departure", "home_trip", "pre_return"):
-            raise ValueError("--edit-target home_offset needs --eligibility oasis_departure, home_trip or pre_return")
+        if edit_target == "home_offset" and eligibility not in ("oasis_departure", "home_trip", "pre_return", "on_trip",
+                                                                "trip_turn"):
+            raise ValueError("--edit-target home_offset needs --eligibility oasis_departure, home_trip, pre_return, "
+                             "on_trip or trip_turn")
         if eligibility == "oasis_departure" and edit_target != "home_offset":
             raise ValueError("--eligibility oasis_departure needs --edit-target home_offset")
         self.eligibility = eligibility
+        if eligibility == "on_trip" and min_distance < TRIP_MIN_DISTANCE:
+            raise ValueError(f"--eligibility on_trip needs --min-distance >= {TRIP_MIN_DISTANCE}: nearer, an agent that "
+                             f"has just left is on a trip in hindsight but not yet on its life so far")
         self._drinks, self._eats, self._previous, self.foliage_cells = {}, {}, {}, set()
         if experiment not in EXPERIMENTS:
             raise ValueError(f"experiment must be one of {EXPERIMENTS}, got {experiment!r}")
@@ -1043,10 +1120,22 @@ class InterventionRollout(EpisodeCollector):
         cell = (int(round(start[0] + own[0])), int(round(start[1] + own[1])))
         return cell not in self._depleted()
 
-    def _eligible(self, aid, seen, position, vitals, age, heading=(0, 0), seen_foliage=None, path=None):
-        """(need, offset, distance, age, heading) when the agent may be intervened on now, else None. The offset is to
-        the nearest remembered cell of the experiment's resource - water by default, foliage with --eligibility
-        nearest_foliage - or with --eligibility home_trip to the home water on a trip."""
+    def _draw_trip_turns(self, ep):
+        """{agent: (event age, trip)} on the unintervened run just recorded (trip_turn_choice), one draw per agent in
+        agent order from a generator seeded by the collection seed and the episode."""
+        rng = np.random.default_rng([self.collection_seed, ep, TRIP_TURN_STREAM])
+        out = {}
+        for aid in sorted(self._track):
+            track, life = self._track[aid], self._vitals_track.get(aid, [])
+            chosen = trip_turn_choice(track, life, self._tiles, self.lead_steps,
+                                      lambda age: self._admissible(track[age], life[age], age) is not None, rng)
+            if chosen is not None:
+                out[aid] = chosen
+        return out
+
+    def _admissible(self, position, vitals, age):
+        """The agent's need class when every rule may intervene on it here, else None: a need class in --needs, at
+        least --min-age, and the experiment's resource out of view (trip_turn checks its drawn step with it too)."""
         need = need_class(vitals, self.low_level, self.high_level)
         if need is None or need not in self.needs or age < self.min_age:
             return None
@@ -1054,6 +1143,15 @@ class InterventionRollout(EpisodeCollector):
             in_view = self.foliage_cells if self.resource == "foliage" else self.water_cells
             if any(abs(r - position[0]) <= VIEW_RADIUS and abs(c - position[1]) <= VIEW_RADIUS for r, c in in_view):
                 return None  # the resource is in view: the agent does not need its memory
+        return need
+
+    def _eligible(self, aid, seen, position, vitals, age, heading=(0, 0), seen_foliage=None, path=None):
+        """(need, offset, distance, age, heading) when the agent may be intervened on now, else None. The offset is to
+        the nearest remembered cell of the experiment's resource - water by default, foliage with --eligibility
+        nearest_foliage - or with --eligibility home_trip to the home water on a trip."""
+        need = self._admissible(position, vitals, age)
+        if need is None:
+            return None
         if self.eligibility == "walking":
             # Where it stood 8 steps ago, for an agent that actually got somewhere: below --min-distance (Manhattan)
             # there is no trace worth removing, and standing agents would dilute every outcome.
@@ -1067,7 +1165,7 @@ class InterventionRollout(EpisodeCollector):
             offset, distance = nearest_remembered(seen_foliage, position)
             if offset is None or distance < self.min_distance:
                 return None
-        elif self.eligibility == "home_trip":
+        elif self.eligibility in ("home_trip", "on_trip"):
             offset, distance = home_trip_target(self._drinks[aid], position, self.min_distance)
             if offset is None:
                 return None
@@ -1077,6 +1175,15 @@ class InterventionRollout(EpisodeCollector):
                 return None                            # fires once per agent, lead_steps before it turns around
             sites = self._eats if self.resource == "foliage" else self._drinks
             offset, distance = home_trip_target(sites[aid], position, 0)
+            if offset is None:
+                return None
+        elif self.eligibility == "trip_turn":
+            chosen = self._trip_turn.get(aid)
+            if chosen is None or age != chosen[0]:
+                return None                            # fires once per agent, lead_steps before its drawn trip turns
+            # The main water read here is the replay's; it is the drawn trip's wherever the replay repeats the
+            # unintervened run up to this step (replay_prefix_ok; the trip's cell is logged to check it).
+            offset, distance = home_trip_target(self._drinks[aid], position, 0)
             if offset is None:
                 return None
         elif self.eligibility == "oasis_departure":
@@ -1094,6 +1201,14 @@ class InterventionRollout(EpisodeCollector):
             return None
         if not self._approaching(offset, path):
             return None
+        if self.eligibility == "on_trip":   # last: the costliest check
+            trip = open_trip_start(self._track[aid], self._vitals_track[aid], self._tiles)
+            if trip is None:
+                return None
+            if trip[1] != tuple(self._drinks[aid].home()[0]):
+                raise RuntimeError(f"agent {aid} at age {age}: the open trip's main water {trip[1]} is not the "
+                                   f"current one {self._drinks[aid].home()[0]}")
+            self._trip_start[aid] = trip[0]
         return need, offset, distance, age, heading
 
     def _pairs(self, eligible):
@@ -1771,7 +1886,9 @@ class InterventionRollout(EpisodeCollector):
                   + [f"shadow_{k}_d{axis}" for k in range(1, self.follow_steps + 1) for axis in ("r", "c")]
                   + [f"nat_decoded_{k}_d{axis}" for k in range(1, self.follow_steps + 1) for axis in ("r", "c")]
                   + [f"{who}cf_d{axis}_{k}" for who in ("", "donor_") for k in range(1, self.follow_steps + 1)
-                     for axis in ("r", "c")])
+                     for axis in ("r", "c")]
+                  + (["trip_start"] if self.eligibility == "on_trip" else [])   # the age the trip began (on_trip)
+                  + (list(TRIP_TURN_FIELDS) if self.eligibility == "trip_turn" else []))
         os.makedirs(os.path.dirname(os.path.abspath(out_csv)), exist_ok=True)
         written = 0
         # One episode's rows are written and dropped before the next begins: a long interchange run with 16 follow
@@ -1791,6 +1908,8 @@ class InterventionRollout(EpisodeCollector):
                         for aid, track in self._natural_track.items() if aid in sites}
                     self._natural_home = {aid: (sites[aid].home() or (None,))[0]
                                           for aid in self._natural_apex if aid in sites}
+                    if self.eligibility == "trip_turn":
+                        self._trip_turn = self._draw_trip_turns(ep)
                     self._natural_actions = dict(self._episode_actions)
                     self._natural_decoded = self._episode_decoded
                     self._episode_decoded = {}
@@ -1818,6 +1937,7 @@ class InterventionRollout(EpisodeCollector):
         torch.manual_seed(env_seed)
         obs, _ = self.env.reset(seed=env_seed)
         tiles = np.asarray(self.realm.map.repr)
+        self._tiles, self._vitals_track, self._trip_start = tiles, {}, {}   # on_trip, trip_turn: the life so far
         self.water_cells = [tuple(int(v) for v in cell) for cell in np.argwhere(tiles == WATER)]
         self.foliage_cells = {tuple(int(v) for v in cell) for cell in np.argwhere(tiles == FOLIAGE)}
         self.free = passable(tiles)
@@ -1848,6 +1968,8 @@ class InterventionRollout(EpisodeCollector):
             self._update_seen_foliage(seen_foliage[aid], positions[aid], 0)
             explored[aid] = [positions[aid][0], positions[aid][1], 1]
             self._track[aid] = [positions[aid]]
+            if self.eligibility in ("on_trip", "trip_turn"):
+                self._vitals_track[aid] = [vitals[aid]]
         apply = {"swap": self._apply_swap, "edit": self._apply_edit, "erase": self._apply_erase,
                  "transplant": self._apply_transplant, "interchange": self._apply_interchange,
                  "fade": self._apply_fade, "body": self._apply_body}
@@ -1879,6 +2001,10 @@ class InterventionRollout(EpisodeCollector):
                 track = self._track.setdefault(aid, [])
                 track.extend([None] * (tick - len(track)))  # an agent missing from earlier ticks (never expected)
                 track.append(positions[aid])
+                if self.eligibility in ("on_trip", "trip_turn"):
+                    life = self._vitals_track.setdefault(aid, [])
+                    life.extend([None] * (tick - len(life)))
+                    life.append(vitals[aid])
             held, followed = [], []
             for event in pending:  # follow the intervened agents
                 aid = event["agent"]
@@ -2027,6 +2153,13 @@ class InterventionRollout(EpisodeCollector):
                 event.update(tick=tick, start=positions[event["agent"]], steps=[], drank=False, ate=False, decoded=[],
                              water_before=vitals[event["agent"]][2], food_before=vitals[event["agent"]][1], episode=ep,
                              prior_events=sum(1 for e in events + pending if e["tick"] < tick))
+                if self.eligibility == "on_trip":
+                    event["trip_start"] = self._trip_start[event["agent"]]
+                if self.eligibility == "trip_turn":
+                    trip = self._trip_turn[event["agent"]][1]
+                    event.update({f"trip_{k}": trip[k] for k in ("start", "apex", "end", "apex_distance", "home_row",
+                                                                  "home_col")},
+                                 event_row=event["start"][0], event_col=event["start"][1])
             pending += new
             if self.env.done:
                 break
@@ -2149,6 +2282,8 @@ class InterventionRollout(EpisodeCollector):
                "donor_need": event.get("donor_need", ""), "mode": event.get("mode", ""),
                "patch_variable": patch[0], "patch_true": patch[1], "patch_value": patch[2],
                "prior_events": event.get("prior_events", ""), **self._replay_columns(event),
+               **({"trip_start": event["trip_start"]} if self.eligibility == "on_trip" else {}),
+               **({k: event[k] for k in TRIP_TURN_FIELDS} if self.eligibility == "trip_turn" else {}),
                "held_whitened": event.get("held_whitened", ""), "edit_scheme": self.edit_scheme,
                "fade_hold": self.fade_hold or "", "hold_ended_at": event.get("hold_ended_at", ""),
                "shadow_gap_max": event.get("shadow_gap_max", ""), "shadow_gap_step": event.get("shadow_gap_step", ""),

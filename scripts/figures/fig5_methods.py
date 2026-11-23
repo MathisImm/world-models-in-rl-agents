@@ -15,7 +15,7 @@ Layout of 15 October (hybrid; only the methods behind the main-text results, Mat
   (h) one recorded map per map type (real maps, figdata_fig5.py), to scale;
   (i) the study design: seeds and checkpoints per map.
 Everything but the maps is schematic, drawn from the constants of the Methods (16-step holds, the alpha ladder, the
-12-cell shift, leads 12 and 4, horizon H, the 10 s.d. cap). Colours shared with Fig. 1: reading blue, writing into the
+12-cell shift, lead 12 (22 Nov: lead 4 is supplementary), horizon H, the 10 s.d. cap). Colours shared with Fig. 1: reading blue, writing into the
 state orange, the patched observation light blue, the unedited run and the shadow copy dark grey. The canvas is one
 axes in millimetres (y down); timelines and maps are inset axes placed in the same millimetres.
 """
@@ -344,7 +344,7 @@ def patch_card(fig, ax, x, y, w, h):
             ax.add_patch(Rectangle((x + 10, yy), 16 * fill, 1.8, fc="#9b9a93", ec="none", zorder=4))
         text(ax, x + 9.2, yy + 0.9, lab, fs=5.0, ha="right", colour=st.MUTED)
     text(ax, x + 28, y + 11.0, "own water (or food) set to 10", fs=5.0, colour=st.BLUE_RAMP[3])
-    text(ax, x + 28, y + 13.7, "(need) or 95 (satiety), 8-16 steps;", fs=5.0, colour=st.BLUE_RAMP[3])
+    text(ax, x + 28, y + 13.7, "(need) or 95 (satiety) for 8 steps;", fs=5.0, colour=st.BLUE_RAMP[3])
     text(ax, x + 28, y + 16.4, "true level grey; state untouched", fs=5.0, colour=st.MUTED)
     # pre-return: a natural run finds the turn; the replay patches before it
     t = timeline_axes(fig, x + 9, y + 21.5, w - 12, 12, (-16, 13), "steps from the turn in the natural run")
@@ -358,13 +358,13 @@ def patch_card(fig, ax, x, y, w, h):
     t.add_patch(Rectangle((-12, 0.3), 16, 0.6, fc=PATCH, ec="none", zorder=2))
     t.plot([4, 12], [0.6, 0.6], color=NATURAL, lw=1.0, ls=(0, (2, 1.2)))
     t.axvline(0, color=AGENT, lw=0.5, ls=(0, (1, 1.5)))
-    t.set_xticks([-12, -4, 0, 12])
-    t.set_xticklabels(["−12", "−4", "0", "12"])
+    t.set_xticks([-12, 0, 12])
+    t.set_xticklabels(["−12", "0", "12"])
     t.spines["left"].set_visible(False)
     t.tick_params(axis="y", length=0)
-    text(ax, x + 3, y + 41.9, "identical prefix (checked), then patched from 12 or 4", fs=5.0, colour=st.MUTED)
-    text(ax, x + 3, y + 44.6, "steps before the turn for 16, followed 24; arms: patched,", fs=5.0, colour=st.MUTED)
-    text(ax, x + 3, y + 47.3, "unpatched, food bar; outcomes: next to the main water, drunk", fs=5.0, colour=st.MUTED)
+    text(ax, x + 3, y + 41.9, "repeated up to the patch, then patched from 12 steps", fs=5.0, colour=st.MUTED)
+    text(ax, x + 3, y + 44.6, "before the turn for 16, followed 24; patched: water,", fs=5.0, colour=st.MUTED)
+    text(ax, x + 3, y + 47.3, "food or nothing; outcomes: next to the main water, drunk", fs=5.0, colour=st.MUTED)
 
 
 def retention_card(fig, ax, x, y, w, h):

@@ -40,7 +40,7 @@ from fig_act2 import FED, LEG, NEEDS, ladder, mean_sd, needs_mean
 
 CKPS = [200, 400, 1000, 2000]
 MAPS = ("B", "s45", "u64", "u45")
-TRAIN_CKPS = [25, 50, 100, 200, 400, 1000, 2000]
+TRAIN_CKPS = [25, 50, 100, 200, 400, 500, 750, 1000, 2000]   # 500, 750: fill_500_750_1e21be6 (21 Nov), as Fig. 3d
 SHARE = "share accounted (scramble floor)"
 
 

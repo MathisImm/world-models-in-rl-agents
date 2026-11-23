@@ -2,7 +2,8 @@
 
     retrace_null.py --episodes-dir <pool> --trips <trips csv> [--walks 20] [--max-trips 4000]
 
-On the dense structured pilots three quarters of excursions end with the home water back in view, and 67-80 % of
+On the dense structured pilots three quarters of excursions ended with the home water back in view (the trips' end
+before 22 Nov 2026; now beside it, and so here), and 67-80 % of
 the return steps land on cells the agent already walked on the way out. Read as "they walk back the way they
 came", that is a memory claim - the agent would be following a stored trace.
 
@@ -38,14 +39,20 @@ def passable(tiles):
     return np.isin(tiles, list(ok))
 
 
+def beside(cell, home):
+    """On one of the home's four neighbours, where the agent drinks from it: where a trip returns
+    (behaviour.excursions, 22 Nov 2026; before, within Chebyshev 1, the home in view)."""
+    return abs(cell[0] - home[0]) + abs(cell[1] - home[1]) == 1
+
+
 def bfs_back(free, start, goal_view):
-    """Shortest path from start to any cell within Chebyshev 1 of the home; returns the cells walked, or None."""
+    """Shortest path from start to any cell beside the home; returns the cells walked, or None."""
     from collections import deque
     seen = {tuple(start): None}
     q = deque([tuple(start)])
     while q:
         cur = q.popleft()
-        if max(abs(cur[0] - goal_view[0]), abs(cur[1] - goal_view[1])) <= 1:
+        if beside(cur, goal_view):
             path, node = [], cur
             while node is not None:
                 path.append(node); node = seen[node]
@@ -82,7 +89,7 @@ def goal_walk(free, start, home, bias, steps, rng):
         w = np.exp(-bias * (d - d.min()))
         cur = opts[rng.choice(len(opts), p=w / w.sum())]
         out.append(cur)
-        if max(abs(cur[0] - home[0]), abs(cur[1] - home[1])) <= 1:
+        if beside(cur, home):
             break
     return out
 
@@ -157,10 +164,10 @@ def main(argv=None):
         home = (int(t.home_row), int(t.home_col))
         best = bfs_back(free, traj[a], home)
         walks = [random_walk(free, traj[a], len(actual), rng) for _ in range(args.walks)]
-        back = [w for w in walks if any(max(abs(c[0] - home[0]), abs(c[1] - home[1])) <= 1 for c in w)]
+        back = [w for w in walks if any(beside(c, home) for c in w)]
         bias = calibrate_bias(free, traj[a], home, len(actual), rng)
         gw = [goal_walk(free, traj[a], home, bias, len(actual) * 4, rng) for _ in range(args.walks)] if bias is not None else []
-        gw = [w for w in gw if w and max(abs(w[-1][0] - home[0]), abs(w[-1][1] - home[1])) <= 1]
+        gw = [w for w in gw if w and beside(w[-1], home)]
         rows.append({
             "actual_retrace": share_on(actual, outbound),
             "actual_steps": len(actual),

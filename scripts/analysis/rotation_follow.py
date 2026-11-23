@@ -1,6 +1,6 @@
 """Does the course turn by the angle the trace is rotated? The rotated arm of the path fade, read as Fig. 1b draws it.
 
-    rotation_follow.py <path-fade csv> [<path-fade csv> ...] --out-csv <csv> [--step 8] [--bins 8]
+    rotation_follow.py <path-fade csv> [<path-fade csv> ...] --out-csv <csv> [--step 8] [--bins 8] [--toward]
 
 The rotated ("scramble") arm of collection/intervene.py --experiment fade --edit-target past_offset_8 rotates the
 decoded 8-step offset by an angle drawn uniformly from the full circle, so the trace says the agent came from a place
@@ -16,6 +16,11 @@ common turn) and the number of events. Per run and need, also the mean absolute 
 planted rotation (0: the course follows the rotation exactly; 90: no relation for a uniform angle). A run without a
 rotated arm, or without the logged offsets, stops the script (12 October 2026; replaces the difference of cosines
 "turn_toward_installed" of path_fade.py in Fig. 3b, whose value is not zero without steering for agents walking back).
+
+--toward (20 October 2026): the offset is to a place the agent heads for, not where it came from - the main-water fade
+(--edit-target home_offset), whose rotated arm turns the remembered offset to the main water. The original heading is
+then toward the true place and the planted direction toward the installed offset; the planted rotation is the same
+angle either way, and a course that follows the memory turns by it.
 """
 import argparse
 import importlib.util
@@ -42,8 +47,9 @@ def angle(v):
     return np.arctan2(v[:, 1], v[:, 0])
 
 
-def events(d, step):
-    """(planted rotation, course turn) in radians in [0, 2 pi), and the need, for the rotated events of one run."""
+def events(d, step, toward=False):
+    """(planted rotation, course turn) in radians in [0, 2 pi), and the need, for the rotated events of one run; the
+    heading is away from the remembered past (a path offset) or, toward=True, toward the remembered place."""
     d = d[d.arm == "scramble"]
     if d.empty:
         raise SystemExit("no rotated (scramble) events")
@@ -54,14 +60,15 @@ def events(d, step):
     own = d[["own_dr", "own_dc"]].to_numpy(float)
     planted = d[["injected_dr", "injected_dc"]].to_numpy(float)
     ok = np.isfinite(net).all(1) & (np.linalg.norm(net, axis=1) > 0) & (np.linalg.norm(own, axis=1) > 0)
-    heading = angle(-own)
-    theta = (angle(-planted) - heading) % (2 * np.pi)
+    sign = 1.0 if toward else -1.0
+    heading = angle(sign * own)
+    theta = (angle(sign * planted) - heading) % (2 * np.pi)
     turn = (angle(net) - heading) % (2 * np.pi)
     return theta[ok], turn[ok], d.need.to_numpy()[ok]
 
 
-def summarise(name, d, step, nbins):
-    theta, turn, need = events(d, step)
+def summarise(name, d, step, nbins, toward=False):
+    theta, turn, need = events(d, step, toward)
     edges = np.linspace(0, 2 * np.pi, nbins + 1)
     rows = []
     for n_ in sorted(set(need)):
@@ -84,10 +91,11 @@ def main(argv=None):
     ap.add_argument("--out-csv", required=True)
     ap.add_argument("--step", type=int, default=8)
     ap.add_argument("--bins", type=int, default=8)
+    ap.add_argument("--toward", action="store_true", help="the offset is to a place the agent heads for (main water)")
     args = ap.parse_args(argv)
     parts, devs = [], []
     for name, d in nec.pooled_runs(args.csvs):
-        out, dev = summarise(name, d, args.step, args.bins)
+        out, dev = summarise(name, d, args.step, args.bins, args.toward)
         parts.append(out)
         devs.append(dev)
     out, dev = pd.concat(parts), pd.concat(devs)

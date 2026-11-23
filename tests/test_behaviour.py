@@ -329,17 +329,21 @@ def test_excursions_describe_trips_and_score_choices_prospectively():
     tiles[4, 11] = 1    # another water beside the outbound leg, never drunk from
     # drink at home (rise at age 1 from (5, 5)), walk east along row 5 to col 17 (apex), come back along row 6 (new)
     out = [(5, 5), (5, 5)] + [(5, 5 + k) for k in range(1, 13)]                   # ages 0-13, apex (5, 17) at 13
-    back = [(6, 17)] + [(6, 17 - k) for k in range(1, 12)] + [(5, 6)]              # ages 14-26
+    back = [(6, 17)] + [(6, 17 - k) for k in range(1, 12)] + [(5, 6), (5, 5)]      # ages 14-27, beside home at 27
     traj = np.array(out + back)
     water = np.full(len(traj), 30)
     water[1:] = 90
     vitals = np.stack([np.full(len(traj), 100), np.full(len(traj), 100), water], 1)
+    diagonal, _ = excursions(traj[:-1], vitals[:-1], tiles, min_distance=4, margin=2, choice_every=1)
+    assert [t["outcome"] for t in diagonal] == ["ended"]       # (5, 6) has the home in view, diagonally: not a return
     trips, choices = excursions(traj, vitals, tiles, min_distance=4, margin=2, choice_every=1)
-    assert len(trips) == 1
+    assert len(trips) == 1 and trips[0]["end"] == 27
     tr = trips[0]
     assert tr["outcome"] == "returned" and (tr["home_row"], tr["home_col"]) == (4, 5)
-    assert tr["apex"] == 13 and tr["apex_distance"] == 12 and tr["start"] == 2   # home last in view at (5, 6), age 2
-    assert tr["return_steps"] == tr["end"] - 13 and tr["retrace_share"] < 0.2 and tr["novel_share"] > 0.8
+    # the turn: (6, 17) at age 14, one tile farther than (5, 17) in walking distance (Manhattan 14 against 13; both 12
+    # in Chebyshev, where the first of them was the turn before 22 Nov); home last in view at (5, 6), age 2
+    assert tr["apex"] == 14 and tr["apex_distance"] == 12 and tr["start"] == 2
+    assert tr["return_steps"] == tr["end"] - 14 and tr["retrace_share"] < 0.2 and tr["novel_share"] > 0.8
     # choice states: (4, 11) out of view and at least 2 closer than home; the agent then goes home first
     assert choices and all(ch["first"] == "home" and ch["n_seen_this_trip"] for ch in choices)
     for ch in choices:
@@ -366,3 +370,39 @@ def test_excursions_describe_trips_and_score_choices_prospectively():
     assert got[("choices", "all", "n_seen_this_trip", "not_thirsty", "share_home")] == 0.5  # life 2 still drinks there
     with pytest.raises(ValueError, match="min_distance"):
         excursions(traj, vitals, tiles, 1, 2, 1)
+
+
+def test_a_trip_takes_the_main_water_of_its_start():
+    """A drink that changes the main water before the agent is 4 tiles out restarts the search with the new main water
+    (23 Nov 2026): the trip's main water is the main water at every age of it."""
+    import numpy as np
+
+    from rlmt_repro.probing.behaviour import WATER, _home_track, excursions
+
+    tiles = np.full((20, 20), 2)
+    tiles[4, 5] = WATER   # A: drunk from (5, 5) at age 1
+    tiles[4, 8] = WATER   # B: drunk from (5, 8) at age 5; one bout each, B the later, so B is the main water from 5
+    traj = np.array([(5, 5), (5, 5), (5, 6), (5, 7), (5, 8), (5, 8), (5, 7), (5, 6)]
+                    + [(5 + k, 6) for k in range(1, 8)])            # back past A (in view at age 7), then south
+    water = np.array([30] + [60] * 4 + [90] * (len(traj) - 5))
+    vitals = np.stack([np.full(len(traj), 100), np.full(len(traj), 100), water], 1)
+    trips, _ = excursions(traj, vitals, tiles, 4, 1, 10 ** 9)
+    assert len(trips) == 1
+    tr = trips[0]
+    # before, home A from age 0 and start 7 (A last in view), though B was the main water from age 5
+    assert (tr["home_row"], tr["home_col"]) == (4, 8) and tr["start"] == 6 and tr["outcome"] == "ended"
+    homes = _home_track(traj, vitals, {(4, 5), (4, 8)}, np.flatnonzero(np.diff(water) > 0) + 1)
+    assert all(tuple(int(v) for v in homes[u][0]) == (4, 8) for u in range(tr["start"], tr["end"] + 1))
+
+    # the agent never gets 4 tiles from A, only from B: the search goes on to B's trip (before, it stopped at A), and
+    # the life so far agrees with hindsight from t_away on
+    from rlmt_repro.collection.intervene import open_trip_start
+
+    near = np.array([(5, 5), (5, 5), (5, 6), (5, 7), (5, 8), (5, 8), (5, 7), (5, 6), (5, 5), (5, 4), (5, 3), (6, 3)])
+    water = np.array([30] + [60] * 4 + [90] * (len(near) - 5))
+    vitals = np.stack([np.full(len(near), 100), np.full(len(near), 100), water], 1)
+    trips, _ = excursions(near, vitals, tiles, 4, 1, 10 ** 9)
+    assert [(t["start"], t["home_row"], t["home_col"], t["outcome"]) for t in trips] == [(6, 4, 8, "ended")]
+    for u in range(9, len(near)):           # (5, 4) at age 9 is the first 4 tiles from B
+        assert open_trip_start([tuple(p) for p in near[:u + 1]], [tuple(v) for v in vitals[:u + 1]], tiles) == \
+            (6, (4, 8))
