@@ -33,6 +33,8 @@ import argparse
 import numpy as np
 import pandas as pd
 
+from rlmt_repro.replay_events import agreed
+
 
 def closer(d, k, prefix="", toward="home"):
     home = d[[f"{toward}_dr", f"{toward}_dc"]].to_numpy(float)
@@ -170,8 +172,10 @@ POOL_STRIDE = 10 ** 6
 POOL_KEYS = ("run", "ckp", "experiment", "edit_target", "resource", "timing")
 
 
-def pooled(paths):
-    """One frame from the parts of one run, episodes re-keyed by file; refused unless the parts agree on the design."""
+def pooled(paths, agreed_only=True):
+    """One frame from the parts of one run, episodes re-keyed by file; refused unless the parts agree on the design.
+    Of a replayed run only the events whose replay agreed with the unintervened run up to them (replay_events.agreed;
+    23 Nov 2026), unless agreed_only is False."""
     frames = []
     for i, path in enumerate(paths):
         d = pd.read_csv(path)
@@ -182,7 +186,8 @@ def pooled(paths):
         values = {tuple(sorted(map(str, set(f[key].dropna())))) for f in frames if key in f}   # NaN != NaN in a set
         if len(values) > 1:
             raise SystemExit(f"the files differ in {key} ({sorted(values)}); they are not one run")
-    return pd.concat(frames, ignore_index=True)
+    d = pd.concat(frames, ignore_index=True)
+    return agreed(d, " + ".join(paths)) if agreed_only else d
 
 
 def main(argv=None):
@@ -200,10 +205,13 @@ def main(argv=None):
     steps = [int(s) for s in args.steps.split(",")]
     rng = np.random.default_rng(0)
     pd.set_option("display.width", 200)
-    parts = [(" + ".join(args.csvs), pooled(args.csvs))] if args.pool else [(p, pd.read_csv(p)) for p in args.csvs]
-    for path, d in parts:
+    parts = [(" + ".join(args.csvs), pooled(args.csvs, agreed_only=False))] if args.pool else \
+        [(p, pd.read_csv(p)) for p in args.csvs]
+    for path, raw in parts:
+        d = agreed(raw, path)
         print(f"== {path}: {d.arm.value_counts().to_dict()}"
-              + (f", replay agreed up to the event in {d.replay_prefix_ok.mean():.1%}" if "replay_prefix_ok" in d else ""))
+              + (f"; replay agreed up to the event in {raw.replay_prefix_ok.mean():.1%}, only those analysed"
+                 if len(d) < len(raw) or raw.replay_prefix_ok.notna().all() else ""))
         table, natural = summarise(d, steps, rng, args.draws, args.toward, args.within)
         print(table.round(3).to_string(index=False))
         if len(natural):

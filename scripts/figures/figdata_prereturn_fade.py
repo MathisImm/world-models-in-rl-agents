@@ -91,7 +91,7 @@ def main(argv=None):
         trips += trip_rows(d, s)
         true = d[["own_dr", "own_dc"]].to_numpy(float)
         checks.append({"seed": s, "events": len(d), "thirsty": int((d.need == "thirsty").sum()),
-                       "replay_prefix_ok": float(d.replay_prefix_ok.mean()),
+                       "replay_prefix_ok": float(nec.pooled_runs(paths, agreed_only=False)[0][1].replay_prefix_ok.mean()),
                        "decoded_cosine": float(cosine(true, d[["decoded_before_dr", "decoded_before_dc"]].to_numpy(float)).mean()),
                        "water_path_apart": float((np.abs(cosine(true, d[["past8_dr", "past8_dc"]].to_numpy(float))) < 0.5).mean())})
     ladder, course = pd.DataFrame(ladder), pd.DataFrame(course)

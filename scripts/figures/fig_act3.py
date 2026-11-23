@@ -36,6 +36,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
 
 import style as st
@@ -208,10 +209,13 @@ def main(argv=None):
     ax.set_ylim(0, 100)
     ax.set_xlabel("map type")
     ax.set_ylabel("share at 4 steps after the turn (%)", labelpad=2)
-    # one entry per marker kind (16 Nov): measure and arm keys apart drew 'reached' and 'unpatched' as the same open
-    # circle; full measure names (b's legend, the caption) do not fit the page width
-    ax.legend(handles=key([("reached, unpatched", st.INK2, "o", "none", False), ("drank, unpatched", st.INK2, "D", "none", False),
-                           ("reached, patched", st.INK2, "o", "none", True), ("drank, patched", st.INK2, "D", "none", True)]),
+    # measure and arm keys apart, each shown with two markers (23 Nov): a measure in both fills, an arm in both shapes,
+    # so no single symbol stands for both (a lone open circle read as 'reached' and 'unpatched', 16 Nov); "drank (any
+    # water)" as in b, since the diamonds are not drinks at the main water
+    mk = lambda m_, f_: key([("", st.INK2, m_, "none", f_)])[0]
+    pairs = [((mk("o", False), mk("o", True)), "reached main water"), ((mk("D", False), mk("D", True)), "drank (any water)"),
+             ((mk("o", False), mk("D", False)), "unpatched"), ((mk("o", True), mk("D", True)), "patched")]
+    ax.legend([h for h, _ in pairs], [n for _, n in pairs], handler_map={tuple: HandlerTuple(ndivide=None, pad=0.6)},
               loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, columnspacing=1.0, **LEG)   # above, as b's
     st.panel_label(ax, "c")
 

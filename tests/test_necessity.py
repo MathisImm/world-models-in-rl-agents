@@ -92,7 +92,7 @@ def test_the_scramble_arm_is_contrasted_not_put_on_the_ladder_and_an_unknown_arm
 
 def test_shards_of_one_run_pool_with_their_episodes_kept_apart_and_mixed_holds_refuse(tmp_path):
     a = pd.DataFrame({"run": "r", "episode": [0, 1], "experiment": "fade", "edit_target": "water_offset",
-                      "fade_hold": "relative", "need": "thirsty"})
+                      "fade_hold": "relative", "need": "thirsty", "replay_prefix_ok": np.nan})   # not replayed
     b = a.copy()
     a.to_csv(tmp_path / "a.csv", index=False); b.to_csv(tmp_path / "b.csv", index=False)
     [(name, d)] = nec.pooled_runs([str(tmp_path / "a.csv"), str(tmp_path / "b.csv")])

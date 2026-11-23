@@ -105,7 +105,8 @@ def main(argv=None):
     steps = [int(s) for s in args.steps.split(",")]
     pd.set_option("display.width", 220)
     pd.set_option("display.max_rows", 500)
-    parts = [(" + ".join(args.csvs), pr.pooled(args.csvs))] if args.pool else [(p, pd.read_csv(p)) for p in args.csvs]
+    parts = [(" + ".join(args.csvs), pr.pooled(args.csvs))] if args.pool else \
+        [(p, pr.agreed(pd.read_csv(p), p)) for p in args.csvs]
     for path_, d in parts:
         for column in ("arm", "episode", "need", "resource", "explored_dr", "back_dr_16", f"dr_{max(steps)}"):
             if column not in d.columns:

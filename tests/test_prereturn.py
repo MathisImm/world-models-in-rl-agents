@@ -120,16 +120,18 @@ def test_prereturn_pools_a_stopped_shard_and_its_continuation(tmp_path):
     pr = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(pr)
     a, b, c = tmp_path / "a.csv", tmp_path / "b.csv", tmp_path / "c.csv"
-    pd.DataFrame({"run": ["r", "r"], "ckp": [5000, 5000], "episode": [0, 1], "arm": ["noop", "treated"]}).to_csv(a, index=False)
-    pd.DataFrame({"run": ["r"], "ckp": [5000], "episode": [2], "arm": ["noop"]}).to_csv(b, index=False)
-    pd.DataFrame({"run": ["r"], "ckp": [2000], "episode": [2], "arm": ["noop"]}).to_csv(c, index=False)
-    d = pr.pooled([str(a), str(b)])
-    assert list(d.episode) == [0, 1, 2 + pr.POOL_STRIDE]
+    pd.DataFrame({"run": ["r", "r", "r"], "ckp": [5000] * 3, "episode": [0, 1, 1], "arm": ["noop", "treated", "food"],
+                  "replay_prefix_ok": [1, 1, 0]}).to_csv(a, index=False)
+    pd.DataFrame({"run": ["r"], "ckp": [5000], "episode": [2], "arm": ["noop"], "replay_prefix_ok": [1]}).to_csv(b, index=False)
+    pd.DataFrame({"run": ["r"], "ckp": [2000], "episode": [2], "arm": ["noop"], "replay_prefix_ok": [1]}).to_csv(c, index=False)
+    d = pr.pooled([str(a), str(b)])                        # the replay of the food event departed: left out (23 Nov)
+    assert list(d.episode) == [0, 1, 2 + pr.POOL_STRIDE] and "food" not in set(d.arm)
+    assert len(pr.pooled([str(a), str(b)], agreed_only=False)) == 4
     e, f = tmp_path / "e.csv", tmp_path / "f.csv"          # an empty design column (obs_patch: edit_target) is no clash
     pd.DataFrame({"run": ["r"] * 2, "ckp": [5000] * 2, "episode": [0, 1], "arm": ["noop"] * 2,
-                  "edit_target": [float("nan")] * 2}).to_csv(e, index=False)
+                  "edit_target": [float("nan")] * 2, "replay_prefix_ok": [1, 1]}).to_csv(e, index=False)
     pd.DataFrame({"run": ["r"], "ckp": [5000], "episode": [0], "arm": ["noop"],
-                  "edit_target": [float("nan")]}).to_csv(f, index=False)
+                  "edit_target": [float("nan")], "replay_prefix_ok": [1]}).to_csv(f, index=False)
     assert len(pr.pooled([str(e), str(f)])) == 3
     with pytest.raises(SystemExit, match="differ in ckp"):
         pr.pooled([str(a), str(c)])
@@ -148,7 +150,7 @@ def test_patch_destination_pools_a_stopped_shard_and_its_continuation(tmp_path, 
     k = 4
     row = {"run": "r", "ckp": 2000, "need": "fed", "own_dr": 0.0, "own_dc": 4.0, "foliage_dr": 0.0, "foliage_dc": 4.0,
            "home_dr": 4.0, "home_dc": 0.0, "explored_dr": 0.0, "explored_dc": 1.0, "resource": "foliage",
-           "ate": 0.0, "drank": 0.0}
+           "ate": 0.0, "drank": 0.0, "replay_prefix_ok": float("nan")}   # not a replayed run
     row.update({f"back_d{a}_{j}": float("nan") for j in range(1, 17) for a in "rc"})
     step = {f"d{a}_{j}": (0.0 if a == "r" else float(j)) for j in range(1, k + 1) for a in "rc"}
     part = lambda eps: pd.DataFrame([dict(row, arm=arm, episode=e, **step) for e in eps for arm in ("food", "noop")])

@@ -24,6 +24,8 @@ import argparse
 import numpy as np
 import pandas as pd
 
+from rlmt_repro.replay_events import agreed
+
 DRAWS = 2000
 REACH = {"water": 1, "foliage": 0}  # an agent drinks from a 4-neighbour but has to stand on foliage to eat
 
@@ -357,8 +359,9 @@ def shadow_drift(d, mode, name):
     return d if mode == "keep" else d[~flagged]
 
 
-def pooled_runs(paths):
-    """One frame per run, with every shard of that run pooled.
+def pooled_runs(paths, agreed_only=True):
+    """One frame per run, with every shard of that run pooled; of a replayed run only the events whose replay agreed
+    with the unintervened run up to them (replay_events.agreed; 23 Nov 2026), unless agreed_only is False.
 
     Long runs are split into shards with their own collection seed, so one bad step no longer costs a day. Each
     shard numbers its episodes from 0, so episodes are re-keyed by shard before the bootstrap resamples them; and
@@ -376,7 +379,8 @@ def pooled_runs(paths):
             values = {tuple(sorted(map(str, p[column].dropna().unique()))) for p in parts if column in p.columns}
             if len(values) > 1:
                 raise SystemExit(f"{run}: shards differ in {column} ({sorted(values)}); they are not one run")
-        out.append((run if len(parts) > 1 else parts[0].shard.iloc[0], pd.concat(parts, ignore_index=True)))
+        name, d = run if len(parts) > 1 else parts[0].shard.iloc[0], pd.concat(parts, ignore_index=True)
+        out.append((name, agreed(d, name) if agreed_only else d))
     return out
 
 

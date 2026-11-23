@@ -89,7 +89,7 @@ def load(paths, loader):
     if loader == "csv":
         if len(paths) != 1:
             raise SystemExit(f"loader csv reads one file, got {len(paths)}")
-        return pd.read_csv(paths[0])
+        return pr.agreed(pd.read_csv(paths[0]), paths[0])   # of a replayed run, the events that agreed (23 Nov)
     if loader == "pooled":
         return pr.pooled(paths)
     raise SystemExit(f"unknown loader {loader!r}")
@@ -109,9 +109,9 @@ def u_pre(rng, paths, loader, steps, within):
 
 
 def u_cons(rng, paths):
-    d = load(paths, "pooled")
-    table, _ = pr.summarise(d, STEPS, rng, DRAWS, within=True)
-    return table.assign(agreed=d.replay_prefix_ok.mean())
+    raw = pr.pooled(paths, agreed_only=False)
+    table, _ = pr.summarise(pr.agreed(raw, paths[0]), STEPS, rng, DRAWS, within=True)
+    return table.assign(agreed=raw.replay_prefix_ok.mean())   # the share of events analysed
 
 
 def u_curves(rng, paths):   # draws nothing
