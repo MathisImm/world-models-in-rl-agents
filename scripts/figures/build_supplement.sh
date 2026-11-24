@@ -12,6 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 PY=${PY:-.venv/bin/python}
 A=scripts/analysis; F=scripts/figures; T=$PAPER/tables; G=$PAPER/figures
+$PY $F/figS_maps.py --data "$RESULTS/figdata/fig5" --out "$G/figS_maps.pdf"
 $PY $F/figS_act1.py --data "$RESULTS/figdata/act1" --out "$G/figS_act1.pdf"
 $PY $F/figS_behaviour.py --data "$RESULTS/figdata/act1" --out "$G/figS_behaviour.pdf"
 $PY $F/figS_act2.py --data "$RESULTS/figdata/act2" --out "$G/figS_act2.pdf"
@@ -19,7 +20,7 @@ $PY $F/figS_act3.py --data "$RESULTS/figdata/act3" --out "$G/figS_act3.pdf" --ou
   --out-steps "$G/figS_act3_steps.pdf" --textdata "$RESULTS/textdata"
 $PY $A/body_readouts.py --readouts-dir "$RESULTS/appendix/act3/a_body_readouts/raw" --out-csv "$RESULTS/body_readouts.csv" \
   --out-tex "$T/supp_body_readouts.tex" > /dev/null
-$PY $A/probe_tables.py --results "$RESULTS" --out-tex "$T/supp_probes.tex" --out-csv "$RESULTS/probe_cells_2000.csv"
+$PY $A/probe_tables.py --results "$RESULTS" --out-tex "$T/supp_probes.tex" --kinds gain --out-csv "$RESULTS/probe_cells_2000.csv"
 $PY $A/spawn_home_summary.py "$RESULTS"/appendix/A3_spawn/a3_spawn/raw/act1_controls_73fe140/spawn_home/*.csv \
   --tex "$T/supp_spawn.tex" > /dev/null
 $PY $A/behaviour_curve.py "$RESULTS"/main/act1/m1_training/raw/behaviour_curve_222d629/*_excursions.csv \

@@ -1,6 +1,6 @@
 """How often does each act's core experiment find a usable situation on a map? Counts only, never outcomes.
 
-    feasibility_count.py --episodes-dir <pool> [--max-episodes 600]
+    feasibility_count.py --episodes-dir <pool> --run <run name> --out-csv <file> [--max-episodes 600]
 
 Choosing the confirmation maps must not spend them, so this reads only what the agents did - trajectories, vitals and
 the map - and counts, per 1,000 episodes, the situations each intervention would act on. A situation counts again for
@@ -15,8 +15,11 @@ the same agent only after a 16-step follow window, as an intervention would.
   * returns             - trips that leave the home water's view for at least 4 steps and come back into it: the
                           pre-return patches (home = the water drunk from in the most bouts over the life);
   * lives_age_32/64/128 - lives reaching those ages: the fixed-age probes and the replay.
+  * steps, steps_water_in_view - all steps of all lives and those with a water tile in view (how often memory is
+                          not needed to find water); median_life_steps - the median life (written as n, no rate).
 """
 import argparse
+import csv
 
 import numpy as np
 
@@ -40,13 +43,16 @@ def need(food, water):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--episodes-dir", required=True)
+    ap.add_argument("--run", required=True, help="run name written to the CSV (e.g. mt2_s64_structds_tiles0064_s1)")
+    ap.add_argument("--out-csv", required=True, help="one row per count: run, episodes, count, n, per_1000_episodes")
     ap.add_argument("--max-episodes", type=int, default=600)
     args = ap.parse_args(argv)
     records = load_records(args.episodes_dir, "sampled", 0)
     if records.vitals is None:
         raise SystemExit(f"{args.episodes_dir}: no vitals")
     counts = {k: 0 for k in ("thirsty_water_4_8", "not_thirsty_water", "fed_foliage", "walking", "returns",
-                             "lives", "lives_age_32", "lives_age_64", "lives_age_128")}
+                             "lives", "lives_age_32", "lives_age_64", "lives_age_128", "steps", "steps_water_in_view")}
+    life_lengths = []
     episodes = sorted({e for e, _ in records.trajectories if e < args.max_episodes})
     for (e, aid), traj in records.trajectories.items():
         if e >= args.max_episodes:
@@ -58,6 +64,7 @@ def main(argv=None):
         water_set = {(int(r), int(c)) for r, c in water}
         life = len(traj) - 1
         counts["lives"] += 1
+        life_lengths.append(life)
         for age in (32, 64, 128):
             counts[f"lives_age_{age}"] += life >= age
         seen_w = np.full(len(water), -1); seen_f = np.full(len(foliage), -1)
@@ -71,6 +78,8 @@ def main(argv=None):
             n = need(vit[t, 1], vit[t, 2])
             w_view = len(water) and (np.abs(water - pos) <= VIEW).all(1).any()
             f_view = len(foliage) and (np.abs(foliage - pos) <= VIEW).all(1).any()
+            counts["steps"] += 1
+            counts["steps_water_in_view"] += bool(w_view)
             d_w = np.abs(water[seen_w >= 0] - pos).sum(1).min() if (seen_w >= 0).any() else None
             d_f = np.abs(foliage[seen_f >= 0] - pos).sum(1).min() if (seen_f >= 0).any() else None
             checks = {
@@ -97,7 +106,15 @@ def main(argv=None):
                     if away >= 4 and near[:t - away].any():
                         counts["returns"] += 1
                     away = 0
-    per = 1000 / max(len(episodes), 1)
+    if not episodes:
+        raise SystemExit(f"{args.episodes_dir}: no episodes below {args.max_episodes}")
+    per = 1000 / len(episodes)
+    with open(args.out_csv, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["run", "episodes", "count", "n", "per_1000_episodes"])
+        for k, v in counts.items():
+            w.writerow([args.run, len(episodes), k, int(v), f"{v * per:.3f}"])
+        w.writerow([args.run, len(episodes), "median_life_steps", float(np.median(life_lengths)), ""])
     print(f"{args.episodes_dir.rstrip('/').split('/')[-2]}  {len(episodes)} episodes, {counts['lives']} lives")
     for k, v in counts.items():
         print(f"  {k:<20s} {v:>9d}   {v * per:>10.0f} per 1,000 episodes")
