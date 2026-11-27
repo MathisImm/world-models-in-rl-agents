@@ -9,8 +9,8 @@ rotated trace as an arm of its own:
 
   (a) the main-water fade, all three needs: change in drinking from any water within the 16 follow steps (the drank
       column) against alpha, with the blind write (c_home.csv; Fig. 3c draws the first drink at the main water);
-  (b) the same events: reached the main water by 8 follow steps, change from the unedited agent against alpha, with the
-      blind write (c_home_arrival.csv);
+  (b, 27 Nov: all three windows) the same events: reached the main water by 4, 8 and 16 follow steps, fully removed
+      and the blind write against the unedited agent, per need (c_home_arrival.csv);
   (c) the position edit: walk-back toward the true position against the step after the write, released (one write)
       and held (re-installed for 16 steps), with the blind write (the placebo arm) and the sham (d_edit.csv);
   (d) over training on the four maps, seeds 1-3: forward progress with the trace intact, removed and rotated - the
@@ -28,7 +28,8 @@ import style as st
 from fig_act2 import FED, LEG, NEEDS, ladder, mean_sd, needs_mean
 
 MAPS = ("B", "s45", "u64", "u45")
-TRAIN_CKPS = [25, 50, 100, 200, 400, 500, 750, 1000, 2000]   # 500, 750: fill_500_750_1e21be6 (21 Nov), as Fig. 3d
+TRAIN_CKPS = [25, 50, 100, 200, 400, 500, 750, 1000, 2000]
+WINDOWS = ((4, st.BLUE_RAMP[1]), (8, st.BLUE_RAMP[3]), (16, st.BLUE_RAMP[4]))   # as Fig. S6a, b   # 500, 750: fill_500_750_1e21be6 (21 Nov), as Fig. 3d
 
 
 def change_from_unedited(d, needs):
@@ -57,9 +58,8 @@ def main(argv=None):
     blind_h = Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.4, label="blind write")
     all_needs = NEEDS + (FED,)
 
-    # a, b: the main-water fade for all three needs - drinking from any water, and reaching the main water by 8 steps
-    for i, (frame, metric, ylabel, letter) in enumerate(((ch, "drank", "change in drinking (points)", "a"),
-                                                          (ca, "reached", "change in reaching the main\nwater by 8 steps (points)", "b"))):
+    # a: the main-water fade for all three needs - drinking from any water, against alpha
+    for i, (frame, metric, ylabel, letter) in enumerate(((ch, "drank", "change in drinking (points)", "a"),)):
         ax = fig.add_subplot(r1[i])
         ladder(ax, change_from_unedited(frame[(frame.step == 8) & (frame.metric == metric)], all_needs), 1.0, all_needs,
                control="blind")
@@ -70,6 +70,30 @@ def main(argv=None):
             ax.legend(handles=key([(n_, c_, m_, "-") for _, n_, c_, m_ in all_needs]) + [blind_h], loc="lower left",
                       bbox_to_anchor=(0.16, 0.0), **LEG)   # right of the divider, clear of the control points
         st.panel_label(ax, letter)
+
+    # b (27 Nov): reaching the main water by 4, 8 and 16 steps, fully removed (blue, light to dark) and the blind write
+    # (grey) against the unedited agent, per need - the fade moves hungry and sated agents' arrival earlier
+    ax = fig.add_subplot(r1[1])
+    for i, (need, label, _, marker) in enumerate(all_needs):
+        for side, arm in ((-0.2, "fade_100"), (0.2, "blind")):
+            for j, (k, colour) in enumerate(WINDOWS):
+                sub = ca[(ca.metric == "reached") & (ca.step == k) & (ca.need == need)]
+                p = sub.pivot_table(index="seed", columns="arm", values="value")
+                if len(p) != 5 or p[["fade_000", arm]].isna().any().any():
+                    raise SystemExit(f"c_home_arrival {need} {k} {arm}: expected five seeds")
+                v = (p[arm] - p.fade_000).to_numpy() * 100
+                ax.errorbar(i + side + 0.09 * (j - 1), v.mean(), yerr=v.std(ddof=1), color=colour if arm == "fade_100"
+                            else st.CONTROL, marker=marker, ms=2.4, lw=0, elinewidth=0.7, capsize=1.2, capthick=0.7)
+    ax.axhline(0, color=st.AXIS, lw=0.6)
+    ax.set_xticks(range(len(all_needs)))
+    ax.set_xticklabels([label for _, label, _, _ in all_needs])
+    ax.set_xlim(-0.55, len(all_needs) - 0.45)
+    ax.set_ylabel("change in reaching the\nmain water (points)")
+    ax.text(0.0, 1.02, "main water, fully removed and blind", transform=ax.transAxes, fontsize=6, color=st.INK,
+            ha="left", va="bottom")
+    ax.legend(handles=[Line2D([], [], color=c_, lw=0, marker="o", ms=2.4, label=f"within {k} steps") for k, c_ in WINDOWS]
+              + [Line2D([], [], color=st.CONTROL, lw=0, marker="o", ms=2.4, label="blind write")], loc="lower left", **LEG)
+    st.panel_label(ax, "b")
 
     # d: the position edit - walk-back toward the true position after one write (released) or a held one, with the
     # placebo (a write of the same size the read-out cannot see) and the sham (the held writing of the true position)

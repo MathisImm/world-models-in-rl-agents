@@ -58,16 +58,6 @@ def rng(values, scale=1.0, absolute=False):
 NEEDS3 = ("thirsty", "hungry", "fed")
 
 
-def _home_arrival(r, need, k, arm):
-    """The main-water fade's arrival at the main water by follow step k (c_home_arrival.csv: first passage), one arm
-    per seed (18 Oct)."""
-    d = _act2(r, "c_home_arrival")
-    v = d[(d.need == need) & (d.step == k) & (d.arm == arm) & (d.metric == "reached")]
-    if len(v) != 5:
-        raise ValueError(f"c_home_arrival {need} {k} {arm}: {len(v)} seeds")
-    return v
-
-
 def _path_arm(r, arm):
     """Fig. 3b: forward progress per move in one arm (fade_000 intact, fade_100 removed), thirsty and hungry walking
     agents, per seed (18 Oct: the fade reported against the intact agent, beside the blind write)."""
@@ -88,18 +78,24 @@ def _home_first(r, need, k, arm):
     return v
 
 
-# The cells the supplement names as unresolved (17 Nov): thirsty agents on seeds 1 and 5, sated agents on seed 3.
-FIRST16_UNRESOLVED = {("thirsty", 1), ("thirsty", 5), ("fed", 3)}
+def _all_below(v):
+    """Magnitudes in points of changes that must all be below zero; stops otherwise."""
+    if (v >= 0).any():
+        raise ValueError(f"not every change is below zero: {sorted(v.round(4))}")
+    return rng(v, 100, True)
 
 
-def _home_first_unresolved(r):
-    """Magnitudes (points) of the first-drink slopes whose interval includes zero; stops if they are not the named cells."""
-    d = pd.concat([_home_first(r, n, 16, "slope on alpha") for n in NEEDS3])
-    open_ = d[(d.ci_low <= 0) & (d.ci_high >= 0)]
-    cells = {(n, int(s)) for n, s in zip(open_.need, open_.seed)}
-    if cells != FIRST16_UNRESOLVED:
-        raise ValueError(f"unresolved first-drink cells are {sorted(cells)}, the text names {sorted(FIRST16_UNRESOLVED)}")
-    return rng(open_.value, 100, True)
+def _home_removed(r, table, metric, need, step=None):
+    """Supplementary Fig. S5a, b (27 Nov): fully removed minus intact (fade_100 - fade_000) per seed, one need; c_home
+    (drank, drinking from any water in the 16 follow steps) or c_home_arrival (reached by follow step `step`)."""
+    d = _act2(r, table)
+    d = d[(d.need == need) & (d.metric == metric) & d.arm.isin(["fade_000", "fade_100"])]
+    if step is not None:
+        d = d[d.step == step]
+    p = d.pivot_table(index="seed", columns="arm", values="value")
+    if len(p) != 5 or p.isna().any().any():
+        raise ValueError(f"{table} {need} {metric}: {len(p)} seeds")
+    return p.fade_100 - p.fade_000
 
 
 # --- Supplement: the main-water fade at the turn home (II.2.h; figdata_prereturn_fade.py, 16 Nov) -------------------
@@ -118,17 +114,6 @@ def _arrival(r, measure, arm, step, lead=12):
     v = d[(d.lead == lead) & (d.arm == arm) & (d.step == step)][measure]
     if len(v) != 5:
         raise ValueError(f"a_arrival {lead} {arm} {step} {measure}: {len(v)} seeds")
-    return v
-
-
-def _arrival_maps(r, maps, column, lead=12, patch="thirst", measure="reached"):
-    """Fig. 4d (e_arrival_maps.csv): at the main water (or, measure "drank", drunk from any water; 17 Oct) by 4 steps
-    after the turn, per map and seed."""
-    d = _csv(r, "figdata/act3/e_arrival_maps.csv")
-    v = d[d["map"].isin(maps) & (d.lead == lead) & (d.patch == patch) & (d.step == lead + 4)
-          & (d.measure == measure)][column]
-    if len(v) != 5 * len(maps):
-        raise ValueError(f"e_arrival_maps {maps} {lead} {measure} {column}: {len(v)} rows")
     return v
 
 
@@ -325,6 +310,22 @@ def _returns(r, map_, metric, scale=100):
     if len(v) != 5:
         raise ValueError(f"d_returns {map_} {metric}: {len(v)} seeds")
     return rng(v, scale)
+
+
+def _trips_beyond(r, lead):
+    """Share of returned trips on structured 64 at 2,000 (Fig. 2 trip tables, five seeds) whose step lead before the
+    turn lies after the trip's start - the trips --eligibility trip_turn can draw (intervene.trip_turn_choice), % per seed."""
+    import glob
+    files = sorted(glob.glob(os.path.join(r, "main", "act1", "m1_returns", "raw", "behaviour_maps2000_6dae119",
+                                          "mt2_s64_structds_tiles0064_s*_002000_excursions_trips.csv")))
+    if len(files) != 5:
+        raise ValueError(f"expected five structured-64 trip tables, got {len(files)}")
+    out = []
+    for f in files:
+        t = pd.read_csv(f, usecols=["start", "apex", "outcome"])
+        t = t[t.outcome == "returned"]
+        out.append(100.0 * float((t.apex - lead > t.start).mean()))
+    return rng(out)
 
 
 def _survival(r, name):
@@ -727,19 +728,12 @@ CLAIMS = {
     "a2.edit.released16": (A2, "walk-back after one write, 16 steps", lambda r: rng(_edit(r, "released", 16, "walk"))),
     "a2.edit.held16": (A2, "walk-back held, 16 steps", lambda r: rng(_edit(r, "held", 16, "walk"))),
     # Act 2, the remembered main water is used for drinking
-    "a2.home.reached8.thirsty.seeds": (A2, "seeds whose arrival slope interval lies below zero, thirsty, by 8 steps",
-                                       lambda r: [int((_home_arrival(r, "thirsty", 8, "slope on alpha").ci_high < 0).sum())]),
+    "a2.home.drank16.removed": (A2, "Fig. S5a: drinking from any water within 16 steps, fully removed minus intact, "
+                                "every need and seed, points (magnitudes; all below zero)",
+                                lambda r: _all_below(pd.concat([_home_removed(r, "c_home", "drank", n) for n in NEEDS3]))),
     "a2.home.first16.slope": (A2, "first drink at the main water within 16 steps, slope per unit alpha, thirsty, hungry "
                               "and fed, points (magnitudes)", lambda r: rng(pd.concat(
         [_home_first(r, n, 16, "slope on alpha").value for n in NEEDS3]), 100, True)),
-    "a2.home.first16.seeds": (A2, "seed and need cells (of 15) whose slope interval lies below zero, 16 steps",
-                              lambda r: [int(sum((_home_first(r, n, 16, "slope on alpha").ci_high < 0).sum()
-                                                 for n in NEEDS3))]),
-    "a2.home.first16.sign": (A2, "seed and need cells (of 15) whose slope is below zero, 16 steps",
-                             lambda r: [int(sum((_home_first(r, n, 16, "slope on alpha").value < 0).sum()
-                                                for n in NEEDS3))]),
-    "a2.home.first16.unresolved": (A2, "the slopes whose interval includes zero (thirsty seeds 1 and 5, sated seed 3), "
-                                   "16 steps, points (magnitudes)", _home_first_unresolved),
     # Act 3, perceived need steers consumption (Fig. 4b, within the 8 patched steps; and over 16)
     "a3.obs.satiety.drank8": (A3, "satiety to thirsty, drinking within 8, points (magnitudes)",
                               lambda r: rng(_obs(r, "obs_thirsty_shown95", "thirsty", "drank_8", "treated"), 100, True)),
@@ -748,8 +742,14 @@ CLAIMS = {
     "a3.arrive.reached16.treated": (A3, "thirst 12 before, at the main water by 4 steps after the turn, patched, %",
                                     lambda r: rng(_arrival(r, "reached", "treated", 16), 100)),
     "a3.arrive.reached16.noop": (A3, "the same, unpatched", lambda r: rng(_arrival(r, "reached", "noop", 16), 100)),
-    "a3.arrival.maps.struct": (A3, "structured 64 and 45, thirst 12 before, at the main water 4 after the turn, patched "
-                               "minus unpatched, points", lambda r: rng(_arrival_maps(r, ["B", "s45"], "minus_noop"), 100)),
+    # Supplementary Fig. S6e (27 Nov): the first drink taken at another water than the trip's main water, 12 steps after
+    # the turn (follow step 24), drank minus drank_at_home
+    "a3.arrive.elsewhere24.treated": (A3, "thirst 12 before, first drink at another water by 12 steps after the turn, "
+                                      "patched, %", lambda r: rng(_arrival(r, "drank", "treated", 24)
+                                                                  - _arrival(r, "drank_at_home", "treated", 24), 100)),
+    "a3.arrive.elsewhere24.noop": (A3, "the same, unpatched, the largest seed, %",
+                                   lambda r: [100 * float((_arrival(r, "drank", "noop", 24)
+                                                           - _arrival(r, "drank_at_home", "noop", 24)).max())]),
     "a3.hunger.outward16": (A3, "hunger shown to fed agents, outward at 16 steps", lambda r: rng(_move(r, "outward", 16))),
     "a3.retention.cells": (A3, "seed x body x memory cells where the needy body keeps more", _retention_cells),
     "a3.retention.reversed": (A3, "the two cells where the needy body keeps less (thirst, main water, seeds 2 and 4): "
@@ -769,6 +769,8 @@ CLAIMS = {
                          lambda r: [rng(_csv(r, "edit_limit_shares.csv").shadow_share, 100)[1]]),
     # Methods, Perceived Body: the replayed pre-return run repeated the unpatched one up to the patch (Fig. 4b, c runs;
     # replay_agreement.csv), % of events per run, range
+    "m.trips.beyond12": (M, "returned trips on structured 64 whose step 12 before the turn lies on the trip, % per seed",
+                         lambda r: _trips_beyond(r, 12)),
     "m.replay.agreed": (M, "pre-return events whose replay agreed with the unpatched run up to the patch, % per run",
                         lambda r: rng(_replay_agreement(r).agreed_share, 100)),
     # supplement

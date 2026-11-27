@@ -39,11 +39,10 @@ for item in m2_path_fade m2_path_fade_maps m2_home_fade m2_home_fade_consumption
 done
 $PY $A/edit_limit_shares.py --without-skip-file exclude --out-csv "$RESULTS/edit_limit_shares.csv" "${LIMIT_GROUPS[@]}" \
   > /dev/null
-# Methods, Perceived Body: replay agreement of the pre-return runs behind Fig. 4b, c (thirst 12 steps before the turn)
+# Methods, Perceived Body: replay agreement of the pre-return runs behind Fig. 4b, c (thirst 12 steps before the turn;
+# on trips since 27 Nov)
 $PY $A/replay_agreement.py --out-csv "$RESULTS/replay_agreement.csv" \
-  --group "m3_prereturn_consumption=$RESULTS/main/act3/m3_prereturn_consumption/raw/**/*_water_thirst_lead12*.csv" \
-  --group "m3_prereturn_consumption_maps=$RESULTS/main/act3/m3_prereturn_consumption_maps/raw/**/*_water_thirst_lead12*.csv" \
-  --group "m3_prereturn_u45=$RESULTS/main/act3/m3_prereturn_u45/raw/**/*_water_thirst_lead12*.csv" > /dev/null
+  --group "m3_prereturn_trip=$RESULTS/main/act3/m3_prereturn_trip/raw/**/*_water_thirst_lead12*.csv" > /dev/null
 $PY $A/sample_by_need.py --figdata "$RESULTS/figdata" --out-csv "$RESULTS/sample_sizes_by_need.csv" \
   --out-tex "$T/supp_need_samples.tex" > /dev/null
 # every number the text wraps as \claim must still match the results; a mismatch stops here

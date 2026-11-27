@@ -12,11 +12,13 @@ open, leads by marker, maps by hue, mean +- s.d. over seeds).
   (c) where the observation patch sends the agent at 16 steps: outward, closer to the remembered water that made the
       event eligible, closer to the main water, per arm (b_move.csv);
   (d) thirst 12 steps before the turn over training, closer to the main water at 8 steps (d_training.csv);
-  (e, f) thirst (e) and satiety (f) patched 4 steps before the turn, as Fig. 4b: reached the main water and drunk from
+  (e, 27 Nov) Fig. 4b's events: the share whose first drink was taken at another water than the trip's main water, at
+      every follow step, patched and unpatched (a_arrival.csv: drank - drank_at_home);
+  (f, g) thirst (f) and satiety (g) patched 4 steps before the turn, as Fig. 4b: reached the main water and drunk from
       any water at every follow step, patched and unpatched (a_arrival.csv);
-  (g) thirst written into c of sated agents (textdata body_c_steps.csv), seeds and their mean: drinking and eating within 4, 8 and 16
+  (h) thirst written into c of sated agents (textdata body_c_steps.csv), seeds and their mean: drinking and eating within 4, 8 and 16
       steps, the largest dose and the blind write of the same size against no write, per seed;
-  (h) retention per seed: needy minus sated share kept over 8 steps for the four memories of Fig. 4d and both
+  (i) retention per seed: needy minus sated share kept over 8 steps for the four memories of Fig. 4d and both
       body variables (e_retention.csv; Fig. 4d draws the mean over seeds).
 --out-training, over training on the four maps, seeds 1-3: (a) retention (f_retention_training.csv), every memory and
 both body variables, needy minus sated (Fig. 4e draws the 8-step path for the water level); (b, 26 Nov) the observation
@@ -61,6 +63,27 @@ def by_arm(ax, values, ylabel):
     ax.set_xlim(-0.5, len(ARMS) - 0.5)
     ax.set_ylabel(ylabel)
     ax.set_xlabel("need shown (true need)")
+
+
+def elsewhere_panel(ax, arr, lead=12):
+    """Fig. 4b's events (a_arrival.csv): the share whose first drink within the follow steps was taken at another water
+    than the trip's main water (drank minus drank_at_home), patched (dark) and unpatched (light), mean +- s.d. over
+    the five seeds, x from the unpatched turn, the 16 patched steps shaded (27 Nov)."""
+    sub = arr[arr.patch == f"water_thirst_lead{lead}"]
+    if sorted(sub.step.unique()) != list(range(1, 25)):
+        raise SystemExit(f"a_arrival thirst {lead}: steps {sorted(sub.step.unique())}, expected 1-24")
+    ax.axvspan(1 - lead, 16 - lead, color=st.GRID, alpha=0.6, lw=0, zorder=0)
+    for arm, colour in (("noop", LIGHT), ("treated", DARK)):
+        g = sub[sub.arm == arm].assign(other=lambda d: d.drank - d.drank_at_home).groupby("step").other
+        v = g.apply(lambda x: need_five(x.to_numpy(), f"a_arrival thirst {lead} {arm} elsewhere") * 100)
+        m = np.array([np.mean(x) for x in v]); sd = np.array([np.std(x, ddof=1) for x in v])
+        xs = np.array(v.index) - lead
+        ax.fill_between(xs, m - sd, m + sd, color=colour, alpha=0.25, lw=0)
+        ax.plot(xs, m, color=colour, lw=1.1)
+    ax.axvline(0, color=st.INK2, lw=0.6, ls=":", zorder=1)
+    ax.set_xlim(1 - lead, 24 - lead)
+    ax.set_xticks([-8, -4, 0, 4, 8, 12])
+    ax.set_ylim(0, 40)
 
 
 def main(argv=None):
@@ -111,14 +134,14 @@ def main(argv=None):
     ax.set_xticks(range(len(ARMS)))
     ax.set_xticklabels([a[0] for a in ARMS], fontsize=5.6)
     ax.set_xlim(-0.5, len(ARMS) - 0.5)
-    ax.set_ylabel("tiles at 16 steps, patched − noop")
+    ax.set_ylabel("tiles at 16 steps, patched − unpatched")
     ax.set_xlabel("need shown (true need)")
     ax.set_ylim(-2.3, 2.9)
     ax.legend(handles=key([(n.replace("\n", " "), st.INK2, mk, "none", True) for _, n, mk in MEAS]), loc="upper left",
               **LEG)
     st.panel_label(ax, "c", x=-0.25)
 
-    r2 = outer[1].subgridspec(1, 3, wspace=0.45)
+    r2 = outer[1].subgridspec(1, 4, wspace=0.55)
     # d: thirst 12 steps before the turn over training on structured 64, closer to the main water at 8 steps
     ax = fig.add_subplot(r2[0])
     ckps = [200, 400, 1000, 2000]
@@ -135,19 +158,29 @@ def main(argv=None):
     ax.set_xlabel("training update")
     ax.set_ylabel("closer to the main water at\n8 steps, thirst 12 before (tiles)")
     st.panel_label(ax, "d")
-    # e, f: thirst and satiety patched 4 steps before the turn, at every follow step, as Fig. 4b
-    for slot, (patch, letter) in enumerate((("thirst", "e"), ("satiety", "f"))):
-        ax = fig.add_subplot(r2[1 + slot])
+    # e (27 Nov): Fig. 4b's events, the first drink taken at another water than the trip's main water
+    ax = fig.add_subplot(r2[1])
+    elsewhere_panel(ax, arr)
+    ax.set_ylabel("first drink at another water (%)")
+    ax.set_xlabel("steps from the unpatched turn")
+    ax.text(0.0, 1.02, "thirst, 12 before the turn", transform=ax.transAxes, fontsize=6, color=st.INK, ha="left",
+            va="bottom")
+    ax.legend(handles=key([("patched", DARK, "", "-", True), ("unpatched", LIGHT, "", "-", True)]),
+              loc="upper left", **{**LEG, "handlelength": 1.8})
+    st.panel_label(ax, "e")
+    # f, g: thirst and satiety patched 4 steps before the turn, at every follow step, as Fig. 4b
+    for slot, (patch, letter) in enumerate((("thirst", "f"), ("satiety", "g"))):
+        ax = fig.add_subplot(r2[2 + slot])
         arrival_panel(ax, arr, 4, **({} if patch == "thirst" else {"patch": "satiety"}))
         ax.set_ylabel("share of events (%)")
         ax.set_xlabel("steps from the unpatched turn")
         ax.text(0.0, 1.02, f"{patch}, 4 before the turn", transform=ax.transAxes, fontsize=6, color=st.INK,
                 ha="left", va="bottom")
-        if letter == "f":
+        if letter == "g":
             ax.legend(handles=key([("drank (any water)", st.INK2, "", "--", True),
                                    ("reached main water", st.INK2, "", "-", True),
                                    ("patched", DARK, "", "-", True), ("unpatched", LIGHT, "", "-", True)]),
-                      loc="upper left", **{**LEG, "handlelength": 1.8})   # e and f share it
+                      loc="upper left", **{**LEG, "handlelength": 1.8})   # f and g share it
         st.panel_label(ax, letter)
 
     r3 = outer[2].subgridspec(1, 2, wspace=0.35, width_ratios=[1, 1.9])
@@ -171,7 +204,7 @@ def main(argv=None):
     ax.set_ylim(-24, 10)   # room for the key below the points and the highest seed above
     ax.legend(handles=key([("drinking, thirst in c", DARK, "o", "none", True), ("eating, thirst in c", LIGHT, "s", "none", True),
                            ("blind write", st.CONTROL, "o", "none", False)]), loc="lower left", **LEG)
-    st.panel_label(ax, "g")
+    st.panel_label(ax, "h")
 
     # h: retention per seed - needy minus sated share kept over 8 steps, every memory and body variable
     ax = fig.add_subplot(r3[1])
@@ -204,7 +237,7 @@ def main(argv=None):
     cb.ax.tick_params(labelsize=5.4, length=0)
     cb.outline.set_visible(False)
     cb.set_label("kept over 8 steps, needy − sated", fontsize=5.6)
-    st.panel_label(ax, "h", x=-0.42, y=1.12)
+    st.panel_label(ax, "i", x=-0.42, y=1.12)
     st.save(fig, args.out)
     print(f"wrote {args.out}")
 
