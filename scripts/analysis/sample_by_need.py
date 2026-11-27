@@ -1,5 +1,5 @@
-"""The supplement's events-by-need table: for every panel at update 2,000 that splits agents by need, the events per seed
-and their total, by map and need.
+"""The supplement's events-by-need table: for every panel at update 2,000 that splits agents by need, the events in each
+seed's run, by map and need (exact counts since 26 Nov; before, the fewest and most over seeds and their total).
 
     sample_by_need.py --figdata <Paper/paper_results/figdata> --out-csv <rows csv> --out-tex <table .tex>
 
@@ -8,7 +8,9 @@ fed (sated) agents are far fewer than thirsty or hungry ones (15 Oct: about a fi
 This table gives the counts behind each need-split panel, read from the figure data the panels are drawn from (figdata_act2.py,
 figdata_act3.py), so the counts are the plotted ones. Fade designs: the intact arm (fade_000), one metric; rotation: the
 events of all rotation bins (the bins partition the events); observation patch: the patched events (n). Every spec must
-find rows for every need and seed it names, otherwise the script stops (2026-10-15).
+find rows for every need and seed it names, otherwise the script stops (2026-10-15). A file without a run column (the
+structured-64 per-step rerun of Fig. 3c) names its map with the filter key "_map"; a file that gives each event once per
+window is filtered to one window (26 Nov: panel references updated to the current figures).
 """
 import argparse
 import os
@@ -28,14 +30,17 @@ SEEDS = [1, 2, 3, 4, 5]
 SPECS = [
     (r"Fig.~\mainFigActTwo a, e", "act2/b_rotation.csv", {}, "events",
      "rotated trace, walking agents, all rotation bins"),
-    (r"Fig.~\mainFigActTwo b; Fig.~\ref{fig:supp_act2}g, j (s64)", "act2/b_path.csv", {"arm": "fade_000", "metric": "forward"}, "events",
-     "path fade, walking agents, intact arm"),
-    (r"Fig.~\mainFigActTwo c; Fig.~\ref{fig:supp_act2}b, c", "act2/c_home.csv", {"arm": "fade_000", "metric": "drank"},
+    (r"Fig.~\mainFigActTwo b; Fig.~\ref{fig:supp_act2}e (s64)", "act2/b_path.csv", {"arm": "fade_000", "metric": "forward"},
+     "events", "path fade, walking agents, intact arm"),
+    (r"Fig.~\mainFigActTwo c", "act2/c_home_first_drink.csv",
+     {"arm": "fade_000", "metric": "drank_at_home", "step": 16, "_map": "s64"}, "events",
+     "main-water fade with drinking logged at every step, agents on a trip, intact arm"),
+    (r"Fig.~\ref{fig:supp_act2}a, b", "act2/c_home.csv", {"arm": "fade_000", "metric": "drank"},
      "events", "main-water fade, agents on a trip, intact arm"),
-    (r"Fig.~\ref{fig:supp_act2}g, j (other maps)", "act2/f_maps.csv",
+    (r"Fig.~\ref{fig:supp_act2}e (other maps)", "act2/f_maps.csv",
      {"arm": "fade_000", "metric": "forward", "map": ["s45", "u64", "u45"]}, "events", "path fade, intact arm"),
-    (r"Fig.~\mainFigActThree b", "act3/b_obs.csv", {"metric": "drank_8", "contrast": "treated mean"}, "n",
-     "observation patch, patched events"),
+    (r"Fig.~\mainFigActThree a; Fig.~\ref{fig:supp_act3}a, b", "act3/b_obs.csv",
+     {"metric": "drank_8", "contrast": "treated mean"}, "n", "observation patch, patched events"),
 ]
 
 
@@ -48,7 +53,14 @@ def map_of(run):
 
 def counts(d, filt, col, path):
     """Events per map, need and seed for one spec; stops when a filter matches nothing or a seed is missing."""
-    d = d.assign(map=d.run.map(map_of))
+    filt = dict(filt)
+    fixed = filt.pop("_map", None)
+    if "run" in d:
+        d = d.assign(map=d.run.map(map_of))
+    elif fixed is not None:
+        d = d.assign(map=fixed)
+    else:
+        raise SystemExit(f"{path}: no run column and no fixed map")
     for k, v in filt.items():
         if k not in d:
             raise SystemExit(f"{path}: no column {k!r}")
@@ -73,9 +85,9 @@ def rows(figdata):
             raise SystemExit(f"missing figure data {path}")
         n = counts(pd.read_csv(path), filt, col, path)
         for (m, need), g in n.groupby(["map", "need"]):
-            out.append({"panels": panels, "design": what, "file": f, "map": m, "need": need, "seeds": len(g),
-                        "events_min": int(g.events.min()), "events_max": int(g.events.max()),
-                        "events_total": int(g.events.sum())})
+            per_seed = dict(zip(g.seed, g.events))
+            out.append({"panels": panels, "design": what, "file": f, "map": m, "need": need,
+                        **{f"seed{k}": int(per_seed[k]) for k in SEEDS}})
     r = pd.DataFrame(out)
     r["_s"] = r.panels.map([s[0] for s in SPECS].index)
     r["_m"] = r["map"].map(MAP_ORDER.index)
@@ -84,24 +96,26 @@ def rows(figdata):
 
 
 def tex(r):
-    lines = [r"{\footnotesize\setlength{\tabcolsep}{4pt}",
-             r"\begin{longtable}{llrr}",
+    head = r"Map & Need & " + " & ".join(f"Seed {k}" for k in SEEDS) + r" \\"
+    ncol = 2 + len(SEEDS)
+    lines = [r"{\footnotesize\setlength{\tabcolsep}{9pt}",
+             r"\begin{longtable}{ll" + "r" * len(SEEDS) + "}",
              r"\caption{\textbf{Events by need in the panels that split agents by need} (update 2{,}000, five seeds per"
-             r" map). Events per seed: the fewest and most over the five seeds; total: their sum. Counted from the data"
+             r" map): the events in each seed's run. Counted from the data"
              r" each panel is drawn from: for the fades the intact arm, for the rotation all rotation bins, for the"
-             r" observation patch the patched events. Every event is one moment of one agent; the error bars of the"
-             r" panels are over seeds, so a need with fewer events per seed has a noisier seed mean. Generated by"
-             r" \texttt{sample\_by\_need.py} from the figure data.}\label{tab:supp_need_samples}\\",
-             r"\toprule", r"Map & Need & Events per seed & Total \\", r"\midrule", r"\endfirsthead",
-             r"\toprule", r"Map & Need & Events per seed & Total \\", r"\midrule", r"\endhead",
+             r" observation patch the patched events. Every event is one moment of one agent.}\label{tab:supp_need_samples}\\",
+             r"\toprule", head, r"\midrule", r"\endfirsthead",
+             r"\toprule", head, r"\midrule", r"\endhead",
              r"\bottomrule", r"\endlastfoot"]
     for (panels, design), g in r.groupby(["panels", "design"], sort=False):
-        lines.append(rf"\multicolumn{{4}}{{l}}{{\textbf{{{panels}}}: {design}}} \\")
+        # a zero-width box: the title runs across the row but leaves the column widths to the counts
+        lines.append(rf"\multicolumn{{{ncol}}}{{l}}{{\rlap{{\textbf{{{panels}}}: {design}}}}} \\")
         last = None
         for x in g.itertuples():
             cell = x.map if x.map != last else ""
             last = x.map
-            lines.append(rf"\quad {cell} & {NEED_LABEL[x.need]} & {x.events_min:,}--{x.events_max:,} & {x.events_total:,} \\")
+            seeds = " & ".join(f"{getattr(x, f'seed{k}'):,}" for k in SEEDS)
+            lines.append(rf"\quad {cell} & {NEED_LABEL[x.need]} & {seeds} \\")
     lines += [r"\end{longtable}", "}"]
     return "\n".join(lines) + "\n"
 

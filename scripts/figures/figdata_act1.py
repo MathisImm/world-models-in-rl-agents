@@ -11,19 +11,19 @@ m1_environment, a6_training_u64) through the analysis scripts' own functions and
   c_bound.csv      gain of c beyond 8/16/32-frame buffers for the 8/16/32-step path offsets, the nearest water and
                    foliage out of view and the main water, per seed and age (B and the memoryless control to 256)
   c_view.csv       the same targets beyond the current view only, ages 16-256, B and the memoryless control
-  d_returns.csv    trip outcomes per seed, B and the memoryless control (excursion summaries)
-  e_training.csv   errors of c+X and of the shuffled control within the 12-20-tile bin of the 16-step offset at age 32,
-                   per checkpoint and seed, B and unstructured 64 (per-bin refit)
+  d_returns.csv    trip outcomes per seed, B and the memoryless control (excursion summaries), and the median life
+                   (metric median_life, survival.py; a5_survival)
   e_gain.csv       over training, the within-bin gain averaged with equal weight per distance bin (balanced refit,
                    refit_summary.bin_mean_gain; per-bin refit since 11 Oct) over the bins with 100 test records at every checkpoint of every
                    network compared, from 2 tiles up (common_bins), for the 8-step offset at age 16 and the 16-step offset at age 32,
                    per checkpoint and seed, B, structured 45 and unstructured 64
-  e_gain_bins.csv  the same within-bin gain in every distance bin, with its test records (the supplement: every bin shows
-                   the shape; bins under 100 records are not used in the main panel)
   e_returns.csv    share of trips returning to the main water per checkpoint and seed, B, structured 45 and
                    unstructured 64 (the supplement since 11 Oct)
   e_survival.csv   median life and the share alive at age 64 per checkpoint and seed, the four maps, seeds 1-3 (17 Oct)
                    (survival.py, Kaplan-Meier; a5_survival)
+  e_direction.csv  the share of predictions within 45 degrees of the true direction, 16 steps back at age 32 on straight
+                   paths with an 8-12-tile true offset, c with the last 8 views against its shuffled control, per
+                   checkpoint up to 2,000, B seed 1 (matched_distance.py on the training-length probes; a6_training)
   f_env.csv        Fig. 2e: the 8-step offset beyond 8 views at ages 16, 32 and 64, averaged with equal weight over the
                    bins common to all 20 networks at every age (common_bins, the rule of e_gain), per network, four
                    maps, from the per-bin refit across the networks on d's edges; and the share of trips returned
@@ -175,18 +175,16 @@ def outputs(R):
         d = d[d.metric.isin(["share_returned", "efficiency", "retrace_share", "share_ended"])]
         d = d.assign(map=d["map"].map({"structds_tiles0064": "B", "structds_tiles0064_nomem": "memoryless"}),
                      per_life=d.n / d.n_lives)
+        sv = item(R, "appendix", "A5_returns", "a5_survival")   # the median life, the third measure of Fig. S3 (26 Nov)
+        life = pd.concat([pd.read_csv(f) for f in files(os.path.join(sv, "survival_3ed9a90", "B2000.csv"))
+                          + files(os.path.join(sv, "survival_3ed9a90", "memoryless2000.csv"))])
+        life[["map", "seed"]] = life.run.apply(lambda r: pd.Series(run_map(r)))
+        if sorted(life.groupby("map").size().items()) != [("B", 5), ("memoryless", 5)]:
+            raise SystemExit(f"median life: expected five seeds each, got {life.groupby('map').size().to_dict()}")
+        life = life.assign(metric="median_life", value=life["median"], ci_low=life.median_lo, ci_high=life.median_hi,
+                           per_life=float("nan"))
+        d = pd.concat([d, life], ignore_index=True)
         return d[["map", "seed", "metric", "value", "ci_low", "ci_high", "per_life"]]
-
-    def e_training():   # training, within the 12-20-tile bin of the 16-step offset at age 32
-        parts = []
-        for m, pat in (("B", os.path.join(tr, B_REFIT, "B_s?_past_offset_16_age32.csv")),
-                       ("u64", os.path.join(u64, "trainlen_u64_s?_f9d5585", "refit", "u64_s?_past_offset_16_age32.csv"))):
-            for f in files(pat, 3):
-                t = pd.read_csv(f)
-                t = t[(t["mode"] == "per_bin") & (t["bin"] == "12-20") & t.input.isin(["c+obs_hist8", "c_shuffled+obs_hist8"])]
-                seed = int(re.search(r"_s(\d)_past", os.path.basename(f)).group(1))
-                parts.append(t.assign(map=m, seed=seed)[["map", "seed", "ckp", "input", "error", "n"]])
-        return pd.concat(parts)
 
     def e_gain():
         parts = []
@@ -200,18 +198,6 @@ def outputs(R):
                 parts.append(g.assign(map=m, seed=seed, target=target, age=age))
         return pd.concat(parts)[["map", "seed", "target", "age", "ckp", "gain", "bins", "n"]]
 
-    def e_gain_bins():
-        parts = []
-        for target, age in (("past_offset_8", 16), ("past_offset_16", 32)):
-            for m, pat in curves.items():
-                for f in files(pat(target, age), 3):
-                    seed = int(re.search(r"_s(\d)_past", os.path.basename(f)).group(1))
-                    t = pd.read_csv(f)
-                    for b in sorted(set(t[t["mode"] == MODE].bin)):
-                        g = rs.bin_mean_gain(t, "obs_hist8", MODE, bins=[b])
-                        parts.append(g.assign(map=m, seed=seed, target=target, age=age, bin=b))
-        return pd.concat(parts)[["map", "seed", "target", "age", "bin", "ckp", "gain", "n"]]
-
     def e_returns():
         curve = bc.load(files(os.path.join(tr, "behaviour_curve_222d629", "*_excursions.csv"), 3)
                         + files(os.path.join(u64, "trainlen_u64_s?_f9d5585", "behaviour", "*_excursions.csv"), 3)
@@ -223,6 +209,15 @@ def outputs(R):
         if curve["map"].isna().any():
             raise SystemExit("unexpected map in the training excursions")
         return curve[["map", "seed", "ckp", "value", "ci_low", "ci_high"]]
+
+    def e_direction():   # Fig. S4d: the direction share, which ridge shrinkage cannot produce (26 Nov)
+        tl = item(R, "appendix", "A6_training", "a6_training")
+        d = pd.read_csv(files(os.path.join(tl, "trainlen_B_dba2c7b", "matched_82e9f7d", "path.csv"))[0])
+        d = d[(d.target == "past_offset_16") & (d.age == 32) & (d.bin == "8-12") & (d.path == "straight")
+              & d.input.isin(["c+obs_hist8", "c_shuffled+obs_hist8"]) & (d.ckp > 0) & (d.ckp <= 2000)]
+        if d.groupby("input").size().nunique() != 1 or len(d) == 0:
+            raise SystemExit("direction share: the two inputs must cover the same checkpoints")
+        return d[["ckp", "input", "n", "within45"]].sort_values(["input", "ckp"])
 
     def e_survival():   # survival along the same training trajectories
         sv = item(R, "appendix", "A5_returns", "a5_survival")
@@ -258,7 +253,7 @@ def outputs(R):
         return pd.concat([f[["map", "seed", "measure", "age", "gain", "bins", "n"]],
                           ex[["map", "seed"]].assign(measure="returned", gain=ex.value.to_numpy())])
 
-    fns = (b_age, c_bound, c_view, d_returns, e_training, e_gain, e_gain_bins, e_returns, e_survival, f_env)
+    fns = (b_age, c_bound, c_view, d_returns, e_gain, e_returns, e_survival, e_direction, f_env)
     return {fn.__name__: ([], lambda r, fn=fn: fn()) for fn in fns}
 
 

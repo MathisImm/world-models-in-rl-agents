@@ -12,32 +12,23 @@ the settings of the reported reads (follow step 8, ended holds kept, shadow-drif
                    need, B at 2,000
   b_rotation.csv   the course turn against the planted rotation (rotation_follow.summarise, step 8, eight bins), per
                    seed and need, on the four maps (Fig. 3b: structured 64)
-  c_water.csv      drinking per arm, the slope on alpha and the share accounted for, per seed (thirsty agents), fading
-                   the nearest water (supplement since 13 Oct; its training curve feeds e_training)
   c_home_arrival.csv  the main-water fade's events: reached the main water by follow step 4, 8 and 16 (first passage,
                    as Fig. 4b, d), per need, arm and seed, slope on alpha, blind and scramble against alpha = 0 (18 Oct)
   c_home_first_drink.csv  the same events, the first drink within follow step 4, 8 and 16 taken at the main water
-                   (prereturn.first_drink_at_home), thirsty agents from the rerun with per-step drinking
-                   (home_fade_consumption_c5faa79, the events of home_fade_60f1acb), hungry and fed from
-                   home_fade_needs_5d0b038 (Fig. 3c since 19 Oct)
-  c_home.csv       the same for the main-water fade (II.2.f/g; Fig. 3c since 13 Oct), thirsty agents and, from the
-                   second run, hungry and fed ones, per seed and need (seed 1's thirsty shards 1-2 from the pilot);
-                   drinking (drank) and the heading toward the main water (toward_own; the supplement)
+                   (prereturn.first_drink_at_home) (Fig. 3c since 19 Oct)
+  c_home.csv       the same for the main-water fade (II.2.f/g), per seed and need: drinking (drank) and the heading
+                   toward the main water (toward_own; the supplement)
+  c_home*.csv come from the fade on trips since 27 Nov (home_fade_trip_367a041, --eligibility on_trip; II.2.i): thirsty
+                   and hungry-and-fed agents, eight shards each per seed; before, from events not tied to a trip
+                   (home_fade_60f1acb, home_fade_consumption_c5faa79, home_fade_needs_5d0b038)
   d_edit.csv       walk-back against the false shift per follow step and arm, released and held, per seed
-  d_training.csv   forward progress per move with the trace intact, removed (alpha = 1) and rotated, per seed and need,
-                   at updates 200, 400, 1,000 and 2,000 on structured 64 (Fig. 3d until 14 Oct; the supplement)
   d_maps_training.csv  the path fade over training on the four maps of Fig. 2d, seeds 1-3, updates 25-2,000: forward
                    progress per arm and the share accounted for at follow step 8, per seed and need (Fig. 3d, 14 Oct)
-  e_training.csv   share of forward progress accounted for by the path trace (hungry and thirsty) and the slope of
-                   drinking on alpha, per seed, at updates 200, 400, 1,000 and 2,000
-  b_trail.csv      trail re-entry (share of moves into the agent's own last 16 cells) at follow step 8, per arm, need and
-                   seed, structured 64 at 2,000 (15 Oct; the supplement)
-  e_water_training.csv  the nearest-water fade at updates 200, 400, 1,000 and 2,000 with every arm (blind, scramble,
-                   each fade level, slope), drinking and the heading toward the faded water (15 Oct; the supplement)
   f_maps.csv       the path fade at 2,000 on B, structured 45 and unstructured 64 and 45, five seeds each: forward
                    progress per arm, the share accounted for and the scramble turn at follow step 8
 Shards of one run are pooled as the analyses pool them (necessity.pooled_runs): stopped shards and their continuations
-(<shard>_from<K>.csv) together. Missing files stop the script (2026-10-08).
+(<shard>_from<K>.csv) together. Missing files stop the script (2026-10-08). 26 Nov: c_water, d_training and e_training,
+read by nothing the paper reports, are no longer written, nor the nearest-water fade units they read.
 """
 import glob
 import importlib.util
@@ -70,7 +61,6 @@ pr = _module("prereturn")
 pe = _module("position_edit")
 rf = _module("rotation_follow")
 STEP = 8
-WATER_TRAINING_METRICS = ("drank", "toward_own")   # e_water_training; c_water and e_training keep drinking only
 HOME_METRICS = ("drank", "toward_own")   # c_home: drinking and the heading toward the main water (the faded target)
 MAP_CKPS = [25, 50, 100, 200, 400, 1000]   # d_maps_training: updates read before 2,000 (as Fig. 2d)
 MAP_SEEDS = [1, 2, 3]
@@ -104,11 +94,10 @@ def one_run(paths):
 
 def path_rows(paths, rng, seed, ckp, steps=(STEP,)):
     """Forward progress at follow step 8: every arm, the slope and the share accounted for (b_turn.csv, the turn toward
-    where a rotated trace points at steps 2-16, read by no figure or claim since b_rotation.csv, dropped 14 Oct); and
-    trail re-entry at step 8 (b_trail.csv since 15 Oct; split off before the other files are written)."""
+    where a rotated trace points at steps 2-16, read by no figure or claim since b_rotation.csv, dropped 14 Oct)."""
     name, d = one_run(paths)
     out = pd.DataFrame(pf.summarise(d, sorted(set(steps) | {STEP}), rng, name))
-    keep = (out.metric.isin(["forward", "onto_trail"]) & (out.step == STEP)) | (out.metric == "turn_toward_installed")
+    keep = ((out.metric == "forward") & (out.step == STEP)) | (out.metric == "turn_toward_installed")
     return out[keep].assign(seed=seed, ckp=ckp)
 
 
@@ -156,10 +145,6 @@ def u_rot(rng, paths, seed, map_):
     return rf.summarise(name, dd, STEP, 8)[0].assign(seed=seed, map=map_)
 
 
-def u_water(rng, paths, seed, ckp):
-    return water_rows(paths, rng, seed, ckp, WATER_TRAINING_METRICS)
-
-
 def u_home(rng, paths, seed):
     return water_rows(paths, rng, seed, 2000, HOME_METRICS)
 
@@ -190,12 +175,10 @@ def plan(R):
         return Unit((kind,) + tuple(rel(p) for p, _ in pairs), fn,
                     paths=[f for p, n in pairs for f in files(p, n)], **kw)
     pfd = os.path.join(item(R, "main", "act2", "m2_path_fade"), "trained2000_fa99519")
-    wf = item(R, "main", "act2", "m2_water_fade")
     ed = os.path.join(item(R, "main", "act2", "m2_position_edit"), "trained2000_fa99519")
     use = item(R, "main", "act2", "m2_use_training")
-    hf = item(R, "main", "act2", "m2_home_fade")
-    hfn = os.path.join(item(R, "main", "act2", "m2_home_fade_needs"), "home_fade_needs_5d0b038")
-    hfc = os.path.join(item(R, "main", "act2", "m2_home_fade_consumption"), "home_fade_consumption_c5faa79")
+    # the main-water fade on trips (27 Nov; II.2.i): thirsty and hungry-and-fed, eight shards each, one folder
+    ht = os.path.join(item(R, "main", "act2", "m2_home_fade_trip"), "home_fade_trip_367a041")
     u1000 = os.path.join(item(R, "main", "act2", "m2_use_1000"), "update1000_fades_9fd6905")
     chk = os.path.join(item(R, "appendix", "act2", "a_act2_checks"), "trained2000_fa99519")
     nb = os.path.join(item(R, "main", "act2", "m2_path_fade_maps"), "neighbours_use_a778386")
@@ -204,24 +187,18 @@ def plan(R):
     if not os.path.isdir(fill):
         raise SystemExit(f"{fill} missing: collect m2_use_training_maps first (collect_paper_results.py)")
     B = "mt2_s64_structds_tiles0064_s{s}"
-    G = {k: [] for k in ("B_path", "B_rot", "water2000", "home", "edit", "train_path", "train_water", "nb_path",
+    G = {k: [] for k in ("B_path", "B_rot", "home", "edit", "train_path", "nb_path",
                          "nb_rot", "early", "fill", "arrival", "first")}
     for s in range(1, 6):
         run = B.format(s=s)
         pat = os.path.join(pfd, f"{run}_002000_path_fade_shard*.csv")
         G["B_path"].append(unit("path", u_path, [pat], 4, seed=s, ckp=2000))
         G["B_rot"].append(unit("rotation", u_rot, [pat], 4, seed=s, map_="B"))
-        pats = [(os.path.join(wf, "trained2000_fa99519", f"{run}_002000_fade_thirsty_shard*.csv"), 5)]
-        if s == 2:   # shards 3, 6, 7 from the complete reruns (the stopped originals are not collected)
-            pats.append((os.path.join(wf, "seed2_wf_fd728f9", f"{run}_002000_fade_thirsty_shard*.csv"), 3))
-        G["water2000"].append(unit("water", u_water, pats if len(pats) > 1 else [pats[0][0]], 5, seed=s, ckp=2000))
-        for p, n in ((os.path.join(hf, "home_fade_*", f"{run}_002000_home_fade_thirsty_shard*.csv"), 5),
-                     (os.path.join(hfn, f"{run}_002000_home_fade_hungry_fed_shard*.csv"), 4)):
-            G["home"].append(unit("home", u_home, [p], n, seed=s))
-            G["arrival"].append(unit("arrival", u_arrival, [p], n, seed=s))
-        for p, n in ((os.path.join(hfc, f"{run}_002000_home_fade_thirsty_shard*.csv"), 8),
-                     (os.path.join(hfn, f"{run}_002000_home_fade_hungry_fed_shard*.csv"), 4)):
-            G["first"].append(unit("first drink", u_first, [p], n, seed=s))
+        for need in ("thirsty", "hungry_fed"):
+            p = os.path.join(ht, f"{run}_002000_home_fade_{need}_shard*.csv")
+            G["home"].append(unit("home", u_home, [p], 8, seed=s))
+            G["arrival"].append(unit("arrival", u_arrival, [p], 8, seed=s))
+            G["first"].append(unit("first drink", u_first, [p], 8, seed=s))
         for hold, p in (("released", f"{run}_002000_position_hold0*.csv"),
                         ("held", f"{run}_002000_position_hold16_shard*.csv")):
             G["edit"].append(unit("position edit", u_edit, [os.path.join(ed, p)], 1, seed=s, hold=hold))
@@ -237,8 +214,6 @@ def plan(R):
                 src = os.path.join(use, "trainlen_use_f833075")
             G["train_path"].append(unit("path", u_path, [os.path.join(src, f"{run}_{c6}_path_fade_shard*.csv")], 4,
                                         seed=s, ckp=ckp))
-            G["train_water"].append(unit("water", u_water, [os.path.join(src, f"{run}_{c6}_fade_thirsty_shard*.csv")],
-                                         8, seed=s, ckp=ckp))
     # f: between maps - the path fade on the neighbours at 2,000, five seeds each (seed 1 of s45 and u64 from the
     # 5 October round, a_act2_checks; the rest from neighbours_use_a778386), read as the B seeds are
     for label, base in (("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064"), ("u45", "unstr_tiles0045")):
@@ -268,20 +243,15 @@ def outputs(R):
     get = lambda r, g: [r[u.key] for u in G[g]]
     labelled = lambda r, g: [r[u.key].assign(map=label) for label, u in G[g]]
 
-    def b_all(r):   # B at 2,000 without trail re-entry (f_maps), and forward only (b_path, e_training)
-        p = pd.concat(get(r, "B_path"))
-        return p[p.metric != "onto_trail"]
+    def b_all(r):   # B at 2,000 (f_maps), and forward only (b_path)
+        return pd.concat(get(r, "B_path"))
 
-    def training(r):   # e_training's and d_training's rows: 200, 400, 1,000 (path and drinking) and 2,000
-        rows = []
-        for pth, wat in zip(get(r, "train_path"), get(r, "train_water")):
-            rows += [pth[pth.metric != "onto_trail"], wat[wat.metric == "drank"]]
+    def training(r):   # B's path fade at 200, 400, 1,000 and 2,000 (d_maps_training)
         b = b_all(r)
-        w = pd.concat(get(r, "water2000"))
-        return pd.concat(rows + [b[b.metric == "forward"], w[w.metric == "drank"]])
+        return pd.concat(get(r, "train_path") + [b[b.metric == "forward"]])
 
     def f_maps(r):
-        maps = [m[m.metric != "onto_trail"] for m in labelled(r, "nb_path")]
+        maps = labelled(r, "nb_path")
         f = pd.concat(maps + [b_all(r).assign(map="B")])
         return f[f.step == STEP]
 
@@ -304,43 +274,19 @@ def outputs(R):
             raise SystemExit(f"{name}: expected five seeds for each of thirsty, hungry and fed")
         return out
 
-    def trail(r):
-        p = pd.concat(get(r, "B_path"))
-        return p[p.metric == "onto_trail"]
-
     def b_path(r):
         b = b_all(r)
         return b[b.metric == "forward"]
 
-    def c_water(r):
-        return pd.concat([w[w.metric == "drank"] for w in get(r, "water2000")])
-
-    def e_training(r):
-        t = training(r)
-        return t[t.arm.isin(["share accounted (scramble floor)", "slope on alpha"])]
-
-    def d_training(r):
-        t = training(r)
-        return t[(t.metric == "forward") & t.arm.isin(["fade_000", "fade_100", "scramble"])]
-
-    def e_water_training(r):
-        rows = get(r, "water2000")
-        return pd.concat(rows + get(r, "train_water"))
-
     return {
         "b_path": (units("B_path"), b_path),
-        "b_trail": (units("B_path"), trail),
         "b_rotation": (units("B_rot", "nb_rot"), lambda r: pd.concat(get(r, "B_rot") + get(r, "nb_rot"))),
-        "c_water": (units("water2000"), c_water),
         "c_home": (units("home"), lambda r: pd.concat(get(r, "home"))),
         "c_home_arrival": (units("arrival"), lambda r: by_need("c_home_arrival", get(r, "arrival"))),
         "c_home_first_drink": (units("first"), lambda r: by_need("c_home_first_drink", get(r, "first"))),
         "d_edit": (units("edit"), lambda r: pd.concat(get(r, "edit"))),
-        "d_training": (units("train_path", "train_water", "B_path", "water2000"), d_training),
-        "d_maps_training": (units("early", "train_path", "train_water", "B_path", "water2000", "nb_path", "fill"),
+        "d_maps_training": (units("early", "train_path", "B_path", "nb_path", "fill"),
                             d_maps_training),
-        "e_training": (units("train_path", "train_water", "B_path", "water2000"), e_training),
-        "e_water_training": (units("water2000", "train_water"), e_water_training),
         "f_maps": (units("nb_path", "B_path"), f_maps),
     }
 

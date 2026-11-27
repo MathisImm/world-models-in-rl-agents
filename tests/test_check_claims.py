@@ -48,3 +48,12 @@ def test_a_claim_broken_across_lines_leaves_no_loose_number():
     cc = _load()
     src = "intro\n\\section{Results}\nwe saw \\claim{k}{0.12 to\n0.34} and 0.56 here\n0.78 too\n\\section{Discussion}\n0.99"
     assert cc.unwrapped(src, "main.tex") == [(4, "0.56"), (5, "0.78")]
+
+
+def test_only_computes_matching_claims_and_refuses_an_empty_match(tmp_path, capsys):
+    cc = _load()
+    tex = tmp_path / "t.tex"
+    tex.write_text(r"\claim{s.param.broken_control}{1.5} and \claim{s.param.min_records}{100}")
+    assert cc.main(["--results", str(tmp_path), "--tex", str(tex), "--only", "min_records"]) == 0
+    assert "1 others not computed" in capsys.readouterr().out
+    assert cc.main(["--results", str(tmp_path), "--tex", str(tex), "--only", "nothing_like_this"]) == 1

@@ -100,6 +100,8 @@ def main(argv=None):
     ap.add_argument("--results", required=True)
     ap.add_argument("--tex", nargs="+", required=True)
     ap.add_argument("--list", action="store_true", help="print every unwrapped decimal number")
+    ap.add_argument("--only", default=None, help="regular expression: compute only the claims whose key matches (every"
+                    " key is still checked to be registered); the full check runs without it")
     ap.add_argument("--tree", default=None, help="the results tree (progress.json): every claim must have a node there")
     args = ap.parse_args(argv)
     module = _claims()
@@ -112,7 +114,8 @@ def main(argv=None):
             for c in n.get("children", []):
                 yield from walk(c)
         nodes = {n["id"] for root in json.load(open(args.tree))["nodes"] for n in walk(root) if "id" in n}
-    failures, checked, used = [], 0, set()
+    only = re.compile(args.only) if args.only else None
+    failures, checked, skipped, used, memo = [], 0, 0, set(), {}
     for path in args.tex:
         source = open(path).read()
         name = os.path.basename(path)
@@ -123,8 +126,13 @@ def main(argv=None):
             if key not in registry:
                 failures.append(f"{name}:{line} {key}: not in claims.CLAIMS")
                 continue
+            if only and not only.search(key):
+                skipped += 1
+                continue
             try:
-                computed = registry[key][2](args.results)
+                if key not in memo:   # a key used twice is computed once
+                    memo[key] = registry[key][2](args.results)
+                computed = memo[key]
             except Exception as e:   # a failing computation is a failure of the check, with its reason
                 failures.append(f"{name}:{line} {key}: computation failed: {e}")
                 continue
@@ -149,6 +157,13 @@ def main(argv=None):
         print(f"\n{len(failures)} of {checked + len(failures)} claims FAIL:")
         print("\n".join(f"  {f}" for f in failures))
         return 1
+    if only:
+        if not checked:
+            print(f"--only {args.only!r} matches no claim in the text")
+            return 1
+        print(f"all {checked} claims matching {args.only!r} match the results ({skipped} others not computed: "
+              f"a partial check)")
+        return 0
     print(f"all {checked} claims match the results")
     return 0
 

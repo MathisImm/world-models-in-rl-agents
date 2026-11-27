@@ -5,40 +5,35 @@
 #   STATUS        the shard status table (shard_status.py) the sample sizes are read from
 #   WORK_PREFIX   the cluster work directory the status table's paths start with
 #   TREE          (optional) the results tree, progress.json: every checked claim must have a node there
-# The figure data (figdata_act1/2/3.py --out-dir $RESULTS/figdata/act1..3) must be current; the path-fade phase table is
-# rebuilt from its saved rows unless PHASE_FULL=1 (about 20 minutes).
+# The figure data (figdata_act1/2/3.py --out-dir $RESULTS/figdata/act1..3) must be current, and so must the list of the
+# intervention files they, the text data and the claims read ($RESULTS/used_interventions.csv, used_interventions.py).
 set -euo pipefail
 : "${RESULTS:?set RESULTS}" "${PAPER:?set PAPER}" "${STATUS:?set STATUS}" "${WORK_PREFIX:?set WORK_PREFIX}"
 cd "$(dirname "$0")/../.."
 PY=${PY:-.venv/bin/python}
 A=scripts/analysis; F=scripts/figures; T=$PAPER/tables; G=$PAPER/figures
 $PY $F/figS_maps.py --data "$RESULTS/figdata/fig5" --out "$G/figS_maps.pdf"
-$PY $F/figS_act1.py --data "$RESULTS/figdata/act1" --out "$G/figS_act1.pdf"
+$PY $F/figS_act1.py --data "$RESULTS/figdata/act1" --out-bound "$G/figS_bound.pdf" --out-training "$G/figS_training.pdf"
 $PY $F/figS_behaviour.py --data "$RESULTS/figdata/act1" --out "$G/figS_behaviour.pdf"
 $PY $F/figS_act2.py --data "$RESULTS/figdata/act2" --out "$G/figS_act2.pdf"
 $PY $F/figS_act3.py --data "$RESULTS/figdata/act3" --out "$G/figS_act3.pdf" --out-training "$G/figS_act3_training.pdf" \
-  --out-steps "$G/figS_act3_steps.pdf" --textdata "$RESULTS/textdata"
+  --textdata "$RESULTS/textdata"
 $PY $A/body_readouts.py --readouts-dir "$RESULTS/appendix/act3/a_body_readouts/raw" --out-csv "$RESULTS/body_readouts.csv" \
   --out-tex "$T/supp_body_readouts.tex" > /dev/null
-$PY $A/probe_tables.py --results "$RESULTS" --out-tex "$T/supp_probes.tex" --kinds gain --out-csv "$RESULTS/probe_cells_2000.csv"
-$PY $A/spawn_home_summary.py "$RESULTS"/appendix/A3_spawn/a3_spawn/raw/act1_controls_73fe140/spawn_home/*.csv \
-  --tex "$T/supp_spawn.tex" > /dev/null
+$PY $A/probe_tables.py --results "$RESULTS" --out-tex "$T/supp_probes.tex" --kinds gain --out-csv "$RESULTS/probe_cells_2000.csv" --longer-tex "$T/supp_probes_longer.tex"
 $PY $A/behaviour_curve.py "$RESULTS"/main/act1/m1_training/raw/behaviour_curve_222d629/*_excursions.csv \
   --metrics share_returned,share_drank_elsewhere,share_ended,efficiency,retrace_share \
   --tex "$T/supp_behaviour_training.tex" > /dev/null
-if [[ ${PHASE_FULL:-0} == 1 ]]; then
-  $PY $A/path_fade_phase.py --results "$RESULTS" --out-csv "$RESULTS/path_fade_phase.csv" --out-tex "$T/supp_path_phase.tex"
-else
-  $PY $A/path_fade_phase.py --rows "$RESULTS/path_fade_phase.csv" --out-tex "$T/supp_path_phase.tex"
-fi
-$PY $A/prereturn_variants.py --results "$RESULTS" --out-csv "$RESULTS/prereturn_variants_s1.csv" \
-  --out-tex "$T/supp_prereturn_variants.tex"
+$PY $A/feasibility_table.py --data-dir "$RESULTS/appendix/A7_environment/a7_map_choice/raw/feasibility_c2ad7c9" \
+  --runs mt2_s64_structds_tiles0064_s1,mt2_s64_structds_tiles0045_s1,mt2_s64_structds_tiles0032_s1,mt2_s64_unstr_tiles0256_s1,mt2_s64_unstr_tiles0128_s1,mt2_s64_unstr_tiles0064_s1,mt2_s64_unstr_tiles0045_s1,mt2_s64_unstr_tiles0023_s1 \
+  --chosen mt2_s64_structds_tiles0064_s1,mt2_s64_structds_tiles0045_s1,mt2_s64_unstr_tiles0064_s1,mt2_s64_unstr_tiles0045_s1 \
+  --out-tex "$T/supp_map_choice.tex"
 $PY $A/sample_tables.py --results "$RESULTS" --status "$STATUS" --work-prefix "$WORK_PREFIX" \
-  --out-csv "$RESULTS/sample_sizes_runs.csv" --out-tex "$T/supp_samples.tex"
+  --used "$RESULTS/used_interventions.csv" --out-csv "$RESULTS/sample_sizes_runs.csv" --out-tex "$T/supp_samples.tex"
 # the 10-SD write limit and the shadow check on the fades the Act 2 figures draw (Methods, State Edits): skipped,
 # stopped and shadow-drift shares per network
 LIMIT_GROUPS=()
-for item in m2_path_fade m2_path_fade_maps m2_water_fade m2_home_fade m2_home_fade_consumption m2_home_fade_needs \
+for item in m2_path_fade m2_path_fade_maps m2_home_fade m2_home_fade_consumption m2_home_fade_needs \
             m2_use_training m2_use_1000 m2_use_training_maps; do
   LIMIT_GROUPS+=(--group "$item=$RESULTS/main/act2/$item/raw/**/*fade*.csv")
 done

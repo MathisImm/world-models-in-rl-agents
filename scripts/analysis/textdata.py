@@ -14,15 +14,12 @@ functions:
   body_c_steps.csv   the c-write rerun with per-step consumption (body_c_consumption_c7e7bf2; m3_body_c_consumption):
                      drinking and eating within 4, 8 and 16 steps per arm, and the largest dose and the blind write
                      against sigma 0, per seed (body_causality.summarise within; 14 Oct)
-  satiety_maps.csv   satiety 4 steps before the turn on structured 64, structured 45, unstructured 64 and (14 Oct)
-                     unstructured 45 (m3_prereturn_u45), five seeds:
-                     drinking and eating in the 24 followed steps, patched minus unpatched (patch_destination.table;
-                     m3_prereturn, m3_prereturn_designA, a_act3_checks)
+  satiety_maps.csv   satiety 4 steps before the turn on structured 64, structured 45, unstructured 64 and unstructured
+                     45, five seeds: drinking and eating in the 24 followed steps, patched minus unpatched
+                     (patch_destination.table; m3_prereturn_trip, on trips since 27 Nov)
   width_mlp.csv      the width twins (256 units) against their 64-unit partners, read by the perceptron: gain per target,
-                     age and pair (width_pairs.paired, probe_summary.gains model mlp; a8_width_horizon)
-  specificity.csv    resource specificity on B at 2,000: the share of predictions nearer the probe's own resource where
-                     water and foliage lie in opposite directions, the state against its shuffled control, beyond 8, 16
-                     and 32 views (probe_summary.specificity; m1_memory_B)
+                     age and pair, the position family beyond the view and the memory targets beyond the last 8 views
+                     (width_pairs.paired, probe_summary.gains model mlp; a8_width_horizon)
   original.csv       trip outcomes on Original Easy and Hard at 2,000 (behaviour_curve.load; a7_environment, a5_returns)
   placebo_moved.csv  position edit: how far agents get from their start (moved_k, tiles) per arm, released and held, five
                      seeds (position_edit.direction_free; m2_position_edit)
@@ -98,23 +95,16 @@ SATIETY_MEASURES = ["drank", "ate", "closer_home", "outward"]   # closer_home an
 def satiety_maps(r):
     pr, pdst = _module("prereturn"), _module("patch_destination")
     rng = np.random.default_rng(0)
-    b = raw(r, "main", "act3", "m3_prereturn", "interventions", "trained2000_fa99519")
-    core = raw(r, "main", "act3", "m3_prereturn_designA", "interventions", "prereturn_core_c302344")
-    nb = raw(r, "appendix", "act3", "a_act3_checks", "interventions", "prereturn_neighbours_56669d5")
+    # on trips since 27 Nov (prereturn_trip_6f46848, --eligibility trip_turn; III.1.j); before, the per-life turn
+    pt = raw(r, "main", "act3", "m3_prereturn_trip", "interventions", "prereturn_trip_6f46848")
     rows = []
-    for label, tag in (("B", "structds_tiles0064"), ("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064")):
+    for label, tag in (("B", "structds_tiles0064"), ("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064"),
+                       ("u45", "unstr_tiles0045")):
         for s in range(1, 6):
-            src = b if label == "B" else (nb if s == 1 else core)
-            first = files(os.path.join(src, f"mt2_s64_{tag}_s{s}_002000_water_satiety_lead4.csv"), 1)
+            first = files(os.path.join(pt, f"mt2_s64_{tag}_s{s}_002000_water_satiety_lead4.csv"), 1)
             d = pr.pooled(first + sorted(glob.glob(first[0][:-4] + "_from*.csv")))
             t = pdst.table(d, "treated", [8, 16], rng, DRAWS)
             rows.append(t[t.measure.isin(SATIETY_MEASURES)].assign(map=label, seed=s))
-    u45 = raw(r, "main", "act3", "m3_prereturn_u45", "interventions", "prereturn_u45_1075982")   # 14 Oct, drawn last
-    for s in range(1, 6):
-        first = files(os.path.join(u45, f"mt2_s64_unstr_tiles0045_s{s}_002000_water_satiety_lead4.csv"), 1)
-        d = pr.pooled(first + sorted(glob.glob(first[0][:-4] + "_from*.csv")))
-        t = pdst.table(d, "treated", [8, 16], rng, DRAWS)
-        rows.append(t[t.measure.isin(SATIETY_MEASURES)].assign(map="u45", seed=s))
     return pd.concat(rows, ignore_index=True)
 
 
@@ -135,23 +125,12 @@ def body_c_steps(r):
 
 def width_mlp(r):
     ps, wp = _module("probe_summary"), _module("width_pairs")
-    root = raw(r, "appendix", "A8_width", "a8_width_horizon", "mlp_coord_width_fac4d8b")
-    d = ps.load([root], "position")
-    tw, pa = d[d.run.str.contains("_h256")], d[~d.run.str.contains("_h256")]
-    m = wp.paired(ps.gains(tw, "position", "frame", model="mlp"), ps.gains(pa, "position", "frame", model="mlp"), "gain")
-    return m[["k", "target", "age", "gain_256", "gain_64", "n_256", "n_64"]]
-
-
-def specificity(r):
-    ps = _module("probe_summary")
-    d = ps.load([raw(r, "main", "act1", "m1_memory_B", "probe_round2000_fa99519")], "memory")
     out = []
-    for b in ("buffer8", "buffer16", "buffer32"):
-        s = ps.specificity(d, b)
-        x = ps.BASELINES[b]
-        p = s.pivot_table(index=["target", "run", "fixed_age"], columns="input", values="value").reset_index()
-        p = p.rename(columns={f"c+{x}": "state", f"c_shuffled+{x}": "shuffled"})
-        out.append(p.assign(baseline=b, difference=p.state - p.shuffled))
+    for sub, part, beyond in (("mlp_coord_width_fac4d8b", "position", "frame"), ("mlp_width_2ca731f", "memory", "buffer8")):
+        d = ps.load([raw(r, "appendix", "A8_width", "a8_width_horizon", sub)], part)
+        tw, pa = d[d.run.str.contains("_h256")], d[~d.run.str.contains("_h256")]
+        m = wp.paired(ps.gains(tw, part, beyond, model="mlp"), ps.gains(pa, part, beyond, model="mlp"), "gain")
+        out.append(m.assign(beyond=beyond)[["k", "target", "beyond", "age", "gain_256", "gain_64", "n_256", "n_64"]])
     return pd.concat(out, ignore_index=True)
 
 
@@ -186,7 +165,7 @@ def onset(r):
 
 
 TABLES = {"gates": gates, "body_c": body_c, "body_c_steps": body_c_steps, "satiety_maps": satiety_maps, "width_mlp": width_mlp,
-          "specificity": specificity, "original": original, "placebo_moved": placebo_moved, "onset": onset}
+          "original": original, "placebo_moved": placebo_moved, "onset": onset}
 
 
 def main(argv=None):

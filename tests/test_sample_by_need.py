@@ -48,3 +48,13 @@ def test_a_missing_seed_or_other_checkpoint_stops():
         sn.counts(_fade(ckp=1000), {"arm": "fade_000"}, "events", "x")
     with pytest.raises(SystemExit, match="no rows"):
         sn.counts(_fade(), {"arm": "fade_050"}, "events", "x")
+
+
+def test_a_file_without_runs_takes_its_fixed_map_and_one_window():
+    sn = _load()
+    d = pd.DataFrame([{"seed": s, "need": "thirsty", "step": k, "arm": "fade_000", "metric": "drank_at_home", "events": 50 + s}
+                      for s in range(1, 6) for k in (4, 8, 16)])
+    n = sn.counts(d, {"arm": "fade_000", "step": 16, "_map": "s64"}, "events", "x")
+    assert set(n["map"]) == {"s64"} and n.sort_values("seed").events.tolist() == [51, 52, 53, 54, 55]
+    with pytest.raises(SystemExit, match="no run column"):
+        sn.counts(d, {"arm": "fade_000"}, "events", "x")

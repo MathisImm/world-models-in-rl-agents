@@ -17,16 +17,19 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CONFIGS = ROOT / "configs" / "mt2"
+# the 256-unit twins the width result analyses (the three pairs whose two networks have equal test pools); the other
+# twins trained (unstructured 16 and the regrowth maps') enter no reported result and are not listed
+WIDTH_TWINS = r"(structds_tiles0016|structds_tiles0064|unstr_tiles0256)"
+# the pilots the supplement reports (width and training horizon on the map-96 pilot map); development pilots are not listed
+PILOTS = r"pilot_m96_struct_(tiles0150|bptt16|h512bptt32)"
 # (family title, regex on the run name without its seed, config set)
 FAMILIES = (
-    ("Reference and density", r"mt2_s64_(structds|unstr)_tiles\d{4}", "sweep64"),
-    ("Foliage regrowth", r"mt2_s64_(structds|unstr)_regrow\d{4}", "sweep64"),
-    ("Width (256 units)", r"mt2_s64_(structds|unstr)_(tiles|regrow)\d{4}_h256", "sweep64"),
+    ("Density sweep", r"mt2_s64_(structds|unstr)_tiles\d{4}", "sweep64"),
+    ("Width (256 units)", rf"mt2_s64_{WIDTH_TWINS}_h256", "sweep64"),
     ("Memoryless control", r"mt2_s64_structds_tiles0064_nomem", "sweep64"),
     ("Onset (first 50 updates)", r"mt2_s64_structds_tiles0064_early", "sweep64"),
     ("Original maps", r"mt2_t1_orig_(hard|easy)_h64", "table1"),
-    ("Pilots", r"pilot_m(64|96)_(struct_tiles0063|unstr_tiles0063|struct_tiles0150|unstr_tiles0150|unstr_tiles0024|sbig_long"
-               r"|struct_bptt16|struct_h512bptt32)", "pilot"),
+    ("Pilots (width and training horizon)", PILOTS, "pilot"),
 )
 GENERATORS = {"structured_dense_shuffled": "structured", "structured_new": "structured", "unstructured": "unstructured",
               "original": "original"}
@@ -44,9 +47,9 @@ HP_KEYS = (("learning_rate", "Learning rate (Adam, $\\epsilon = 10^{-5}$), annea
            ("gae_lambda", "GAE $\\lambda$"), ("clip_coef", "Clipping $\\epsilon$"), ("vf_clip_coef", "Value clipping"),
            ("ent_coef", "Entropy coefficient"), ("vf_coef", "Value-loss coefficient"),
            ("max_grad_norm", "Gradient-norm clip"), ("update_epochs", "Epochs per update"),
-           ("batch_size", "Agent steps per update"), ("batch_rows", "Rows per minibatch"),
+           ("batch_size", "Agent steps per update"), ("batch_rows", "Minibatch (sequences of one BPTT horizon)"),
            ("bptt_horizon", "BPTT horizon (steps)"), ("num_envs", "Parallel environments"),
-           ("stop_update", "Updates (seed 1)"), ("checkpoint_interval", "Checkpoint every (updates)"))
+           ("checkpoint_interval", "Checkpoint every (updates)"))
 
 
 def load(path):
@@ -85,39 +88,222 @@ def seeds_cell(seeds):
     return "; ".join(f"{label(r)}: {num(seeds[r[0]])}" for r in out)
 
 
-# collection roots on the cluster -> what the paper calls them; roots not listed here raise
-COLLECTION_ROOTS = (
-    (r"sweep64", "Sweep, seed 1"), (r"hist32_sweep", "Neighbours and unstructured 23 (read-outs, interventions)"),
-    (r"std_.*", "Neighbours at the collection standard"), (r"hist32", "Regrowth ladder, Structured Big and others"),
-    (r"arch_.*", "Width twins and architecture pilots"), (r"bptt_.*", "Training horizon (BPTT 8 against 16)"),
-    (r"seeds2000_.*", "Five seeds of B"), (r"peak_B_.*", "B near the memory peak"),
-    (r"trainlen_early_.*", "Onset (first 50 updates)"), (r"trainlen_.*", "Training length"))
+# (collection root regex, run regex, what the collection serves); the first match wins, a collection matching none
+# raises. Rows are written in this order, one per purpose.
+COLLECTION_PURPOSES = (
+    (r"(seeds2000|u45_2000|trained2000)_.*", r"mt2_s64_.*", "Main results"),
+    (r"(trained2000|easy2000)_.*", r"mt2_t1_orig_(easy|hard)_h64_s\d", "Original maps (check)"),
+    (r"nomem2000_.*", r".*_nomem_s\d", "Memoryless control"),
+    (r"nomem256_.*", r".*_nomem_s\d", "Memoryless control, age 256 only"),
+    (r"trainlen_(B|s45|u45|u64)(_s\d)?_.*", r"mt2_s64_.*", "Over training"),
+    (r"trainlen_early_.*", r".*_early_s\d", "Onset (retrained)"),
+    (r"(trainlen_use|peak_B200|peak_B|update1000)_.*", r"mt2_s64_structds_tiles0064_s\d",
+     "Interventions along training"),
+    (r"(sweep64|hist32_sweep|hist32|std_.*)", r"mt2_s64_(structds|unstr)_tiles\d{4}_s1", "Density sweep"),
+    (r"plateau_.*", r"mt2_s64_structds_tiles0016_s\d", "Structured 16"),
+    (r"hist32", r"mt2_s64_.*_regrow\d{4}_s\d", None),   # the regrowth maps: recorded, behind no reported result (26 Nov)
+    (r"arch_.*", rf"mt2_s64_{WIDTH_TWINS}_h256_s\d", "Width (256 units)"),
+    (r"arch_.*", r"mt2_s64_(unstr_tiles0016|(structds|unstr)_regrow\d{4})_h256_s\d", None),  # recorded, not in the width result
+    (r"(arch|bptt)_.*", r"pilot_m96_struct_(bptt16|h512bptt32|tiles0150)_s1", "Pilots (width and training horizon)"),
+    # development pilots, behind no reported result: recorded, not listed
+    (r"(hist32|hist32_pilots|probe_pilots|arch_.*|trainlen_sbig_.*)", r"pilot_.*", None),
+)
+PILOT_NAMES = {"pilot_m96_struct_tiles0150": "BPTT 8", "pilot_m96_struct_bptt16": "BPTT 16",
+               "pilot_m96_struct_h512bptt32": "512 units, BPTT 32"}
+
+
+def collection_purpose(root, run):
+    for root_re, run_re, label in COLLECTION_PURPOSES:
+        if re.fullmatch(root_re, root) and re.fullmatch(run_re, run):
+            return label
+    raise SystemExit(f"collection {root}/{run} has no purpose in COLLECTION_PURPOSES")
+
+
+def _seeds(seeds):
+    s = sorted(seeds)
+    if len(s) == 1:
+        return f"seed {s[0]}"
+    if s == list(range(s[0], s[-1] + 1)):
+        return f"seeds {s[0]}--{s[-1]}"
+    return "seeds " + ", ".join(map(str, s))
+
+
+def _network(base):
+    """(kind, label) of a run name without its seed; kind groups labels that are written as one range."""
+    m = re.fullmatch(r"mt2_s64_(structds|unstr)_tiles(\d{4})", base)
+    if m:
+        return ("s" if m.group(1) == "structds" else "u", int(m.group(2)))
+    if re.fullmatch(r"mt2_s64_.*_h256", base):
+        return ("twin", base)
+    if base == "mt2_s64_structds_tiles0064_nomem":
+        return ("label", "s64 memoryless")
+    if base == "mt2_s64_structds_tiles0064_early":
+        return ("label", "s64")
+    m = re.fullmatch(r"mt2_t1_orig_(easy|hard)_h64", base)
+    if m:
+        return ("label", f"Original {m.group(1).capitalize()}")
+    if base in PILOT_NAMES:
+        return ("pilot", PILOT_NAMES[base])
+    raise SystemExit(f"{base}: no description for this run")
+
+
+def describe_networks(runs):
+    """Map types with their seeds, e.g. "s64, s45, u64, u45; seeds 1--5"; ranges for long density lists."""
+    by_base = defaultdict(set)
+    for run in runs:
+        m = re.fullmatch(r"(.*)_s(\d)", run)
+        if not m:
+            raise SystemExit(f"{run}: no seed suffix")
+        by_base[m.group(1)].add(int(m.group(2)))
+    by_seeds = defaultdict(list)          # seed set -> networks
+    for base, seeds in by_base.items():
+        by_seeds[tuple(sorted(seeds))].append(_network(base))
+    parts = []
+    for seeds, nets in sorted(by_seeds.items(), key=lambda kv: (-len(kv[0]), kv[0])):
+        kinds = defaultdict(list)
+        for kind, label in nets:
+            kinds[kind].append(label)
+        names = []
+        for gen, long in (("s", "structured"), ("u", "unstructured")):
+            tiles = sorted(kinds.pop(gen, []), reverse=True)
+            if len(tiles) >= 3:
+                names.append(f"{long} {tiles[-1]}--{tiles[0]}")
+            else:
+                names += [f"{gen}{t}" for t in tiles]
+        if "twin" in kinds:
+            names.append(f"256-unit twins of {len(kinds.pop('twin'))} sweep maps")
+        if "pilot" in kinds:
+            names.append("pilot (structured, map 96, 150 tiles): " + ", ".join(sorted(kinds.pop("pilot"))))
+        names += sorted(kinds.pop("label", []))
+        if kinds:
+            raise SystemExit(f"undescribed networks: {kinds}")
+        parts.append(f"{', '.join(names)}; {_seeds(seeds)}")
+    return "; ".join(parts) if len(parts) == 1 else " / ".join(parts)
+
+
+# fixed ages the reported analyses use; collections also hold records at 24, 31, 512 and 1,024 from earlier designs,
+# used by no reported result and left out of the table
+USED_AGES = (8, 16, 32, 64, 128, 256)
+
+
+def format_ages(ages):
+    """Fixed ages as "8--256" when they are the powers of two between two ends, with other ages appended; else a list."""
+    ages = sorted(set(ages))
+    powers = [a for a in ages if a & (a - 1) == 0]
+    other = [a for a in ages if a & (a - 1)]
+    chain = len(powers) >= 3 and all(b == 2 * a for a, b in zip(powers, powers[1:]))
+    if not chain:
+        return ", ".join(num(a) for a in ages)
+    return ", ".join([f"{num(powers[0])}--{num(powers[-1])}"] + [num(a) for a in other])
 
 
 def write_collections(path, target):
-    groups = defaultdict(lambda: {"runs": set(), "updates": set()})
+    """One row per group of networks recorded alike (purpose, episodes, stored observations, fixed ages, updates)."""
+    per_run = defaultdict(set)            # (purpose, run, episodes, history, ages) -> updates
     for row in csv.reader(open(path)):
         if len(row) != 6:
-            continue  # directory listings mixed into the dump
+            raise SystemExit(f"{path}: expected 6 columns (root, run, update, episodes, history, ages), got {row}")
         root, run, update, episodes, history, ages = row
-        label = next((lab for pat, lab in COLLECTION_ROOTS if re.fullmatch(pat, root)), None)
-        if label is None:
-            raise SystemExit(f"collection root {root!r} has no label in COLLECTION_ROOTS")
-        g = groups[(label, int(episodes), int(history), ages)]
-        g["runs"].add(run); g["updates"].add(int(update))
+        purpose = collection_purpose(root, run)
+        if purpose is not None:
+            ages = tuple(sorted(int(a) for a in ages.split("-") if int(a) in USED_AGES))
+            if not ages:
+                raise SystemExit(f"{root}/{run}: no fixed age the analyses use")
+            per_run[(purpose, run, int(episodes), int(history), ages)].add(int(update))
+    rows = defaultdict(set)               # (purpose, episodes, history, ages, updates) -> runs
+    for (purpose, run, episodes, history, ages), updates in per_run.items():
+        rows[(purpose, episodes, history, ages, tuple(sorted(updates)))].add(run)
     with open(target, "w") as fh:
         fh.write("% generated by rl-mt-repro scripts/mt2/paper_tables.py; do not edit by hand\n")
-        fh.write("\\begin{longtable}{p{4.2cm}rrrp{3.4cm}r}\n\\caption{\\textbf{Recorded collections.} Episodes per "
-                 "run and update; history is the number of stored observations per record (the current one "
-                 "included).}\\label{tab:supp_collections}\\\\\n\\toprule\n")
-        head = "Collection & Runs & Episodes & History & Fixed ages & Updates \\\\\n\\midrule\n"
+        fh.write("\\setlength{\\tabcolsep}{4pt}\n\\begin{longtable}{p{2.3cm}p{3.5cm}p{1.8cm}rrp{1.9cm}}\n\\caption{\\textbf{Recorded collections}, "
+                 "by what they serve; each row lists networks recorded alike. Networks: map types (s: structured, u: "
+                 "unstructured, by resource tiles) with their seeds, every run in Table~\\ref{tab:supp_runs}. "
+                 "Episodes are per network and update; an episode holds one life per agent (ten; twenty on Original "
+                 "Hard). Each life gives a record at eight sampled ages and at every listed fixed age it reaches; a range of "
+                 "fixed ages means its powers of two. Obs.: observations stored per record.}"
+                 "\\label{tab:supp_collections}\\\\\n\\toprule\n")
+        head = "Collection & Networks & Updates & Episodes & Obs. & Fixed ages \\\\\n\\midrule\n"
         fh.write(head + "\\endfirsthead\n\\toprule\n" + head + "\\endhead\n")
-        order = [lab for _, lab in COLLECTION_ROOTS]
-        for (label, episodes, history, ages), g in sorted(groups.items(), key=lambda kv: (order.index(kv[0][0]), kv[0][1:])):
-            ups = sorted(g["updates"])
-            upd = num(ups[0]) if len(ups) == 1 else f"{len(ups)} ({num(ups[0])}--{num(ups[-1])})"
-            fh.write(f"{label} & {len(g['runs'])} & {num(episodes)} & {history} & {ages.replace('-', ', ')} & {upd} \\\\\n")
+        for _, _, label in COLLECTION_PURPOSES:
+            if label is None:
+                continue
+            mine = [(k[1:], runs) for k, runs in rows.items() if k[0] == label]
+            mine.sort(key=lambda kv: (-len(kv[1]), -kv[0][0], -kv[0][1], kv[0][2], kv[0][3]))
+            for n, ((episodes, history, ages, ups), runs) in enumerate(mine):
+                upd = (", ".join(num(u) for u in ups) if len(ups) <= 3
+                       else f"{num(ups[0])}--{num(ups[-1])} ({len(ups)} checkpoints)")
+                fh.write(f"{label if n == 0 else ''} & {describe_networks(runs)} & {upd} & {num(episodes)} & "
+                         f"{history} & {format_ages(ages)} \\\\\n")
         fh.write("\\bottomrule\n\\end{longtable}\n")
+
+
+def _join(values):
+    return ", ".join(values[:-1]) + " and " + values[-1] if len(values) > 1 else values[0]
+
+
+def family_maps(family, runs):
+    """The maps of one family in words, e.g. "structured 16, 23, 32; unstructured 16, 256"."""
+    short = lambda r: ("s" if r["generator"] == "structured" else "u") + str(r["tiles"])
+    if family == "Density sweep":
+        parts = []
+        for gen in ("structured", "unstructured"):
+            tiles = sorted(r["tiles"] for r in runs if r["generator"] == gen)
+            if tiles:
+                parts.append(f"{gen} " + ", ".join(map(str, tiles)))
+        return "; ".join(parts)
+    if family.startswith("Width"):
+        return "256-unit twins of " + _join([short(r) for r in sorted(runs, key=lambda r: (r["generator"], r["tiles"]))])
+    if family in ("Memoryless control", "Onset (first 50 updates)"):
+        return ", ".join(short(r) for r in runs)
+    if family == "Original maps":
+        return ", ".join(f"Original {r['base'].split('_')[3].capitalize()}" for r in sorted(runs, key=lambda r: r["base"]))
+    if family.startswith("Pilots"):
+        return "map 96, structured 150 tiles: " + " / ".join(PILOT_NAMES[r["base"]] for r in runs)
+    raise SystemExit(f"no description for family {family!r}")
+
+
+def write_runs(rows, target):
+    """One row per family: its maps in words, units, BPTT and the update each seed reached; a value that differs
+    within a family is listed per run (pilots only, in the order of the maps), elsewhere it stops."""
+    families = []
+    for r in rows:
+        if r["family"] not in families:
+            families.append(r["family"])
+    with open(target, "w") as fh:
+        fh.write("% generated by rl-mt-repro scripts/mt2/paper_tables.py; do not edit by hand\n")
+        fh.write("\\begin{table}[ht]\\centering\n\\caption{\\textbf{Training runs}, by family; generator, map size and "
+                 "agents as in Table~\\ref{tab:supp_env}, other settings as in Table~\\ref{tab:supp_hp}. Maps are named "
+                 "by their resource tiles (water and foliage, half each); seeds give the update each reached. Run IDs, "
+                 "as in the configurations and source data: \\texttt{mt2\\_s64\\_}$\\langle$\\texttt{structds}$|$"
+                 "\\texttt{unstr}$\\rangle$\\texttt{\\_tiles}$\\langle$tiles$\\rangle$ for the density sweep "
+                 "(four digits), with \\texttt{\\_h256} for the twins, \\texttt{\\_nomem} for the memoryless control and "
+                 "\\texttt{\\_early} for the onset runs; \\texttt{mt2\\_t1\\_orig\\_}$\\langle$\\texttt{easy}$|$"
+                 "\\texttt{hard}$\\rangle$\\texttt{\\_h64} for the original maps and \\texttt{pilot\\_m96\\_struct\\_}"
+                 "$\\langle$\\texttt{tiles0150}$|$\\texttt{bptt16}$|$\\texttt{h512bptt32}$\\rangle$ for the pilots; "
+                 "each followed by \\texttt{\\_s}$\\langle$seed$\\rangle$.}\\label{tab:supp_runs}\n"
+                 "\\begin{tabular}{p{2.4cm}p{5.4cm}llp{2.4cm}}\n\\toprule\n"
+                 "Family & Maps & Units & BPTT & Seeds: update \\\\\n\\midrule\n")
+        for family in families:
+            runs = [r for r in rows if r["family"] == family]
+            if family.startswith("Pilots"):
+                order = list(PILOT_NAMES)
+                runs.sort(key=lambda r: order.index(r["base"]))
+            cells = []
+            for key in ("units", "bptt", "seeds"):
+                vals = [num(r[key]) if key != "seeds" else r[key] for r in runs]
+                if len(set(vals)) == 1:
+                    cells.append(vals[0])
+                elif family.startswith("Pilots"):
+                    seeds = {v.split(": ")[0] for v in vals} if key == "seeds" else set()
+                    if key == "seeds" and len(seeds) == 1 and all(v.count(": ") == 1 for v in vals):
+                        cells.append(f"{seeds.pop()}: " + " / ".join(v.split(": ")[1] for v in vals))
+                    else:
+                        cells.append(" / ".join(vals))
+                else:
+                    raise SystemExit(f"{family}: runs differ in {key}: {sorted(set(vals))}")
+            label = family.replace(" (first 50 updates)", " (first 50 updates, retrained)")
+            fh.write(f"{label} & {family_maps(family, runs)} & " + " & ".join(cells) + " \\\\\n")
+        fh.write("\\bottomrule\n\\end{tabular}\n\\end{table}\n")
 
 
 def main(argv=None):
@@ -125,7 +311,7 @@ def main(argv=None):
     ap.add_argument("--reached", required=True, help="CSV run,update from the cluster's progress files")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--collections", default=None,
-                    help="CSV root,run,update,episodes,history,ages-joined-by-dashes from the collection meta files; "
+                    help="CSV root,run,update,episodes,history,ages-joined-by-dashes from collection_list.py; "
                          "writes supp_collections.tex")
     args = ap.parse_args(argv)
     reached = {r[0]: int(r[1]) for r in csv.reader(open(args.reached)) if r and r[1].strip()}
@@ -149,58 +335,48 @@ def main(argv=None):
             gen = env.get("new_generator") or "original"
             if gen not in GENERATORS:
                 raise SystemExit(f"{base}: unknown generator {gen!r}")
-            tiles = "--" if GENERATORS[gen] == "original" else num(env["tiles"])
-            rows.append((title, base.replace("_", "\\_"), GENERATORS[gen], num(env["map_size"]), num(env["num_agents"]),
-                         tiles, num(env["resource_foliage_respawn"]), num(rec["hidden_size"]),
-                         num(train["bptt_horizon"]), seeds_cell(groups[base])))
+            rows.append({"family": title, "base": base, "generator": GENERATORS[gen],
+                         "tiles": None if GENERATORS[gen] == "original" else int(env["tiles"]),
+                         "regrowth": float(env["resource_foliage_respawn"]), "units": int(rec["hidden_size"]),
+                         "bptt": int(train["bptt_horizon"]), "seeds": seeds_cell(groups[base])})
             family_cfg.setdefault(title, cfg)
             run_cfgs[base] = cfg
 
-    with open(out / "supp_runs.tex", "w") as fh:
-        fh.write("% generated by rl-mt-repro scripts/mt2/paper_tables.py; do not edit by hand\n")
-        fh.write("\\begin{longtable}{p{4.6cm}lrrrrrrp{2.9cm}}\n")
-        fh.write("\\caption{\\textbf{Training runs.} Map is the map size in tiles; the playing area is its central "
-                 "$(\\text{map}/2+1)^2$ tiles ($33\\times33$ at 64), enclosed by a void border. Tiles are resource "
-                 "tiles (water and foliage, half each); seeds list the update each reached.}\\label{tab:supp_runs}\\\\\n\\toprule\n")
-        head = "Run & Generator & Map & Agents & Tiles & Regrowth & Units & BPTT & Seeds: update \\\\\n\\midrule\n"
-        fh.write(head + "\\endfirsthead\n\\toprule\n" + head + "\\endhead\n")
-        current = None
-        for r in rows:
-            if r[0] != current:
-                current = r[0]
-                fh.write(f"\\multicolumn{{9}}{{l}}{{\\textit{{{current}}}}}\\\\\n")
-            fh.write(" & ".join(r[1:]) + " \\\\\n")
-        fh.write("\\bottomrule\n\\end{longtable}\n")
+    write_runs(rows, out / "supp_runs.tex")
 
     # columns: the runs each column stands for; a value is printed once only if all of them agree, and the
     # parameters that Table supp_runs lists per run are printed as "per run" where they differ
-    columns = (("B and sweep", r"mt2_s64_.*"), ("Original Hard", r"mt2_t1_orig_hard_h64"),
-               ("Original Easy", r"mt2_t1_orig_easy_h64"), ("Pilots", r"pilot_(?!m96_sbig).*"),
-               ("Structured Big", r"pilot_m96_sbig_long"))
+    columns = (("Study maps and sweep", r"mt2_s64_.*"), ("Original Hard", r"mt2_t1_orig_hard_h64"),
+               ("Original Easy", r"mt2_t1_orig_easy_h64"), ("Pilots (map 96)", PILOTS))
     per_run = {"map_size", "num_agents", "resource_foliage_respawn"}
+    lines = []
+    for key, label in ENV_KEYS:
+        section = "reward_wrapper" if key == "health_weight" else "env"
+        vals = []
+        for name, pattern in columns:
+            cfgs = [c for b, c in run_cfgs.items() if re.fullmatch(pattern, b)]
+            if not cfgs:
+                raise SystemExit(f"column {name}: no runs")
+            values = {c[section][key] for c in cfgs if key in c[section]}
+            if len(values) != 1 or any(key not in c[section] for c in cfgs):
+                if key in per_run:
+                    vals.append("per run"); continue
+                raise SystemExit(f"column {name}: runs disagree on {key}: {sorted(map(str, values))}")
+            vals.append(num(values.pop()))
+        lines.append(f"{label} & " + " & ".join(vals) + " \\\\\n")
+    note = ("A value \\emph{per run} is given in Table~\\ref{tab:supp_runs}. "
+            if any("per run" in line for line in lines) else "")   # only when a cell uses it
     with open(out / "supp_env.tex", "w") as fh:
         fh.write("% generated by rl-mt-repro scripts/mt2/paper_tables.py; do not edit by hand\n")
-        fh.write("\\begin{table}[ht]\\centering\n\\caption{\\textbf{Environment parameters} by map family; "
-                 "\\emph{per run} refers to Table~\\ref{tab:supp_runs}.}\\label{tab:supp_env}\n\\small\n"
+        fh.write("\\begin{table}[ht]\\centering\n\\caption{\\textbf{Environment parameters} by map family. " + note +
+                 "The playing area is the central "
+                 "$(\\text{map}/2+1)^2$ tiles of the map ($33\\times33$ at 64), enclosed by a void border.}\\label{tab:supp_env}\n\\small\n"
                  "\\resizebox{\\linewidth}{!}{\\begin{tabular}{l" + "r" * len(columns) + "}\n\\toprule\n")
         fh.write("Parameter & " + " & ".join(c[0] for c in columns) + " \\\\\n\\midrule\n")
-        for key, label in ENV_KEYS:
-            section = "reward_wrapper" if key == "health_weight" else "env"
-            vals = []
-            for name, pattern in columns:
-                cfgs = [c for b, c in run_cfgs.items() if re.fullmatch(pattern, b)]
-                if not cfgs:
-                    raise SystemExit(f"column {name}: no runs")
-                values = {c[section][key] for c in cfgs if key in c[section]}
-                if len(values) != 1 or any(key not in c[section] for c in cfgs):
-                    if key in per_run:
-                        vals.append("per run"); continue
-                    raise SystemExit(f"column {name}: runs disagree on {key}: {sorted(map(str, values))}")
-                vals.append(num(values.pop()))
-            fh.write(f"{label} & " + " & ".join(vals) + " \\\\\n")
+        fh.writelines(lines)
         fh.write("\\bottomrule\n\\end{tabular}}\n\\end{table}\n")
 
-    train = family_cfg["Reference and density"]["train"]
+    train = family_cfg["Density sweep"]["train"]
     with open(out / "supp_hp.tex", "w") as fh:
         fh.write("% generated by rl-mt-repro scripts/mt2/paper_tables.py; do not edit by hand\n")
         fh.write("\\begin{table}[ht]\\centering\n\\caption{\\textbf{Training hyperparameters} (PPO, all runs unless "
