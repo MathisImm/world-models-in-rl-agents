@@ -3,6 +3,7 @@ import importlib.util
 import pathlib
 
 import numpy as np
+import pytest
 import torch
 
 _spec = importlib.util.spec_from_file_location(
@@ -51,3 +52,18 @@ def test_the_contrast_is_written_into_the_agents_own_entity_row():
     assert lo[0, row0 + gp.ENTITY_STRIDE * 2 + gp.BODY_OFFSETS["water"]] == 5.0
     assert hi[1, row0 + gp.ENTITY_STRIDE * 0 + gp.BODY_OFFSETS["water"]] == 90.0
     assert hi[0, row0 + gp.ENTITY_STRIDE * 0 + gp.BODY_OFFSETS["water"]] == 0.0   # the neighbour is untouched
+
+
+def test_the_per_unit_change_is_the_rms_over_units_in_each_units_sd():
+    import numpy as np
+    pre = {"input": np.array([[0.0, 0.0], [2.0, 4.0]])}   # sd per unit: 1 and 2
+    sd = gp.unit_sd(pre)
+    assert np.allclose(sd["input"], [1.0, 2.0])
+    delta = np.array([[1.0, 2.0], [3.0, 0.0]])            # in sd units: (1, 1) and (3, 0)
+    assert gp.per_unit_change(delta, sd["input"]) == pytest.approx((1.0 + np.sqrt(4.5)) / 2)
+
+
+def test_a_unit_that_does_not_vary_stops_the_run():
+    import numpy as np
+    with pytest.raises(SystemExit, match="do not vary"):
+        gp.unit_sd({"output": np.array([[1.0, 0.0], [1.0, 2.0]])})

@@ -631,6 +631,23 @@ def _obs_training(r, column):
     return (100 * m["food - noop"]).unstack()
 
 
+XTALK_OFFSET_PAIRS = [("home_water", "past_offset_8"), ("home_water", "nearest_foliage"), ("home_water", "spawn_offset"),
+                      ("past_offset_8", "nearest_foliage"), ("past_offset_8", "spawn_offset"),
+                      ("nearest_foliage", "spawn_offset")]
+
+
+def _xtalk(r, kind, edited, read, entries):
+    """Edit cross-talk (edit_crosstalk.py, a2_edit_crosstalk): the values of the given entries over the five seeds
+    (crosstalk entries name the read axis first; cosine entries "1", "2")."""
+    t = _csv(r, "appendix/act2/a2_edit_crosstalk/raw/edit_crosstalk_893548e/edit_crosstalk.csv")
+    t["entry"] = t.entry.astype(str)
+    reads = [read] if isinstance(read, str) else read
+    v = t[(t.kind == kind) & (t.edited == edited) & t.read.isin(reads) & t.entry.isin(entries)]
+    if len(v) != 5 * len(reads) * len(entries):
+        raise ValueError(f"cross-talk {kind} {edited}:{reads} {entries}: {len(v)} rows, expected one per seed")
+    return v.value
+
+
 def _gates(r, body=None, route=None, update=2000):
     g = _text(r, "gates")
     g = g[g["update"] == update]
@@ -834,6 +851,24 @@ CLAIMS = {
     "s.gates.chance": (S, "the same for directions unrelated to the head: mean [band], averaged over seeds", lambda r: [
         float(_gates(r).chance_mean.mean()), float(_gates(r).chance_lo.mean()), float(_gates(r).chance_hi.mean())]),
     "s.gates.all": (S, "all four gates together", lambda r: rng(_gates(r, route="all").in_move)),
+    "s.xtalk.home_path.x": (S, "one-tile main-water edit: decoded path moves, x to x, seeds 1-5",
+                            lambda r: rng(_xtalk(r, "crosstalk", "home_water", "past_offset_8", ["xx"]))),
+    "s.xtalk.home_path.y": (S, "the same, y to y", lambda r: rng(_xtalk(r, "crosstalk", "home_water", "past_offset_8", ["yy"]))),
+    "s.xtalk.path_home.x": (S, "one-tile path edit: decoded main water moves, x to x",
+                            lambda r: rng(_xtalk(r, "crosstalk", "past_offset_8", "home_water", ["xx"]))),
+    "s.xtalk.path_home.y": (S, "the same, y to y", lambda r: rng(_xtalk(r, "crosstalk", "past_offset_8", "home_water", ["yy"]))),
+    "s.xtalk.path_spawn": (S, "one-tile path edit: decoded spawn moves, same axis, both axes",
+                           lambda r: rng(_xtalk(r, "crosstalk", "past_offset_8", "spawn_offset", ["xx", "yy"]))),
+    "s.xtalk.cos.home_path": (S, "largest principal cosine, main-water and path edit directions",
+                              lambda r: rng(_xtalk(r, "cosine", "home_water", "past_offset_8", ["1"]))),
+    "s.xtalk.cos.offsets": (S, "largest principal cosine, every pair of the four offset read-outs (main water, path, "
+                                "nearest foliage, spawn)", lambda r: rng(pd.concat(
+                                    [_xtalk(r, "cosine", a, b, ["1"]) for a, b in XTALK_OFFSET_PAIRS]))),
+    "s.xtalk.cos.position": (S, "largest principal cosine of the position edit direction with each offset read-out's",
+                             lambda r: rng(pd.concat([_xtalk(r, "cosine", a, "position", ["1"])
+                                                      for a in ("home_water", "past_offset_8")]
+                                                     + [_xtalk(r, "cosine", "position", b, ["1"])
+                                                        for b in ("nearest_foliage", "spawn_offset")]))),
     "s.ladder.drank": (S, "thirst written into c of sated agents (2.4 sd, held 16 steps): drinking, seeds 1-5, points",
                        lambda r: rng(_body_c_seeds(r, "drank", "sigma_2p4 - sigma_0", "window"), 100)),
     "s.ladder.ate": (S, "the same, eating", lambda r: rng(_body_c_seeds(r, "ate", "sigma_2p4 - sigma_0", "window"), 100)),
@@ -920,7 +955,7 @@ TREE = {
     "s.refit": "I.5.a", "s.original": "L2.6",
     "s.width": "L2.4", "s.width.512": "L2.3",
     "s.edit5000": "II.3.b", "s.edit.hard": "II.3.c", "s.path.arms": "II.6", "s.readout": "R.13",
-    "s.pretrain": "L2.5.b", "s.gates": "III.5.d", "s.obs5000": "III.1.b", "s.obstrain": "III.1.b", "s.ladder": "III.5.c", "s.ladder5000": "III.5.b",
+    "s.pretrain": "L2.5.b", "s.gates": "III.5.d", "s.xtalk": "II.2.d", "s.obs5000": "III.1.b", "s.obstrain": "III.1.b", "s.ladder": "III.5.c", "s.ladder5000": "III.5.b",
     "s.param.broken_control": "I.1.d", "s.param.mlp_control": "I.1.d", "s.param.min_records": "I.1.d", "s.withheld": "I.1.d",
     "s.control": "I.1.d", "s.tables": "I.1.d", "s.posctl": "I.1.d", "s.param.ladder_dose": "III.5.c",
    

@@ -26,7 +26,11 @@ Three things are reported:
 
   2. What a realistic body contrast does to each gate's pre-activation, in units of that gate's own variation.
      The contrast is the 10th against the 90th percentile of the value in this pool, written into the agent's own
-     entity row, and re-encoded through the real encoder.
+     entity row, and re-encoded through the real encoder. Two scales: "vs its sd", the length of the change over the
+     gate's units against the mean per-unit sd of section 1 (from x plus from h) - a vector length over a per-unit
+     scale, so about sqrt(hidden) times a per-unit change (8 October); and, since 27 Nov 2026, "per unit", the
+     root-mean-square over units of each unit's change divided by that unit's sd of its full pre-activation over the
+     recorded states, averaged over states: 1 means a change of one sd in a typical unit.
 
   3. Where the resulting change in h points, per route, and whether it lands in the move head's subspace. This is
      a different object from the static read-out: one is where water *sits* in h, the other is where a change in
@@ -88,6 +92,21 @@ def pre_activations(lstm, x, h_prev):
     bih = blocks(lstm.bias_ih_l0.detach().double().numpy(), hidden)
     bhh = blocks(lstm.bias_hh_l0.detach().double().numpy(), hidden)
     return {g: x @ wih[g].T + bih[g] + h_prev @ whh[g].T + bhh[g] for g in GATES}
+
+
+def unit_sd(pre):
+    """Each unit's sd of its pre-activation over the recorded states, per gate; a unit that does not vary stops the run
+    (its change could not be scaled)."""
+    sd = {g: v.std(axis=0) for g, v in pre.items()}
+    for g, v in sd.items():
+        if (v < 1e-6).any():
+            raise SystemExit(f"{g} gate: {int((v < 1e-6).sum())} units do not vary over the recorded states")
+    return sd
+
+
+def per_unit_change(delta, sd):
+    """Root-mean-square over units of the change in units of each unit's sd, averaged over states."""
+    return float(np.sqrt(np.mean((delta / sd) ** 2, axis=1)).mean())
 
 
 def cell(pre, c_prev):
@@ -167,6 +186,7 @@ def main(argv=None):
 
     # check 2: the hand-written cell is torch's cell, so the per-gate swaps below mean what they say
     pre = pre_activations(lstm, x, h)
+    sd_unit = unit_sd(pre)
     mine_h, mine_c = cell(pre, c)
     with torch.no_grad():
         ref = lstm(torch.as_tensor(x[None], dtype=torch.float32),
@@ -211,22 +231,24 @@ def main(argv=None):
         total = h_hi - h_lo
 
         print(f"\n   {variable}: {low:g} -> {high:g}   ||dx|| {np.linalg.norm(x_hi - x_lo, axis=1).mean():.3f}")
-        print("   %-24s %11s %11s %11s %11s" % ("route", "d(pre-act)", "vs its sd", "||dh||", "in move"))
+        print("   %-24s %11s %11s %11s %11s %11s" % ("route", "d(pre-act)", "vs its sd", "per unit", "||dh||", "in move"))
         rows = [("all four gates", None)] + [(f"{g} gate only", g) for g in GATES]
         for label, only in rows:
             if only is None:
-                delta, moved = total, np.nan
+                delta, moved, unit = total, np.nan, np.nan
             else:
                 swapped = dict(pre_lo)
                 swapped[only] = pre_hi[only]
                 delta = cell(swapped, c)[0] - h_lo
                 moved = np.linalg.norm(pre_hi[only] - pre_lo[only], axis=1).mean()
+                unit = per_unit_change(pre_hi[only] - pre_lo[only], sd_unit[only])
             s = share_in(delta, basis)
             mark = "  <" if only is not None and s.mean() > hi_q else ""
-            print("   %-24s %11s %11s %11.4f %11.3f%s" % (
+            print("   %-24s %11s %11s %11s %11.4f %11.3f%s" % (
                 label,
                 "-" if only is None else f"{moved:.3f}",
                 "-" if only is None else f"{moved / natural[only]:.2f}",
+                "-" if only is None else f"{unit:.2f}",
                 np.linalg.norm(delta, axis=1).mean(), s.mean(), mark))
 
         logits = total @ weight.T

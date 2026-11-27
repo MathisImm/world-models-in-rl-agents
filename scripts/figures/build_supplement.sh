@@ -43,6 +43,9 @@ $PY $A/edit_limit_shares.py --without-skip-file exclude --out-csv "$RESULTS/edit
 # on trips since 27 Nov)
 $PY $A/replay_agreement.py --out-csv "$RESULTS/replay_agreement.csv" \
   --group "m3_prereturn_trip=$RESULTS/main/act3/m3_prereturn_trip/raw/**/*_water_thirst_lead12*.csv" > /dev/null
+# edit cross-talk (Supplementary S2.6; edit_crosstalk.py on the c read-outs behind Fig. 3)
+$PY $A/crosstalk_table.py --csv "$RESULTS/appendix/act2/a2_edit_crosstalk/raw/edit_crosstalk_893548e/edit_crosstalk.csv" \
+  --out-tex "$T/supp_crosstalk.tex" > /dev/null
 $PY $A/sample_by_need.py --figdata "$RESULTS/figdata" --out-csv "$RESULTS/sample_sizes_by_need.csv" \
   --out-tex "$T/supp_need_samples.tex" > /dev/null
 # every number the text wraps as \claim must still match the results; a mismatch stops here

@@ -6,7 +6,8 @@ Reads the job outputs of gate_pathway.py (one file per run and checkpoint, named
 prints, per run:
 
   * how much each gate follows the observation against its own recurrence (x / h, section 1);
-  * per body value (its 10th -> 90th percentile levels), each gate's change in units of its own spread, the share of
+  * per body value (its 10th -> 90th percentile levels), each gate's change (since 27 Nov 2026 the root-mean-square
+    over units in each unit's sd, "per unit"; outputs written before lack that column and stop the script), the share of
     each route's effect on h in the move head's subspace, and the change of the move logits (section 2);
   * the band an unrelated direction scores on that share (chance).
 
@@ -55,19 +56,20 @@ def parse(path):
         block = found[b]
         lv = re.match(rf"{NUM} -> {NUM}", block)
         logits = re.search(rf"mean \|change\| {NUM}", block)
-        every = re.search(rf"all four gates\s+-\s+-\s+{NUM}\s+{NUM}", block)
+        every = re.search(rf"all four gates\s+-\s+-\s+-\s+{NUM}\s+{NUM}", block)
         if not lv or not logits or not every:
             raise SystemExit(f"{path}: {b} lacks its levels, the logit change or the all-gates row")
         common = dict(run=run, update=update, body=b, low=float(lv.group(1)), high=float(lv.group(2)),
                       logit_change=float(logits.group(1)))
-        routes.append(dict(common, route="all", d_pre=float("nan"), vs_sd=float("nan"), dh=float(every.group(1)),
+        routes.append(dict(common, route="all", d_pre=float("nan"), vs_sd=float("nan"), per_unit=float("nan"),
+                           dh=float(every.group(1)),
                            in_move=float(every.group(2))))
         for g in GATES:
-            m = re.search(rf"{g} gate only\s+{NUM}\s+{NUM}\s+{NUM}\s+{NUM}", block)
+            m = re.search(rf"{g} gate only\s+{NUM}\s+{NUM}\s+{NUM}\s+{NUM}\s+{NUM}", block)
             if not m:
                 raise SystemExit(f"{path}: {b} lacks the {g} gate row")
             routes.append(dict(common, route=g, d_pre=float(m.group(1)), vs_sd=float(m.group(2)),
-                               dh=float(m.group(3)), in_move=float(m.group(4))))
+                               per_unit=float(m.group(3)), dh=float(m.group(4)), in_move=float(m.group(5))))
     return listen, routes, band
 
 
@@ -89,9 +91,9 @@ def main(argv=None):
     print(f"{len(B)} runs: " + ", ".join(f"{r} @ {u}" for r, u in zip(B["run"], B["update"])))
     print("\n1. observation against recurrence (x / h, sd of the induced pre-activation)")
     print(L.pivot(index=["run", "update"], columns="gate", values="x_over_h")[GATES].round(2).to_string())
-    print("\n2. per body value: each gate's change in units of its own spread (10th -> 90th percentile)")
+    print("\n2. per body value: each gate's change, root-mean-square over units in each unit's sd (10th -> 90th percentile)")
     g = R[R.route != "all"]
-    print(g.pivot_table(index=["run", "update", "body", "low", "high"], columns="route", values="vs_sd")[GATES]
+    print(g.pivot_table(index=["run", "update", "body", "low", "high"], columns="route", values="per_unit")[GATES]
           .round(2).to_string())
     print("\n   share of the effect on h in the move head's subspace (all = the four gates together)")
     print(R.pivot_table(index=["run", "update", "body"], columns="route", values="in_move")[["all"] + GATES]
@@ -103,8 +105,8 @@ def main(argv=None):
         gb, ab = g[g.body == b], R[(R.body == b) & (R.route == "all")]
         lows = sorted(set(gb.low))
         print(f"  {b} ({'-'.join(f'{v:g}' for v in (lows[0], lows[-1])) if len(lows) > 1 else f'{lows[0]:g}'}"
-              f" -> {'/'.join(f'{v:g}' for v in sorted(set(gb.high)))}): every gate {gb.vs_sd.min():.1f}-"
-              f"{gb.vs_sd.max():.1f}x its spread; in move per gate {gb.in_move.min():.2f}-{gb.in_move.max():.2f}, "
+              f" -> {'/'.join(f'{v:g}' for v in sorted(set(gb.high)))}): every gate {gb.per_unit.min():.2f}-"
+              f"{gb.per_unit.max():.2f} sd per unit; in move per gate {gb.in_move.min():.2f}-{gb.in_move.max():.2f}, "
               f"all four {ab.in_move.min():.2f}-{ab.in_move.max():.2f}; logit change {ab.logit_change.min():.2f}-"
               f"{ab.logit_change.max():.2f}")
     print(f"  chance band: mean {B['mean'].min():.2f}-{B['mean'].max():.2f}, interval [{B.lo.min():.2f}, "

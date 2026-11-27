@@ -22,10 +22,10 @@ def output(run="mt2_test_s1", end=True, drop=None):
         if b == drop:
             continue
         lines += [f"   {b}: {lo} -> {hi}   ||dx|| 30.0",
-                  "   route                     d(pre-act)   vs its sd      ||dh||     in move",
-                  "   all four gates                     -           -      3.0000       0.310"]
+                  "   route                     d(pre-act)   vs its sd    per unit      ||dh||     in move",
+                  "   all four gates                     -           -           -      3.0000       0.310"]
         for k, g in enumerate(gs.GATES):
-            lines.append(f"   {g + ' gate only':<24} {50.0 + k:11.3f} {6.0 + k:11.2f} {1.0:11.4f} {0.25:11.3f}")
+            lines.append(f"   {g + ' gate only':<24} {50.0 + k:11.3f} {6.0 + k:11.2f} {0.8 + k / 10:11.2f} {1.0:11.4f} {0.25:11.3f}")
         lines.append("   move logits: mean |change| 1.5000 over the five moves, spread across moves 1.7")
     if end:
         lines.append("end=2026-10-08T16:29:40+02:00")
@@ -44,7 +44,7 @@ def test_parse_reads_every_section(tmp_path):
     assert band == (0.236, 0.088, 0.408)
     water = [r for r in routes if r["body"] == "water"]
     assert len(routes) == 15 and water[0]["route"] == "all" and water[0]["in_move"] == 0.31
-    assert water[1]["vs_sd"] == 6.0 and water[1]["low"] == 20 and water[1]["high"] == 96
+    assert water[1]["vs_sd"] == 6.0 and water[1]["per_unit"] == 0.8 and water[2]["per_unit"] == 0.9 and water[1]["low"] == 20 and water[1]["high"] == 96
     assert all(r["update"] == 2000 for r in routes)
 
 
@@ -69,7 +69,7 @@ def test_main_prints_ranges_and_writes_csv(tmp_path, capsys):
     out = str(tmp_path / "gates.csv")
     gs.main([a, b, "--csv", out])
     text = capsys.readouterr().out
-    assert "water (20 -> 96): every gate 6.0-9.0x its spread" in text
+    assert "water (20 -> 96): every gate 0.80-1.10 sd per unit" in text
     assert "routes inside the chance band: 30 of 30" in text
     assert open(out).read().count("\n") == 31
 
