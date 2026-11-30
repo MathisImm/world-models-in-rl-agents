@@ -1,6 +1,6 @@
 """The intervention files behind the reported results, and which of them a main-text result reads.
 
-    used_interventions.py --results <Paper/paper_results> --paper <manuscript folder> --workers N --out <csv>
+    used_interventions.py --results <Paper/paper_results> --paper <manuscript folder> --workers N --scope S --out <csv>
 
 Builds, without writing anything into the results, every figure-data output (figdata_act1/2/3.py, one output at a time),
 every text-data table (textdata.py) and the claims of each document (main.tex, then supplement_body.tex), and records
@@ -10,6 +10,12 @@ it (static: its name in the script's code, outside comments) or a claim does; it
 when a used output, a used text-data table or a claim reads it, and main when a main output, table or claim does.
 Writes <out>: path (relative to the results), main (True/False). The sample-size table (sample_tables.py --used) lists
 runs from it and marks the main ones (26 Nov 2026). About 20 minutes; reads only.
+
+--scope interventions: the intervention files under raw/interventions/ (the sample-size table). --scope all (27 Nov
+2026): every result file under raw/ that a used reader opens, of any type (probe outputs, read-outs, job logs), so that
+the result folders - and through them the collections - behind the reported results can be listed. With --scope all
+the supplementary tables (the result-reading generators of build_supplement.sh, and the derived files claims read:
+probe_cells_2000, edit_limit_shares, replay_agreement) are traced as well, each as a supplementary reader (28 Nov 2026).
 """
 import argparse
 import glob
@@ -43,7 +49,7 @@ def read_by(script, name):
     return os.path.exists(path) and re.search(r"[\"'/]" + re.escape(name) + r"(\.csv)?[\"']", code(path)) is not None
 
 
-def install(root, trace):
+def install(root, trace, any_type):
     root = os.path.realpath(root)
 
     def hook(event, payload):
@@ -53,7 +59,7 @@ def install(root, trace):
         if any(c in mode for c in "wax+"):
             return
         p = os.path.realpath(os.fsdecode(payload[0]))
-        if p.endswith(".csv") and p.startswith(root + os.sep):
+        if (any_type or p.endswith(".csv")) and p.startswith(root + os.sep):
             with open(trace, "a") as fh:   # mode "a": not recorded
                 fh.write(f"{LABEL[0]}\t{os.path.relpath(p, root)}\n")
 
@@ -90,9 +96,51 @@ def trace_claims(results, paper):
             claims.CLAIMS[k][2](results)
 
 
-def resolve(trace):
+def table_runs(results, out):
+    """(name, module, argv) of each supplementary table generator, as build_supplement.sh runs it, writing into <out>."""
+    r = results
+    fade = []
+    for item in ("m2_path_fade", "m2_path_fade_maps", "m2_home_fade", "m2_home_fade_consumption", "m2_home_fade_needs",
+                 "m2_use_training", "m2_use_1000", "m2_use_training_maps"):
+        fade += ["--group", f"{item}={r}/main/act2/{item}/raw/**/*fade*.csv"]
+    return [
+        ("supp_body_readouts", "body_readouts", ["--readouts-dir", f"{r}/appendix/act3/a_body_readouts/raw",
+                                                 "--out-csv", f"{out}/b.csv", "--out-tex", f"{out}/b.tex"]),
+        ("supp_probes", "probe_tables", ["--results", r, "--out-tex", f"{out}/p.tex", "--kinds", "gain",
+                                         "--out-csv", f"{out}/probe_cells_2000.csv", "--longer-tex", f"{out}/pl.tex"]),
+        ("supp_behaviour_training", "behaviour_curve",
+         sorted(glob.glob(f"{r}/main/act1/m1_training/raw/behaviour_curve_222d629/*_excursions.csv"))
+         + ["--metrics", "share_returned,share_drank_elsewhere,share_ended,efficiency,retrace_share",
+            "--tex", f"{out}/bt.tex"]),
+        ("supp_map_choice", "feasibility_table",
+         ["--data-dir", f"{r}/appendix/A7_environment/a7_map_choice/raw/feasibility_c2ad7c9", "--runs",
+          "mt2_s64_structds_tiles0064_s1,mt2_s64_structds_tiles0045_s1,mt2_s64_structds_tiles0032_s1,"
+          "mt2_s64_unstr_tiles0256_s1,mt2_s64_unstr_tiles0128_s1,mt2_s64_unstr_tiles0064_s1,"
+          "mt2_s64_unstr_tiles0045_s1,mt2_s64_unstr_tiles0023_s1", "--chosen",
+          "mt2_s64_structds_tiles0064_s1,mt2_s64_structds_tiles0045_s1,mt2_s64_unstr_tiles0064_s1,"
+          "mt2_s64_unstr_tiles0045_s1", "--out-tex", f"{out}/m.tex"]),
+        ("edit_limit_shares", "edit_limit_shares", ["--without-skip-file", "exclude", "--out-csv", f"{out}/e.csv"] + fade),
+        ("replay_agreement", "replay_agreement", ["--out-csv", f"{out}/r.csv", "--group",
+                                                  f"m3_prereturn_trip={r}/main/act3/m3_prereturn_trip/raw/**/"
+                                                  "*_water_thirst_lead12*.csv"]),
+        ("supp_crosstalk", "crosstalk_table",
+         ["--csv", f"{r}/appendix/act2/a2_edit_crosstalk/raw/edit_crosstalk_893548e/edit_crosstalk.csv",
+          "--out-tex", f"{out}/x.tex"]),
+    ]
+
+
+def trace_tables(results):
+    """The supplementary tables and the derived files claims read; the commands must match build_supplement.sh."""
+    with tempfile.TemporaryDirectory() as out:
+        for name, module, argv in table_runs(results, out):
+            LABEL[0] = f"tables/{name}"
+            mod = importlib.import_module(module)
+            mod.main(argv)
+
+
+def resolve(trace, scope):
     t = pd.read_csv(trace, sep="\t", names=["reader", "path"]).drop_duplicates()
-    raw = t[t.path.str.contains("/raw/interventions/")]
+    raw = t[t.path.str.contains("/raw/interventions/" if scope == "interventions" else "/raw/")]
     used, main = set(), set()
     for reader, g in raw.groupby("reader"):
         if reader.startswith("figdata/"):
@@ -109,6 +157,10 @@ def resolve(trace):
             is_used = is_main or len(claims_read) > 0 or any(read_by(s, name) for s in fig)
         elif reader.startswith("claims:"):
             is_main, is_used = reader == "claims:main", True
+        elif reader.startswith("tables/"):   # supplementary tables, and derived files read by claims
+            name = reader.split("/")[1]
+            claims_read = t[t.path.str.endswith(f"{name}.csv") & t.reader.str.startswith("claims:")].reader
+            is_main, is_used = (claims_read == "claims:main").any(), True
         else:
             raise SystemExit(f"a read outside any traced reader: {reader} {g.path.iloc[0]}")
         if is_used:
@@ -123,20 +175,23 @@ def main(argv=None):
     ap.add_argument("--results", required=True)
     ap.add_argument("--paper", required=True)
     ap.add_argument("--workers", type=int, required=True)
+    ap.add_argument("--scope", required=True, choices=["interventions", "all"])
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
     fd, trace = tempfile.mkstemp(suffix=".tsv")
     os.close(fd)
-    install(args.results, trace)
+    install(args.results, trace, args.scope == "all")
     trace_figdata(args.results, args.workers)
     trace_textdata(args.results)
+    if args.scope == "all":
+        trace_tables(args.results)
     trace_claims(args.results, args.paper)
-    out = resolve(trace)
+    out = resolve(trace, args.scope)
     os.remove(trace)
     if out.empty:
-        raise SystemExit("no intervention file read")
+        raise SystemExit(f"no result file read ({args.scope})")
     out.to_csv(args.out, index=False)
-    print(f"{len(out)} intervention files used, {int(out.main.sum())} by a main-text result -> {args.out}")
+    print(f"{len(out)} files used ({args.scope}), {int(out.main.sum())} by a main-text result -> {args.out}")
     return 0
 
 

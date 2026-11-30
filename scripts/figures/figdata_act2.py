@@ -202,9 +202,11 @@ def plan(R):
         for hold, p in (("released", f"{run}_002000_position_hold0*.csv"),
                         ("held", f"{run}_002000_position_hold16_shard*.csv")):
             G["edit"].append(unit("position edit", u_edit, [os.path.join(ed, p)], 1, seed=s, hold=hold))
+    # B's path fade at 200, 400 and 1,000 enters only d_maps_training, which shows seeds 1-3 (MAP_SEEDS); seeds 4-5 were
+    # run too but enter no reported result since the phase table was cut (06d622f), so they are not read (30 Nov 2026)
     for ckp in (200, 400, 1000):
         c6 = f"{ckp:06d}"
-        for s in range(1, 6):
+        for s in MAP_SEEDS:
             run = B.format(s=s)
             if ckp == 1000:
                 src = u1000

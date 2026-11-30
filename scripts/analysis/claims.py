@@ -584,15 +584,18 @@ def _body_c_seeds(r, metric, arm, step):
     return v
 
 
-def _pretrain_closer8(r):
-    """Thirst 12 steps before the turn, closer to the main water at 8 steps, every seed at 200, 400, 1,000 and 2,000;
-    refuses a cell that is not closer (the text says every seed at every checkpoint)."""
+def _pretrain_closer8(r, ckps):
+    """Thirst 12 steps before the turn, closer to the main water at 8 steps (patched minus unpatched, tiles), per seed
+    at the given checkpoints of 200, 400, 1,000 and 2,000. The text says every seed is closer from 400 on and two of
+    five are not at 200; a cell against that refuses."""
     d = _csv(r, "figdata/act3/d_training.csv").query("measure == 'closer_8' and arm == 'treated'")
-    if len(d) != 20 or set(d.ckp) != {200, 400, 1000, 2000}:
+    if len(d) != 20 or set(d.ckp) != {200, 400, 1000, 2000} or (d.groupby("ckp").seed.nunique() != 5).any():
         raise ValueError(f"d_training closer_8: {len(d)} cells")
-    if (d.minus_noop <= 0).any():
-        raise ValueError("d_training closer_8: a seed is not closer at some checkpoint")
-    return d.minus_noop
+    if (d[d.ckp >= 400].minus_noop <= 0).any():
+        raise ValueError("d_training closer_8: a seed is not closer at 400 or later")
+    if (d[d.ckp == 200].minus_noop <= 0).sum() != 2:
+        raise ValueError("d_training closer_8: not two of five seeds not closer at 200")
+    return d[d.ckp.isin(ckps)].minus_noop
 
 
 def _gate_percentiles(r, body):
@@ -693,8 +696,8 @@ CLAIMS = {
     # Act 1, what the state carries (structured 64 at 2,000)
     "a1.spawnoff.8.range": (A1, "spawn offset at 8, range over seeds", lambda r: _cell(r, "b_age", "spawn_offset", 8)[1:]),
     "a1.spawnoff.64.range": (A1, "spawn offset at 64, range over seeds", lambda r: _cell(r, "b_age", "spawn_offset", 64)[1:]),
-    "a1.home.view": (A1, "main water beyond the view, 16-256", lambda r: rng(_means(_act1(r, "c_view"), map="B", target="home_water"))),
-    "a1.foliage.view": (A1, "nearest foliage beyond the view, 16-256", lambda r: rng(_means(_act1(r, "c_view"), map="B", target="nearest_foliage"))),
+    "a1.resources.view": (A1, "main water and nearest foliage beyond the view, 16-256 (both targets' means)",
+                          lambda r: rng(_means(_act1(r, "c_view"), map="B", target=("home_water", "nearest_foliage")))),
     "a1.foliage.buffer32": (A1, "nearest foliage beyond 32 views", lambda r: rng(_means(_act1(r, "c_bound"), map="B", target="nearest_foliage", baseline="buffer32"))),
     # Act 1, training (seeds 1-3; e_gain within one bin; a5_survival onset; the behaviour curve)
     "a1.train.loss": (A1, "8 steps back at 16, share of each seed's peak lost by 2,000, four maps, %",
@@ -835,18 +838,22 @@ CLAIMS = {
         _obs_training(r, "relative").loc[["u64", "u45"], [200, 400, 1000, 2000]].to_numpy().ravel(), 1, True)),
     "s.obstrain.control": (S, "the control (thirsty shown food 95), largest change in drinking from update 100, points",
                            lambda r: [float(_obs_training(r, "control").loc[:, [100, 200, 400, 1000, 2000]].abs().to_numpy().max())]),
-    "s.pretrain.range": (S, "thirst 12 before the turn, closer to the main water at 8 steps, every seed at 200-2,000",
-                         lambda r: rng(_pretrain_closer8(r))),
+    "s.pretrain.early": (S, "thirst 12 before the turn (trips), closer to the main water at 8 steps, seeds at 200",
+                         lambda r: rng(_pretrain_closer8(r, (200,)))),
+    "s.pretrain.mid": (S, "the same at 400, every seed closer", lambda r: rng(_pretrain_closer8(r, (400,)))),
+    "s.pretrain.late": (S, "the same at 1,000 and 2,000, every seed closer",
+                        lambda r: rng(_pretrain_closer8(r, (1000, 2000)))),
     "s.gates.pct.water": (S, "water's 10th and 90th percentile per seed", lambda r: _gate_percentiles(r, "water")),
     "s.gates.pct.food": (S, "the same, food", lambda r: _gate_percentiles(r, "food")),
     "s.gates.pct.health": (S, "the same, health", lambda r: _gate_percentiles(r, "hp")),
     "s.obs5000.thirst": (S, "seed 1 at 5,000: sated agents shown thirst, drinking within 16 steps, unpatched and patched, %",
                          lambda r: _obs5000(r, "obs_fed_shown10")),
     "s.obs5000.satiety": (S, "the same, thirsty agents shown satiety", lambda r: _obs5000(r, "obs_thirsty_shown95")),
-    "s.gates.water": (S, "gate pre-activation change per spread, water raised from its 10th to 90th percentile, every "
-                         "gate and seed", lambda r: rng(_gates(r, "water", "each").vs_sd)),
-    "s.gates.food": (S, "the same, food", lambda r: rng(_gates(r, "food", "each").vs_sd)),
-    "s.gates.health": (S, "the same, health", lambda r: rng(_gates(r, "hp", "each").vs_sd)),
+    "s.gates.water": (S, "gate pre-activation change, root-mean-square over units in each unit's sd over the recorded "
+                         "states (27 Nov), water raised from its 10th to 90th percentile, every gate and seed",
+                      lambda r: rng(_gates(r, "water", "each").per_unit)),
+    "s.gates.food": (S, "the same, food", lambda r: rng(_gates(r, "food", "each").per_unit)),
+    "s.gates.health": (S, "the same, health", lambda r: rng(_gates(r, "hp", "each").per_unit)),
     "s.gates.move": (S, "share of each gate's effect on h in the move head's directions", lambda r: rng(_gates(r, route="each").in_move)),
     "s.gates.chance": (S, "the same for directions unrelated to the head: mean [band], averaged over seeds", lambda r: [
         float(_gates(r).chance_mean.mean()), float(_gates(r).chance_lo.mean()), float(_gates(r).chance_hi.mean())]),

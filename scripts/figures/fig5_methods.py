@@ -5,15 +5,16 @@
 Each panel should give the intuition of its method from the drawing, with a formula and as little text as possible
 (Mathis, 23 Nov 2026); the definitions are in the Methods and the caption. Only the methods behind main-text results
 (23 Nov: the position edit and the 5,000-update check are supplementary and left out).
-  (a) the network unrolled over three steps (obs -> encoder -> LSTM -> heads; c thick, h thin); at step t the edit writes c + delta where c leaves the cell and h is recomputed;
-      lettered markers where each method acts: the probe reads c with its input X (b), edits (c, d), the patched
-      water value (e), the retention perturbation (f);
-  (b-f) one card per method: (b) the conditional probe (probe on c and X against the same on a
-      shuffled c) and its gain; (c) the read-out and the minimal edit in the states'
-      metric, with the Euclidean step and the blind write; (d) the fade ladder and the rotation, held against a shadow
-      copy; (e) the observation patch, 8 steps out of view and from 12 steps before the turn of the unpatched run; (f) the
+  (a) one recorded map per map type (real maps, figdata_fig5.py), to scale; on top, so that the panels are cited in
+      order: the Methods describe the maps first (Mathis, 29 Nov 2026);
+  (b) the network unrolled over three steps (obs -> encoder -> LSTM -> heads; c thick, h thin); at step t the edit writes c + delta where c leaves the cell and h is recomputed;
+      lettered markers where each method acts: the probe reads c with its input X (c), edits (d, e), the patched
+      water value (f), the retention perturbation (g);
+  (c-g) one card per method: (c) the conditional probe (probe on c and X against the same on a
+      shuffled c) and its gain; (d) the read-out and the minimal edit in the states'
+      metric, with the Euclidean step and the blind write; (e) the fade ladder and the rotation, held against a shadow
+      copy; (f) the observation patch, 8 steps out of view and from 12 steps before the turn of the unpatched run; (g) the
       retention replay, perturbed at age 8 and read at 16 with the body value set low or high;
-  (g) one recorded map per map type (real maps, figdata_fig5.py), to scale;
 Everything but the maps is schematic, drawn from the constants of the Methods (16-step holds, the alpha ladder, lead 12,
 the 8-step patch, ages 8 and 16 of the retention). Colours shared with Fig. 1: reading blue, every write from outside orange (edits, the blind write, the
 perturbation; a patch as in Fig. 1c, the patched level in water blue with an orange arrow from the true level; only the
@@ -35,11 +36,13 @@ from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch,
 import style as st
 from fig1 import ACT, AGENT, BERRY, BODY, FOG, NATURAL, TILE_CMAP, TRUE_LEVEL, badge, glyph, icon
 
-Y_ROWS = (59.0, 103.0, 141.0)   # tops of the framed rows b-d and e-f and of the maps row, packed (Mathis, 23 Nov);
+Y_ROWS = (59.0, 103.0)         # tops of the framed rows c-e and f-g, packed (Mathis, 23 Nov);
                                 # the figure within Nature's 170 mm maximum height (Mathis, 24 Nov)
-MAP_MM = 25.5                   # the largest map in g, in two pairs (structured, unstructured; Mathis, 24 Nov)
-W_MM, H_MM = 176.0, Y_ROWS[2] + MAP_MM + 4.5 - 4.5
-Y_OFF = 4.5                     # the canvas starts 4.5 mm down in the drawing's millimetres (panel a starts at its heads)
+MAP_MM = 25.5                   # the largest map in a, in two pairs (structured, unstructured; Mathis, 24 Nov)
+MAPS_Y = -26.9                  # top of the maps row (a), above the network (b, whose heads start at 4.5): its names
+                                # end 2.5 mm above the heads, the gap the rows had below (Mathis, 29 Nov)
+Y_OFF = MAPS_Y + 0.5            # the canvas starts at the top of the maps, in the drawing's millimetres
+W_MM, H_MM = 176.0, Y_ROWS[1] + 36.0 + 1.0 - Y_OFF   # down to the second row of cards (36 mm) and its frame
 READ = st.BLUE_RAMP[3]          # probes and read-outs
 WRITE = ACT                     # edits into the state
 PATCH = BODY[2][2]              # a patched observation value, in water blue as Fig. 1c; the orange arrow is the write
@@ -177,7 +180,7 @@ def network(ax):
     + i*g, the gates f, i, g, o fed from the line of h(t-1) and the encoded observation, and h out through tanh and x o.
     The edit (delta) sits on c after the update and before the output, so c + delta is carried on and h is computed from
     it, for the heads of step t and for the next step. c is drawn thick, h thin."""
-    letter(ax, 0.3, 4.5, "a")                           # level with the top of the heads
+    letter(ax, 0.3, 4.5, "b")                           # level with the top of the heads
     cw, Y0, Y1, YC, YG, YB = 26.0, 13.4, 34.5, 18.0, 26.6, 30.9
     YH0, YH1 = 4.5, 9.5                                 # the heads; the writes' labels sit in one row below them
     GW, GH = 4.6, 3.8                                    # gate boxes
@@ -233,14 +236,14 @@ def network(ax):
     ax.plot([xh, xh], [YC - 1.6, YC + 1.6], color="white", lw=3.2, zorder=3, solid_capstyle="butt")
     arrow(ax, (xh, YB), (xh, YH1), zorder=4)
     text(ax, xh + 0.8, 11.5, "h", fs=FS)
-    for i, k in enumerate("cd"):
-        mark(ax, xd - 1.9 + i * 3.8, YC - 10.3, k)   # above the write's label, in one row with f (24 Nov)
+    for i, k in enumerate("de"):
+        mark(ax, xd - 1.9 + i * 3.8, YC - 10.3, k)   # above the write's label, in one row with g (24 Nov)
     # the patched water value in the observation of step t
-    mark(ax, t0 + cw + 1.6, 51.1, "e")
-    # retention: c perturbed (at age 8), read later (at age 16), panel f
+    mark(ax, t0 + cw + 1.6, 51.1, "f")
+    # retention: c perturbed (at age 8), read later (at age 16), panel g
     xr = (left + cw + t0) / 2
     write_arrow(ax, xr, YC, r"$\pm0.5$", both=True)
-    mark(ax, xr, YC - 10.3, "f")
+    mark(ax, xr, YC - 10.3, "g")
     # the probe, below the cell between the observations of t and t+1: it reads c of step t after the update and before
     # the edit (the read-out the edit is computed from), and X, the observations up to t (outlined)
     xr_, yp0, yp1, xp0, xp1 = t0 + 30.0 * sx, 44.0, 51.0, 83.0, 106.0
@@ -256,7 +259,7 @@ def network(ax):
     arrow(ax, (t0 + cw + 4.4, 47.5), (xp0, 47.5), colour=READ, lw=0.8)
     text(ax, (t0 + cw + 4.0 + xp0) / 2, 46.0, "X", fs=FS, ha="center", colour=READ)
     block(ax, xp0, yp0, xp1 - xp0, yp1 - yp0, "probe", fc="white", ec=READ, lw=0.8, fs=FS, colour=READ)
-    mark(ax, xp1 + 2.6, (yp0 + yp1) / 2, "b")
+    mark(ax, xp1 + 2.6, (yp0 + yp1) / 2, "c")
     wire(ax, [right + cw, 174.0], [YC, YC], NATURAL, LC)
     wire(ax, [right + cw, 174.0], [YB, YB])
 
@@ -266,8 +269,8 @@ def probe_card(fig, ax, x, y, w, h):
     """The conditional probe: the same linear probe W on c with X and on a shuffled c with X, and their errors as bars
     on one scale (Mathis, 23 Nov: error bars, the version that reads at print size). The shuffled bar is split where the
     error with c ends; its hatched remainder is the error that c removes, unlabelled: the gain is that segment's
-    share of the bar, not its length, and is given by the formula below, written out rather than as g, a gate in a."""
-    card(ax, x, y, w, h, "b", "Conditional probing")   # as the Methods (Hewitt et al. 2021)
+    share of the bar, not its length, and is given by the formula below, written out rather than as g, a gate in b."""
+    card(ax, x, y, w, h, "c", "Conditional probing")   # as the Methods (Hewitt et al. 2021)
     text(ax, x + 3, y + 10.5, r"ridge probe  $\hat y = W^{\mathrm{T}}[c \,\|\, X] + b$", fs=FS, colour=READ)
     text(ax, x + 3, y + 14.6, "X: view now / last 8 / last 32 views", fs=FS_SMALL, colour=st.MUTED)
     x0, e_c, e_s = x + 24.0, 5.3, 15.0                   # the bars' zero and lengths (mm): gain = 1 - 5.3/15
@@ -300,7 +303,7 @@ def readout_card(fig, ax, x, y, w, h):
     the blind write moves it along its own level line, where the read-out cannot see it. Both tips lie on the dotted
     ellipse of Sigma's shape around c, the edits of equal size in s.d. of the states; it touches the v line at delta's
     tip, so delta is the smallest edit that reaches v."""
-    card(ax, x, y, w, h, "c", "Edit and blind write")
+    card(ax, x, y, w, h, "d", "Edit and blind write")
     g = inset(fig, x + 2.0, y + 7.0, 51, 29.5)
     g.set_xlim(-3.55, 2.85)
     g.set_ylim(-2.15, 1.85)
@@ -356,9 +359,9 @@ def fade_card(fig, ax, x, y, w, h):
     read-out of the mean state, lies within 0.06-0.2 tiles of the agent, so the fade shortens the read-out toward the
     agent (y-bar is drawn about 2 tiles out so that it can be seen, Mathis, 23 Nov); the rotation's angle is drawn at
     random per event (105 degrees here, so that the drawing fills the card, Mathis, 23 Nov). The read-out is drawn at the trail's start (decoded offsets are 1.8-2.6 tiles
-    at the median), so the fade's target (alpha = 0.5; dots at 0.25 and 0.75) lies outside the view. The targets are written into c by the edit delta of panel c, held for HOLD steps and set from the shadow each
+    at the median), so the fade's target (alpha = 0.5; dots at 0.25 and 0.75) lies outside the view. The targets are written into c by the edit delta of panel d, held for HOLD steps and set from the shadow each
     step (caption)."""
-    card(ax, x, y, w, h, "d", "Fade and rotation")
+    card(ax, x, y, w, h, "e", "Fade and rotation")
     xl, yl = (-4.7, 6.6), (-1.6, 4.6)                  # the whole swept area and the rotation's target in view
     g = inset(fig, x + (w - 43) / 2, y + 6.5, 43, 43 * (yl[1] - yl[0]) / (xl[1] - xl[0]))   # square tiles, full card width
     g.set_xlim(*xl)
@@ -438,7 +441,7 @@ def patch_card(fig, ax, x, y, w, h):
     (structured 64: patch start 3 (2-6) tiles out, turn 8 (5-13)); the routes are schematic, as in Fig. 1. Right:
     what the agent perceives during the patch, as Fig. 1c; no step labels and no level text (24 Nov: the caption
     gives 12, 4 and the set levels)."""
-    card(ax, x, y, w, h, "e", "Observation patch")
+    card(ax, x, y, w, h, "f", "Observation patch")
     water = (0, 0)
     out = [(1, 0), (2, 0), (3, 0)]                      # the trip so far, from the tile beside the water
     natural = [(3, 0), (4, 0), (4, -1), (5, -1), (5, -2), (6, -2), (6, -1), (6, 0), (6, 1), (6, 2), (6, 3),
@@ -493,7 +496,7 @@ def retention_card(fig, ax, x, y, w, h):
     c into a +0.5 and a -0.5 copy, both run on the next 8 observations with the body value set low (needy) or high
     (sated); the gap left at 16 is the retention r (the copies start 1 apart, so no ratio is needed). The replay up to
     the edit is drawn compressed, so the window 8-16 gets the width (schematic)."""
-    card(ax, x, y, w, h, "f", "Retention replay")
+    card(ax, x, y, w, h, "g", "Retention replay")
     needy, sated = st.BLUE_RAMP[4], st.BLUE_RAMP[1]
     k = 0.4                                             # the replay up to the edit, compressed: 8 steps in 3.2 units
     u = lambda a: np.where(np.asarray(a) <= 8, k * np.asarray(a), 8 * k + (np.asarray(a) - 8))
@@ -509,7 +512,7 @@ def retention_card(fig, ax, x, y, w, h):
                                                          shrinkA=0, shrinkB=0))
     t.text(e8 - 0.25, 0.5, r"$+0.5$", fontsize=FS, color=WRITE, ha="right", va="center")
     t.text(e8 - 0.25, -0.5, r"$-0.5$", fontsize=FS, color=WRITE, ha="right", va="center")
-    t.text(e8 - 0.25, 0.2, "edit as c", fontsize=FS_SMALL, color=WRITE, ha="right", va="center")
+    t.text(e8 - 0.25, 0.2, "edit as d", fontsize=FS_SMALL, color=WRITE, ha="right", va="center")
     t.text(u(11.6), 0.5 * np.exp(-3.6 / 9) + 0.04, "needy", fontsize=FS_SMALL, color=needy, ha="left", va="bottom")
     t.text(u(12.6), 0.5 * np.exp(-4.6 / 4) - 0.03, "sated", fontsize=FS_SMALL, color=sated, ha="center", va="top")
     n, sa = 0.5 * np.exp(-8 / 9), 0.5 * np.exp(-8 / 4)
@@ -554,11 +557,11 @@ def tile_map(ax, tiles):
         sp.set_linewidth(0.6)
 
 def maps(fig, ax, data, y):
-    letter(ax, 0.3, y + 0.5, "g")             # beside the first map, not above it (Mathis, 23 Nov: saves height)
+    letter(ax, 0.3, y + 0.5, "a")             # beside the first map, not above it (Mathis, 23 Nov: saves height)
     tiles = {tag: np.loadtxt(os.path.join(data, f"map_{tag}.csv"), delimiter=",").astype(int) for tag, _ in MAPS}
     scale = MAP_MM / max(t.shape[0] for t in tiles.values())     # mm per tile, the largest map MAP_MM
     sizes = [tiles[tag].shape[0] * scale for tag, _ in MAPS]
-    half, inner = (3 * 55.0 + 3.5) / 2, 6.0      # two pairs, each centred under a card of the row above (e, f)
+    half, inner = (3 * 55.0 + 3.5) / 2, 6.0      # two pairs, each centred over a card of the second row of cards (f, g)
     for p in range(2):
         pair = sizes[2 * p: 2 * p + 2]
         x = 3.0 + p * (half + 3.5) + (half - sum(pair) - inner) / 2
@@ -671,8 +674,7 @@ def main(argv=None):
     y2 = Y_ROWS[1]
     for c, fn in enumerate((patch_card, retention_card)):
         fn(fig, ax, 3.0 + c * (wide + gap), y2, wide, 36.0)
-    yb = Y_ROWS[2]
-    maps(fig, ax, args.data, yb)
+    maps(fig, ax, args.data, MAPS_Y)
     st.save(fig, args.out)
 
 

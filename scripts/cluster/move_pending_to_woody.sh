@@ -12,6 +12,8 @@
 # woody (on the Woody frontend, afterwards): submits them there with 4 CPUs; with --continue each intervention job also
 # gets a deferred continuation (mt2_continue_tinyfat.slurm, afterany), which completes the episodes a job stopped by the
 # 24 h limit did not reach and does nothing after a job that finished. Job ids go to <run>/woody_moved_<label>_jobs.txt.
+# A pending continuation (mt2_continue_tinyfat.slurm) moves as it is, without --continue (28 November 2026). Moving an
+# intervention job leaves its TinyFat continuation waiting on a cancelled job: cancel that one by name afterwards.
 # Nothing is overwritten: an existing specs or jobs file stops the script.
 set -euo pipefail
 PART=${1:?usage: $0 tinyfat|woody <run dir> <name regex> <label> [--continue]}
@@ -20,6 +22,7 @@ cd "${MT2_REPO:?set MT2_REPO to the cluster checkout}"
 W="${MT2_WORK:?set MT2_WORK to the mt2 work directory}"
 D=$W/$RUN; SPECS=$D/woody_moved_$LABEL.txt; JOBS=$D/woody_moved_${LABEL}_jobs.txt
 IVS=scripts/cluster/mt2_intervene_tinyfat.slurm; ANS=scripts/cluster/mt2_analysis_tinyfat.slurm
+CNS=scripts/cluster/mt2_continue_tinyfat.slurm
 [[ -z $CONT || $CONT == --continue ]] || { echo "ERROR: fifth argument must be --continue" >&2; exit 2; }
 if [[ $PART == woody ]]; then
   [[ -f $SPECS ]] || { echo "ERROR: $SPECS missing: run the tinyfat part first" >&2; exit 1; }
@@ -30,7 +33,7 @@ if [[ $PART == woody ]]; then
     j=$(sbatch --parsable --cpus-per-task=4 --job-name=$name $args); j=${j%;*}
     echo "$name $j woody" >> "$JOBS"; n=$((n + 1))
     if [[ -n $CONT ]]; then
-      [[ $args == "$IVS "* ]] || { echo "ERROR: $name is not an intervention job; --continue does not apply" >&2; exit 1; }
+      [[ $args == "$IVS "* ]] || { echo "ERROR: $name is not an intervention job (a continuation needs none); --continue does not apply" >&2; exit 1; }
       log=$(scontrol show job "$j" | grep -o "StdOut=[^ ]*" | cut -d= -f2)
       # shellcheck disable=SC2086
       c=$(sbatch --parsable --dependency=afterany:"$j" --job-name="${name}_cont" \
@@ -50,7 +53,8 @@ while read -r name id _; do
   submit=$(sacct -M tinyfat -j "$id" -X -P -n -o SubmitLine)
   if [[ $submit == *"$IVS "* ]]; then args="$IVS ${submit#*$IVS }"
   elif [[ $submit == *"$ANS "* ]]; then args="$ANS ${submit#*$ANS }"
-  else echo "ERROR: $name ($id): neither an intervention nor an analysis job" >&2; exit 1; fi
+  elif [[ $submit == *"$CNS "* ]]; then args="$CNS ${submit#*$CNS }"   # a continuation: its first job's log, then its args
+  else echo "ERROR: $name ($id): neither an intervention, an analysis nor a continuation job" >&2; exit 1; fi
   for flag in --readout --readout-h; do
     v=$(awk -v f=$flag '{for (i = 1; i < NF; i++) if ($i == f) print $(i + 1)}' <<< "$args")
     [[ -z $v || -f $v ]] || { echo "ERROR: $name: $v missing; not moved" >&2; exit 1; }

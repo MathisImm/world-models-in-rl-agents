@@ -1,4 +1,4 @@
-"""The data drawn in Fig. 5 (the Methods figure): one recorded map per map type for the maps subpanel (g).
+"""The data drawn in Fig. 5 (the Methods figure): one recorded map per map type for the maps subpanel (a).
 
     figdata_fig5.py --results <Paper/paper_results> --out-dir <dir>
 

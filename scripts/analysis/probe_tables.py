@@ -56,7 +56,6 @@ ROUNDS = (("main", "act1", "m1_memory_B", "probe_round2000_fa99519"),
           ("main", "act1", "m1_home_water", "probe_home_0ad4f63"),   # the main water, B and memoryless (17 Oct)
           ("main", "act1", "m1_memory_ages", "probe_ages_66607ef"),  # B and memoryless at 128 and 256, as Fig. 1 (26 Nov)
           ("appendix", "A1_probe_trust", "a1_probe_tables", "probe_round2000_fa99519"),
-          ("appendix", "A1_probe_trust", "a1_probe_tables", "probe_round2000_3800d74"),
           ("appendix", "A1_probe_trust", "a1_u45_easy", "probe_round_u45_2000_6dae119"),
           ("appendix", "A1_probe_trust", "a1_u45_easy", "probe_round_easy2000_b0be0cb"))
 # (part, baseline, what the baseline holds, table key): the memory targets beyond the current view exist for structured

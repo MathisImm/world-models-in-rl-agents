@@ -33,7 +33,8 @@ Through the analysis scripts' own functions:
 26 Nov: c_prereturn, d_where and e_maps, read by nothing the paper reports, are no longer written.
 27 Nov: a_arrival and e_arrival_maps come from the patches on trips (prereturn_trip_6f46848, --eligibility trip_turn;
 III.1.j): one returned trip per agent and episode, the patch L steps before its turn, scored against the trip's main
-water. d_training (the training check) still reads the earlier per-life turn until its re-collection.
+water.
+28 Nov: d_training too, from the training check on trips (prereturn_trip_training_f347357) and, at 2,000, Fig. 4b's run.
 Missing files stop the script (2026-10-08).
 """
 import glob
@@ -141,22 +142,16 @@ def outputs(R):
                 move.append((dict(seed=s, patch=name, need=need, arm=arm),
                              unit("destination", u_dest, path, loader="csv", arm=arm, steps=(8, 16))))
 
-    # d (12 Oct): thirst 12 steps before the turn over training, five seeds at 200, 400, 1,000 and 2,000
-    if not os.path.isdir(chk):
-        raise SystemExit(f"{chk} missing: collect a_act3_checks first")
+    # d (12 Oct; on trips since 28 Nov): thirst 12 steps before the turn over training, five seeds at 200, 400, 1,000
+    # and 2,000; 2,000 is Fig. 4b's run (pt), the earlier checkpoints the training check on trips
+    tt = os.path.join(chk, "prereturn_trip_training_f347357")
+    if not os.path.isdir(tt):
+        raise SystemExit(f"{tt} missing: collect a_act3_checks first")
     train = []
     for ckp in (200, 400, 1000, 2000):
         for s in range(1, 6):
             run = f"mt2_s64_structds_tiles0064_s{s}_{ckp:06d}"
-            if ckp == 2000:
-                src = iv("m3_prereturn")
-            elif ckp == 1000:
-                src = os.path.join(chk, "update1000_dfe613a")
-            elif s == 1:
-                src = os.path.join(chk, "peak_B200_3bb7060" if ckp == 200 else "peak_body_509ef6e")
-            else:
-                src = os.path.join(chk, "trainlen_use_f833075")
-            path = [one(os.path.join(src, f"{run}_water_thirst_lead12.csv"))]
+            path = with_parts(one(os.path.join(pt if ckp == 2000 else tt, f"{run}_water_thirst_lead12.csv")))
             train.append((dict(seed=s, ckp=ckp), unit("prereturn", u_pre, path, loader="csv", steps=(8,), within=False)))
 
     # a_arrival (14 Oct): the pre-return patches at every follow step, structured 64 (on trips since 27 Nov)

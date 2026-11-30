@@ -147,6 +147,9 @@ def main(argv=None):
     ckps = [200, 400, 1000, 2000]
     sub = dt[dt.measure == "closer_8"]
     groups = {k: need_five(sub[sub.ckp == k].minus_noop.to_numpy(), f"d_training {k}") for k in ckps}
+    for k in ckps:   # the seeds (28 Nov: the text says which are not closer at 200)
+        ax.scatter([k] * 5, groups[k], s=3, marker="o", facecolor="none", edgecolor=st.MAP_COLOURS["B"],
+                   linewidth=0.4, alpha=0.6, zorder=2)
     ax.errorbar(ckps, [np.mean(groups[k]) for k in ckps], yerr=[np.std(groups[k], ddof=1) for k in ckps],
                 color=st.MAP_COLOURS["B"], lw=1.1, marker="o", ms=2.4, elinewidth=0.7, capsize=1.2, capthick=0.7)
     ax.axhline(0, color=st.AXIS, lw=0.6)
@@ -206,7 +209,7 @@ def main(argv=None):
                            ("blind write", st.CONTROL, "o", "none", False)]), loc="lower left", **LEG)
     st.panel_label(ax, "h")
 
-    # h: retention per seed - needy minus sated share kept over 8 steps, every memory and body variable
+    # i: retention per seed - needy minus sated share kept over 8 steps, every memory and body variable
     ax = fig.add_subplot(r3[1])
     grid = np.full((len(MEMORIES), 10), np.nan)   # columns: seeds 1-5 at the water level, then at the food level
     for i, (t, _) in enumerate(MEMORIES):
@@ -237,7 +240,7 @@ def main(argv=None):
     cb.ax.tick_params(labelsize=5.4, length=0)
     cb.outline.set_visible(False)
     cb.set_label("kept over 8 steps, needy − sated", fontsize=5.6)
-    st.panel_label(ax, "i", x=-0.42, y=1.12)
+    st.panel_label(ax, "i", x=-0.25, y=1.12)   # just left of the row labels (29 Nov; -0.42 floated in the gap)
     st.save(fig, args.out)
     print(f"wrote {args.out}")
 

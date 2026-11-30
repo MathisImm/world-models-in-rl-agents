@@ -1,5 +1,5 @@
 """Supplementary figure: one recorded map of the original NMMO generator (Original Hard, seed 1, update 2,000, episode 1),
-drawn like Fig. 5g, with a key of its four tile types. The map is the figure data of Fig. 5 (figdata_fig5.py writes
+drawn like Fig. 5a, with a key of its four tile types. The map is the figure data of Fig. 5 (figdata_fig5.py writes
 map_orig.csv); the supplement's checks on the original maps are in its environment section (Mathis, 24 Nov).
 """
 import argparse

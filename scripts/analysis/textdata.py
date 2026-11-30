@@ -68,7 +68,7 @@ def files(pattern, n=None):
 def gates(r):
     gs = _module("gate_summary")
     rows = []
-    for f in files(os.path.join(raw(r, "main", "act3", "m3_gates", "gates_B2000_1a9cd93"), "*.txt"), 5):
+    for f in files(os.path.join(raw(r, "main", "act3", "m3_gates", "gates_B2000_2c060e7"), "*.txt"), 5):
         _, routes, band = gs.parse(f)
         rows += [dict(x, chance_mean=band[0], chance_lo=band[1], chance_hi=band[2]) for x in routes]
     return pd.DataFrame(rows)

@@ -11,9 +11,10 @@ events by the same |cos| (necessity.path_alignment: main-water offset against th
 Per seed, need and alignment bin (necessity.ALIGNMENT_BINS: apart < 0.5, partly aligned 0.5-0.9, collinear >= 0.9, and
 "all"), the Fig. 3c outcome, whether the first drink within 16 follow steps came at the main water
 (prereturn.first_drink_at_home): the alpha = 0 mean, the slope on alpha and the blind write against alpha = 0, with
-episode-bootstrap intervals (necessity.slope, necessity.contrast). Events as the figure: m2_home_fade_consumption
-(thirsty) and m2_home_fade_needs (hungry, fed), structured 64 at 2,000, seeds 1-5, ended holds and shadow-drift flags
-kept. A missing seed, a run without the offsets or a cell with too few events for a fit is reported, not filled.
+episode-bootstrap intervals (necessity.slope, necessity.contrast). Events as the figure: since 27 Nov 2026 the fade on
+trips (m2_home_fade_trip, home_fade_trip_367a041: thirsty, and hungry and fed, eight shards each; before, the per-life
+runs m2_home_fade_consumption and m2_home_fade_needs), structured 64 at 2,000, seeds 1-5, ended holds and shadow-drift
+flags kept. A missing seed, a run without the offsets or a cell with too few events for a fit is reported, not filled.
 """
 import argparse
 import glob
@@ -75,14 +76,13 @@ def main(argv=None):
     ap.add_argument("--out-csv", required=True)
     args = ap.parse_args(argv)
     act2 = os.path.join(args.results, "main", "act2")
-    hfc = os.path.join(act2, "m2_home_fade_consumption", "raw", "interventions", "home_fade_consumption_c5faa79")
-    hfn = os.path.join(act2, "m2_home_fade_needs", "raw", "interventions", "home_fade_needs_5d0b038")
+    ht = os.path.join(act2, "m2_home_fade_trip", "raw", "interventions", "home_fade_trip_367a041")
     rng = np.random.default_rng(0)
     rows = []
     for s in SEEDS:
         run = RUN.format(s=s)
-        for pattern in (os.path.join(hfc, f"{run}_home_fade_thirsty_shard*.csv"),
-                        os.path.join(hfn, f"{run}_home_fade_hungry_fed_shard*.csv")):
+        for pattern in (os.path.join(ht, f"{run}_home_fade_thirsty_shard*.csv"),
+                        os.path.join(ht, f"{run}_home_fade_hungry_fed_shard*.csv")):
             name, d = one_run(pattern)
             if np.isnan(nec.path_alignment(d)).all():
                 raise SystemExit(f"{name}: no event with a defined alignment")
