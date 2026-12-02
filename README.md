@@ -88,9 +88,9 @@ control; `mt2_t1_orig_*`: the published configurations rerun).
 ## Reproducing the figures, tables and numbers from the source data
 
 The source data are deposited at Zenodo (DOI: PLACEHOLDER-DATA). Unpack every archive of the deposit into one folder,
-`$RESULTS`; it then has the layout of the paper results folder that `scripts/analysis/collect_paper_results.py` builds:
-`main/<act>/<item>/raw/` and `appendix/<section>/<item>/raw/` (one folder per row of `paper/results_manifest.csv`), `figdata/` (the figure source data), `textdata/` (the numbers the text reports that no
-figure or table holds) and the tables at the top level. `deposit_manifest.csv` gives every file's sha256 and the commit
+`$RESULTS`; it then has the layout the scripts below read: `main/<act>/<item>/raw/` and
+`appendix/<section>/<item>/raw/` (one folder per row of `paper/results_manifest.csv`), `figdata/` (the figure source
+data), `textdata/` (the numbers the text reports that no figure or table holds) and the tables at the top level. `deposit_manifest.csv` gives every file's sha256 and the commit
 of this repository that produced it, where the result folder's name gives it (`probe_round2000_fa99519`: commit
 `fa99519`). Machine paths in the deposit are written as placeholders, such as `<WORK>` for the cluster work directory;
 the deposit's README lists them.
@@ -113,13 +113,19 @@ the deposit's README lists them.
    `main.tex` and `supplement_body.tex`; `figures/` and `tables/` are written there):
 
    ```bash
-   RESULTS=$RESULTS PAPER=$PAPER STATUS=$RESULTS/shard_status_<date>.csv WORK_PREFIX='<WORK>' \
+   RESULTS=$RESULTS PAPER=$PAPER STATUS=$RESULTS/shard_status_20261130.csv WORK_PREFIX='<WORK>/mt2' \
      PY=python bash scripts/figures/build_supplement.sh
    ```
 
    The script ends with `scripts/analysis/check_claims.py --results "$RESULTS" --tex main.tex supplement_body.tex`,
    which recomputes every number the text wraps as `\claim{key}{text}` (registered in `scripts/analysis/claims.py`)
    and exits non-zero on any mismatch. It can be run on its own.
+4. The configuration tables of the supplement (environment, hyperparameters, runs, collections):
+
+   ```bash
+   python scripts/mt2/paper_tables.py --reached "$RESULTS/reached_updates.csv" \
+     --collections "$RESULTS/collections_list.csv" --sources "$RESULTS/collection_sources.csv" --out-dir "$PAPER/tables"
+   ```
 
 The deposit holds the checkpoints the reported results read (`checkpoints.zip`, each as the pickled module and as a plain state dict, listed
 in `CHECKPOINTS.csv`); it does not hold the recorded episodes, recurrent states or probe predictions behind the raw
