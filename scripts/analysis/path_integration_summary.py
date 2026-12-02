@@ -1,9 +1,9 @@
-"""What the state integrates its displacement from, summarised over networks (results tree I.3.q, paper_todo 21).
+"""What the state integrates its displacement from, summarised over networks.
 
     path_integration_summary.py <csv> [<csv> ...] [--out-csv <csv>]
 
 Reads the per-network tables of path_integration_source.py (one CSV per network, named mt2_s64_<map>_s<seed>_<ckp>.csv)
-and prints, per map type and target, the five readings paper_todo 21 lists, as ranges over seeds (lowest to highest
+and prints, per map type and target, five readings, as ranges over seeds (lowest to highest
 seed value) with the number of seeds whose interval excludes zero:
 
   1. view against no view: the real and the favoured move's coefficient in mismatch_obsview and mismatch_obsblind,

@@ -28,7 +28,7 @@ Three things are reported:
      The contrast is the 10th against the 90th percentile of the value in this pool, written into the agent's own
      entity row, and re-encoded through the real encoder. Two scales: "vs its sd", the length of the change over the
      gate's units against the mean per-unit sd of section 1 (from x plus from h) - a vector length over a per-unit
-     scale, so about sqrt(hidden) times a per-unit change (8 October); and, since 27 Nov 2026, "per unit", the
+     scale, so about sqrt(hidden) times a per-unit change; and "per unit", the
      root-mean-square over units of each unit's change divided by that unit's sd of its full pre-activation over the
      recorded states, averaged over states: 1 means a change of one sd in a typical unit.
 

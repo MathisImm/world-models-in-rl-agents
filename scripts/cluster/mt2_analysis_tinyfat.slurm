@@ -4,7 +4,8 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
-#SBATCH --output=<CLUSTER_HOME>/logs/mt2/analysis_%x_%j.log
+#SBATCH --output=../logs/mt2/analysis_%x_%j.log
+# Logs: ../logs/mt2, relative to the submit directory (the checkout); create it before submitting.
 #SBATCH --export=NONE
 #
 # Run one scripts/analysis/*.py on a compute node. These read whole episode pools - 600 torch files and about a
@@ -20,8 +21,8 @@ unset SLURM_EXPORT_ENV
 [[ $# -ge 1 ]] || { echo "ERROR: name a script in scripts/analysis" >&2; exit 2; }
 SCRIPT=$1; shift
 
-REPO=<CLUSTER_HOME>/rl-mt-repro-mt2
-source <WORK>/venvs/mt2/bin/activate
+REPO="${MT2_REPO:?set MT2_REPO to the repository checkout (in the cluster login profile: jobs run with --export=NONE)}"
+source "${MT2_VENV:?set MT2_VENV to the mt2 venv (in the cluster login profile: jobs run with --export=NONE)}/bin/activate"
 export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
 cd "$REPO"
 [[ -f scripts/analysis/$SCRIPT ]] || { echo "ERROR: no scripts/analysis/$SCRIPT" >&2; exit 2; }

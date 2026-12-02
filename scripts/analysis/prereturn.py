@@ -11,14 +11,14 @@ true value) and "food" (the food value patched instead: specificity).
 Per follow step k: how much closer the agent gets to its main water, |home| - |home - displacement_k| (Manhattan,
 tiles), and whether it drank or ate within the follow window (with --within also within the first k follow steps,
 drank_k and ate_k, from the per-step gains, whether it has stood at the main water by step k, reached_k, and whether its
-first drink came there, drank_at_home_k; 15 Oct); for every arm the mean and, for treated and food, the
+first drink came there, drank_at_home_k); for every arm the mean and, for treated and food, the
 difference from noop with an interval from resampling episodes. Also treated minus the agent's own natural run (the
 "cf_" displacement of the replay), and the share of events whose replay agreed with the natural run up to the event.
 
 --toward own measures "closer" toward the event's own target instead of the main water (home): for the foliage
 variants (resource foliage; obs_patch rows leave edit_target empty) the target is the main foliage (the site eaten from in the most bouts), while
-"home" stays the main water in every file, so a foliage file scored toward home measures approach to water
-(2026-10-06). A foliage file is refused with --toward home. The hunger (or food-satiety) patch is the arm named "food"
+"home" stays the main water in every file, so a foliage file scored toward home measures approach to water. A
+foliage file is refused with --toward home. The hunger (or food-satiety) patch is the arm named "food"
 - "treated" always patches the water value.
 
 --pool: the files are parts of one run (a shard stopped by the time limit and its continuation over the remaining
@@ -69,9 +69,8 @@ def consumed(d, kind, k):
 
 def at_home(d, k, toward="home", prefix=""):
     """1 where the agent stands at the main water after follow step k (k = 0: at the patch start): the main-water cell
-    is one of its four neighbours, the cells it drinks from (rlmt_repro.drink_sites; 15 Oct, Mathis: the drinkable rule,
-    replacing within one tile with diagonals, from which an agent cannot drink; the main water is a single tile in the
-    middle half of events on every map, so its lake adds nothing, lake_arrival.py); 0 where it does not or the life has
+    is one of its four neighbours, the cells it drinks from (rlmt_repro.drink_sites;
+    the main water's lake adds nothing, lake_arrival.py); 0 where it does not or the life has
     ended (no displacement)."""
     home = d[[f"{toward}_dr", f"{toward}_dc"]].to_numpy(float)
     disp = (np.zeros_like(home) if k == 0 else d[[f"{prefix}dr_{k}", f"{prefix}dc_{k}"]].to_numpy(float))
@@ -81,7 +80,7 @@ def at_home(d, k, toward="home", prefix=""):
 
 def reached(d, k, toward="home"):
     """1 where the agent has stood at the main water on any of the first k follow steps (first arrival: it does not
-    fall when the agent leaves again, 15 Oct)."""
+    fall when the agent leaves again)."""
     return np.max([at_home(d, j, toward) for j in range(1, k + 1)], axis=0)
 
 
@@ -98,8 +97,7 @@ def first_drink_at_home(d, k):
 
 def curves(d, max_step, toward="home"):
     """Per arm and follow step 1..max_step, the share of events that have reached the main water, drunk, drunk first
-    at the main water and eaten (means only; Fig. 4a's every-step curves, 15 Oct; intervals come from summarise at
-    chosen steps)."""
+    at the main water and eaten (means only; intervals come from summarise at chosen steps)."""
     if "noop" not in set(d.arm):
         raise SystemExit("no noop arm to compare with")
     rows = []
@@ -115,8 +113,7 @@ def curves(d, max_step, toward="home"):
 
 def arrival_table(d, steps, rng, draws, toward="home", measure="reached"):
     """Per follow step k: the share that has reached the main water by k (measure "reached"; needs only the
-    displacement columns) or has drunk from any water by k ("drank", the per-step gains; 17 Oct, Fig. 4d takes both
-    measures of Fig. 4b), treated and noop, and treated minus noop with an interval from resampling episodes."""
+    displacement columns) or has drunk from any water by k ("drank", the per-step gains), treated and noop, and treated minus noop with an interval from resampling episodes."""
     arms, episodes = d.arm.to_numpy(), d.episode.to_numpy()
     if not {"treated", "noop"} <= set(arms):
         raise SystemExit("arrival_table needs a treated and a noop arm")
@@ -174,8 +171,8 @@ POOL_KEYS = ("run", "ckp", "experiment", "edit_target", "resource", "timing")
 
 def pooled(paths, agreed_only=True):
     """One frame from the parts of one run, episodes re-keyed by file; refused unless the parts agree on the design.
-    Of a replayed run only the events whose replay agreed with the unintervened run up to them (replay_events.agreed;
-    23 Nov 2026), unless agreed_only is False."""
+    Of a replayed run only the events whose replay agreed with the unintervened run up to them (replay_events.agreed),
+    unless agreed_only is False."""
     frames = []
     for i, path in enumerate(paths):
         d = pd.read_csv(path)

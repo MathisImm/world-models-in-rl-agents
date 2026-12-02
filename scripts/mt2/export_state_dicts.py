@@ -17,7 +17,7 @@ The check: a network built from the run config as training builds it (train.setu
 with strict=True, every tensor equals the checkpoint's, and both networks give identical outputs (logits, value,
 recurrent state) on the observations of a reset environment, from a zero state and from the state after one step.
 It stops at the first failure. Writes <out>/CHECKPOINTS.csv: run, update, config, parameters, the sha256 and size
-of both files (29 Nov 2026).
+of both files.
 """
 import argparse
 import glob

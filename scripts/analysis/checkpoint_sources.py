@@ -13,8 +13,7 @@ A job that names --runs-dir without both --run-id and --ckp is unresolved: it lo
 
 Writes <out>: run, update, collection (reached as a collection), loaded (loaded by a job; job_states: the states of
 those jobs), files (used files reaching it), main (a main-text result among them), items, checkpoint (the path under
-<work>). Writes <unresolved> and stops with status 1 if there is anything unresolved, as collection_sources.py does
-(29 Nov 2026).
+<work>). Writes <unresolved> and stops with status 1 if there is anything unresolved, as collection_sources.py does.
 """
 import argparse
 import os

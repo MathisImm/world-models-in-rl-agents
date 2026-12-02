@@ -4,7 +4,8 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
-#SBATCH --output=<CLUSTER_HOME>/logs/mt2/collect_%x_%j.log
+#SBATCH --output=../logs/mt2/collect_%x_%j.log
+# Logs: ../logs/mt2, relative to the submit directory (the checkout); create it before submitting.
 #SBATCH --export=NONE
 #
 # Collect probe episodes (collection/collect_episodes.py) on TinyFat, CPU only. Submit from the TinyGPU/TinyFat
@@ -26,8 +27,8 @@ if [ "$#" -ne 11 ]; then
 fi
 RUN_ID=$1 CKP=$2 RUNS_DIR=$3 CONFIG=$4 OUT_ROOT=$5 EPISODES=$6 STATES=$7 FIXED_AGES=$8 SEED=$9 MAP_SEED=${10} HISTORY=${11}
 
-REPO=<CLUSTER_HOME>/rl-mt-repro-mt2
-source <WORK>/venvs/mt2/bin/activate
+REPO="${MT2_REPO:?set MT2_REPO to the repository checkout (in the cluster login profile: jobs run with --export=NONE)}"
+source "${MT2_VENV:?set MT2_VENV to the mt2 venv (in the cluster login profile: jobs run with --export=NONE)}/bin/activate"
 export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
 cd "$REPO"
 echo "run=$RUN_ID ckp=$CKP host=$(hostname) commit=$(git describe --always --dirty) start=$(date -Iseconds)"

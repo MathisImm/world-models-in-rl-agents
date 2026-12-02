@@ -3,7 +3,7 @@
 Rounding is half-up on the number's shortest decimal form (repr), so 0.125 prints as 0.13 and 2.675 as 2.68 - what a
 reader rounding the typed value would get, and the rule check_claims.py applies to the text. Python's own formatting
 rounds the binary value instead (0.125 -> 0.12, 2.675 -> 2.67), so a table and the text could disagree at ties; every
-table generator formats through fmt() instead (15 Oct 2026). A value that rounds to zero prints without a minus sign.
+table generator formats through fmt() instead. A value that rounds to zero prints without a minus sign.
 
 PLACES holds the decimals per kind of quantity, the one place to change them; table generators name the kind
 (fmt(x, PLACES["gain"])) rather than a number of decimals. Non-finite values are refused: a table that may hold a gap

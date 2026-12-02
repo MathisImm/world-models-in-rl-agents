@@ -1,5 +1,5 @@
 """How often the 10-standard-deviation limit on a write touched the fades, and how often the unedited fade drifted
-from its shadow (Methods, State Edits; results tree R.6).
+from its shadow (Methods, State Edits).
 
     edit_limit_shares.py --group LABEL=GLOB [--group LABEL=GLOB ...] --without-skip-file {fail,exclude}
                          [--out-csv <csv>]
@@ -15,9 +15,8 @@ group and network (map, seed, update, from the file name mt2_s64_<map>_s<seed>_<
   skipped share   skipped / (skipped + events), over the shards that have a skip file;
   ended share     events whose hold ended early / events, per edit and over the fade and rotation edits;
   shadow share    alpha = 0 events whose largest gap to the shadow (shadow_gap_max, |c - c_shadow| / max(1, |c_shadow|)
-                  over the hold) exceeds SHADOW_TOLERANCE / alpha = 0 events with a recorded gap. Tables collected
-                  before 7 Oct 2026 have no shadow_gap_max (a drifting event then stopped the shard); they are left
-                  out of this share only, and a network with no recorded gap has none.
+                  over the hold) exceeds SHADOW_TOLERANCE / alpha = 0 events with a recorded gap. Tables without
+                  shadow_gap_max are left out of this share only, and a network with no recorded gap has none.
 
 A shard whose job stopped before the end has no skip file. With --without-skip-file fail such a shard stops the
 script; with exclude it is listed and left out of the skipped share only (its events still count for the ended

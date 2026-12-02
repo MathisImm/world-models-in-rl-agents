@@ -79,7 +79,7 @@ def summarise(d, steps, rng, within=False):
         arms, episodes = part.arm.to_numpy(), part.episode.to_numpy()
         metrics = {f"toward_water_{k}": toward(part, k) for k in steps}
         metrics["drank"] = part.drank.to_numpy(float)
-        # the food arm is a hunger (or food-satiety) patch: score it on its own need too (2026-10-06); files written
+        # the food arm is a hunger (or food-satiety) patch: score it on its own need too; files written
         # before intervene.py logged foliage and eating carry only the water measures
         if {"foliage_dr", "foliage_dc", "ate"} <= set(part.columns):
             metrics.update({f"toward_foliage_{k}": toward(part, k, "foliage") for k in steps})

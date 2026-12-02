@@ -95,11 +95,8 @@ class ActivationCollector:
         print("Save_dir:", self.save_dir)
         print(f"Train/Test directory created: {os.path.exists(self.save_dir)}")
         print(f"Train/Test directory writable: {os.access(self.save_dir, os.W_OK)}")
-        # Only the most recent encoder output is ever read - every use is [-1] - so the hooks keep one and drop the
-        # rest. They fire on every forward pass, and the rollouts that never clear them (collection/intervene.py and
-        # collection/dynamics.py, which do not read them at all) grew an unbounded list of CPU tensors: an
-        # interchange run with --replay makes two passes an episode and was OOM-killed at 31 GiB after 2,133 of
-        # 3,000 episodes, having slowed from 7 to 27 ms a tick on the way.
+        # Only the most recent encoder output is ever read, so the hooks keep one and drop the rest (they fire on
+        # every forward pass, also in rollouts that never read them).
         self.tile_outputs = deque(maxlen=1)
         self.proj_outputs = deque(maxlen=1)
         self._register_hooks()
@@ -128,9 +125,6 @@ class ActivationCollector:
         if self.map_seed is None:
             raise ValueError("map_seed must be explicit (resolved in main from env.map_seed or --map-seed)")
         config["env"]["map_seed"] = self.map_seed
-
-        # else:
-        #     config["env"]["num_maps"] = 10000
 
         if self.mode == "test":
             config["env"]["terrain_flip_seed"] = True  # This ensures flipped test maps
@@ -165,7 +159,6 @@ class ActivationCollector:
         return env_creator(**n_config)
 
     def _load_policy(self):
-        # maybe find an eleganter method...
         run_path = os.path.join(self.base_path, self.run_name)
         model_files = [f for f in os.listdir(run_path) if f.endswith(".pt") and f.startswith("model")]
         model_files.sort()
@@ -534,10 +527,8 @@ def main():
         raise SystemExit("Provide --run-id or --runs.")
     if not args.all_ckpts and args.ckp is None:
         raise SystemExit("Pass --ckp N or --all-ckpts: there is no default checkpoint.")
-    # this complicated to run all, if no only flag is provided
-    run_location = not args.survival_only # and not args.special_only
-    run_survival = not args.location_only # and not args.special_only
-    # run_special = not args.survival_only and not args.location_only
+    run_location = not args.survival_only
+    run_survival = not args.location_only
     buffer_size = args.buffer_size +1
     map_gen = args.map_generator
     single_map = args.single_maps

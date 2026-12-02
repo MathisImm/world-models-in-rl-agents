@@ -6,8 +6,8 @@ Everything else in Fig. 5 is schematic (fig5_methods.py). The maps are real: rec
 episode 1 on structured 64 (the Fig. 1 map, m0_fig1), unstructured 64 and the original generator (Original Hard), and
 episode 2 on structured 45 and unstructured 45 (m0_fig5_maps). Episode n of every map type is generated from the same
 map seed, so a 45-tile map of episode 1 holds its 64-tile sibling's tile positions minus 19; episode 2 shows the 45-tile
-maps on their own layout (Mathis, 24 Nov). Writes map_<tag>.csv, the playable area of each map (material codes).
-A missing file, or a file holding another episode than its name, stops the script (2026-10-15).
+maps on their own layout. Writes map_<tag>.csv, the playable area of each map (material codes).
+A missing file, or a file holding another episode than its name, stops the script.
 """
 import argparse
 import os

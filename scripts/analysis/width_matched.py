@@ -4,12 +4,12 @@
                      [--part memory|position] [--baseline buffer8]
 
 The twins' gain beyond X is larger than their 64-unit partners', but part of that comes from a worse shuffled
-baseline: a ridge on 256 shuffled units plus X fits noise a 64-unit one cannot (2026-10-05, width_pairs.py). Here the
+baseline: a ridge on 256 shuffled units plus X fits noise a 64-unit one cannot (width_pairs.py). Here the
 twin's c is projected to 64 dimensions - by PCA fitted on the training split, and by a fixed random projection - and
 each projection is joined to X against the same projection shuffled (episode_data.PROJECTED_COMBINED_PATTERN), so
 both sides of the contrast have the partner's width. Per twin, target and age: the gain g = 1 - e(s+X)/e(s_shuffled+X)
 for the partner (c, 64 units), the twin (c, 256), and the twin's c_pca64 and c_rand64, with both errors of each.
-Twins and partners are matched by run name with "_h256" removed (width_pairs.key). Behind results tree R.10.
+Twins and partners are matched by run name with "_h256" removed (width_pairs.key).
 """
 import argparse
 import importlib.util

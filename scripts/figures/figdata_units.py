@@ -1,9 +1,7 @@
-"""Shared machinery of the figure-data scripts (figdata_act1/2/3.py, 22 Nov 2026): outputs that can be rebuilt one at a
+"""Shared machinery of the figure-data scripts (figdata_act1/2/3.py): outputs that can be rebuilt one at a
 time, with bootstrap draws that depend only on what is computed, not on the order or on what else is built.
 
-Until 22 Nov each script drew every interval from one generator in sequence, so changing one panel meant recomputing
-everything before it (about an hour for Act 2) to keep the other files' draws. Now a script declares its outputs (one
-CSV each) and the units they are made of. A unit is one analysis call on one run (e.g. the path fade on the shards of
+A script declares its outputs (one CSV each) and the units they are made of. A unit is one analysis call on one run (e.g. the path fade on the shards of
 one network), named by a key; its generator is seeded from that key (unit_rng), so its intervals are the same whichever
 outputs are built, in whichever order, on however many workers. A unit that several outputs use is computed once per
 invocation. Point estimates do not depend on any generator.

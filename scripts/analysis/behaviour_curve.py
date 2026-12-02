@@ -4,8 +4,8 @@
 
 Reads the summary files of behaviour --design excursions (one per run and checkpoint; the trip-level metrics with a
 bootstrap interval over lives) and prints, per metric, checkpoint by seed: the mean [interval] and the trips per life.
-Behind results tree I.5.e: when returns to the main water appear during training, against the memory curve (I.5) and
-the pre-return patch (L2.5.b). --tex writes the supplement's table (13 Oct): per checkpoint, each metric as the mean
+e: when returns to the main water appear during training, against the memory curve (I.5) and
+the pre-return patch (L2.5.b). --tex writes the supplement's table: per checkpoint, each metric as the mean
 over seeds (min-max) and the trips per life, from the same rows (checkpoints that not every seed has are marked).
 """
 import argparse
@@ -32,7 +32,7 @@ def load(csvs):
     if d.empty:
         raise SystemExit("no trip-level summary rows (unit trips, distance/split/thirst all) in these files")
     d["seed"] = d.run.map(lambda r: re.search(r"_s(\d+)$", r).group(1))
-    # runs of different networks with the same seed (B and its memoryless control, 2026-10-07) stay apart
+    # runs of different networks with the same seed (B and its memoryless control) stay apart
     d["map"] = d.run.map(lambda r: re.sub(r"_s\d+$", "", r).replace("mt2_s64_", "").replace("mt2_t1_", ""))
     dup = d.groupby(["map", "seed", "ckp", "metric"]).size()
     if (dup > 1).any():

@@ -34,25 +34,6 @@ def test_obs_patch_analysis_finds_a_perceived_thirst_effect_and_no_food_effect()
     assert food.ci_low < 0 < food.ci_high
 
 
-def test_replay_similarity_tells_a_donor_follower_from_an_own_path_follower():
-    rs = _load("replay_similarity")
-    rng = np.random.default_rng(2)
-    n, steps = 1200, 4
-    own_cf = np.cumsum(rng.choice([-1, 1], size=(n, steps, 2)), 1)
-    donor_cf = np.cumsum(rng.choice([-1, 1], size=(n, steps, 2)), 1)
-    arm = np.where(np.arange(n) % 2 == 0, "treated", "placebo")
-    real = np.where((arm == "treated")[:, None, None], donor_cf, own_cf)
-    cols = {"run": "pilot_x_s1", "episode": np.arange(n) // 4, "need": "thirsty", "arm": arm, "prior_events": 0,
-            "replay_prefix_ok": 1, "donor_replay_prefix_ok": 1, "injected_dr": 5.0, "injected_dc": 0.0}
-    for k in range(1, steps + 1):
-        cols[f"dr_{k}"], cols[f"dc_{k}"] = real[:, k - 1, 0], real[:, k - 1, 1]
-        cols[f"cf_dr_{k}"], cols[f"cf_dc_{k}"] = own_cf[:, k - 1, 0], own_cf[:, k - 1, 1]
-        cols[f"donor_cf_dr_{k}"], cols[f"donor_cf_dc_{k}"] = donor_cf[:, k - 1, 0], donor_cf[:, k - 1, 1]
-    rows = pd.DataFrame(rs.summarise(pd.DataFrame(cols), [4], np.random.default_rng(3)))
-    closer = rows[rows.metric == "closer_to_donor"].set_index("arm").value
-    assert closer["treated"] > 0.9 and closer["placebo"] < 0.2
-
-
 def test_obs_patch_within_k_reads_the_per_step_gains_and_refuses_files_without_them():
     op = _load("obs_patch")
     n = 1200

@@ -9,13 +9,12 @@ item's raw/interventions/ (the files the collector counts as shards), the job re
 sample_sizes.shard_row. A shard stopped by the time limit and its continuation (<shard>_from<K>.csv, intervene.py
 --first-episode) are one shard here: its episodes run are the furthest episode any part reached (episode indices are
 absolute), its events the sum of the parts. A run is a file name without _shard<k> and _from<K>.
-Since 26 Nov the table lists only runs with a file on the --used list (the files the figure data, text data and claims
+The table and the csv list only runs with a file on the --used list (the files the figure data, text data and claims
 open, used_interventions.py), grouped by design, with the exact events of each arm that design's results use (DESIGNS),
 a dagger on runs a main-text result reads and, for the fades and body writes, the events skipped at the write limit:
 "n.r." where no part of a run recorded them, "at least" the recorded sum where a continuation did not.
 A used run with a shard short of its requested episodes stops the script (the caption no longer reports requests), as
-do a used run whose arms match no design, missing items, files or status rows (2026-10-13; results_skeleton.md
-"Sample sizes"). The csv keeps every arm and the shard bookkeeping.
+do a used run whose arms match no design, missing items, files or status rows. The csv keeps every arm and the shard bookkeeping.
 """
 import argparse
 import csv
@@ -78,6 +77,9 @@ def run_table(shard_rows):
     """Shard rows (sample_sizes.shard_row plus section, place, item) -> one row per run, continuations pooled."""
     d = pd.DataFrame(shard_rows)
     d["name"] = d.shard.map(lambda s: os.path.basename(s)[:-4])
+    # the folder too: a rerun can write files of the same name into another folder of the same item (the
+    # pre-return over training, re-collected on trips beside the October runs in a_act3_checks)
+    d["folder"] = d.shard.map(lambda s: os.path.basename(os.path.dirname(s)))
     d["shard_key"] = d.name.map(lambda n: FROM.sub("", n))
     d["run"] = d.shard_key.map(lambda n: SHARD.sub("", n))
     d["continuation"] = d.name.str.contains(r"_from\d+$")
@@ -87,13 +89,13 @@ def run_table(shard_rows):
         d[c] = pd.to_numeric(d[c])
     arms = sorted(c for c in d.columns if c.startswith("events_"))
     shards = []
-    for (section, place, item, key), g in d.groupby(["section", "place", "item", "shard_key"], sort=True):
+    for (section, place, item, folder, key), g in d.groupby(["section", "place", "item", "folder", "shard_key"], sort=True):
         if g.requested_episodes.nunique() != 1:
             raise SystemExit(f"{key}: parts disagree on the requested episodes")
         if (~g.continuation).sum() != 1:
             raise SystemExit(f"{key}: expected one first part, got {(~g.continuation).sum()}")
         skips = g.skipped_at_cap.astype(str)
-        row = {"section": section, "place": place, "item": item, "run": g.run.iloc[0], "shard": key,
+        row = {"section": section, "place": place, "item": item, "folder": folder, "run": g.run.iloc[0], "shard": key,
                "used": bool(g.used.any()) if "used" in g else True,
                "continued": bool(g.continuation.any()), "requested": int(g.requested_episodes.iloc[0]),
                "completed": int(g.completed_episodes.max()),
@@ -107,13 +109,13 @@ def run_table(shard_rows):
         shards.append(row)
     s = pd.DataFrame(shards)
     out = []
-    for (section, place, item, run), g in s.groupby(["section", "place", "item", "run"], sort=True):
+    for (section, place, item, folder, run), g in s.groupby(["section", "place", "item", "folder", "run"], sort=True):
         per_arm = g[arms].sum()
         per_arm = per_arm[per_arm > 0]
         missing, parts = int(g.skip_missing.sum()), int(g.skip_parts.sum())
         skipped = ("not recorded" if missing == parts else
                    f">={int(g.skipped.sum())}" if missing else int(g.skipped.sum()))   # >=: a part did not record
-        out.append({"section": section, "act": place, "item": item, "run": run, "used": bool(g.used.any()),
+        out.append({"section": section, "act": place, "item": item, "folder": folder, "run": run, "used": bool(g.used.any()),
                     "main": bool(g.main.any()),
                     "shards": len(g),
                     "continued": int(g.continued.sum()), "short": int((g.completed < g.requested).sum()),
@@ -137,6 +139,9 @@ def tex(runs):
     and item; exact events per used arm."""
     esc = lambda t: str(t).replace("_", r"\_")
     runs = runs[runs.used]
+    twice = runs[runs.duplicated(["item", "run"], keep=False)]
+    if len(twice):
+        raise SystemExit(f"used runs of the same name in two folders of one item: {sorted(set(twice.run))[:3]}")
     if (runs.short > 0).any():
         raise SystemExit(f"used runs with a shard short of its requested episodes: {runs[runs.short > 0].run.tolist()}")
     ncol = 2 + max(len(d[2]) for d in DESIGNS) + 1   # run, episodes, the arms, the skipped events
@@ -228,7 +233,7 @@ def main(argv=None):
                                                                                       "*.csv"), recursive=True)}
     if stray:
         raise SystemExit(f"{len(stray)} used files not under the results: {sorted(stray)[:3]}")
-    runs.to_csv(args.out_csv, index=False)
+    runs[runs.used].to_csv(args.out_csv, index=False)   # the runs behind a reported result
     table = tex(runs)   # built first: a run that stops the script leaves the old file in place
     with open(args.out_tex, "w") as fh:
         fh.write(table)

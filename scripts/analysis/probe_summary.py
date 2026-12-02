@@ -12,9 +12,6 @@ inputs of the chosen baseline are reported as missing, not skipped silently.
 --specificity (memory part): the share of predictions nearer the probe's own resource than the other, on records
 where the remembered water and foliage lie in opposite directions, for c+X and c_shuffled+X, with its chance level
 and the number of records.
-
-This is the analysis behind the probe-round, regrowth and density tables of 5-6 October (ledger framing#r-probe-round,
-framing#r-regrowth).
 """
 import argparse
 import glob
@@ -29,8 +26,7 @@ MLP_CONTROL_RATIO = 1.05   # see gains(): an MLP shuffled control above this tim
 MLP_MODELS = {"position": "mlp_coord", "memory": "mlp"}   # the non-linear counterparts of MODELS
 # A cell is not reported (gain NaN, reason in "flag") when its test split is tiny or its shuffled control has broken
 # down: a control cannot be meaningfully worse than predicting a constant, so a shuffled error far above the constant
-# predictor's ("none") is a failed fit, and 1 - e(c+X)/e(shuffled) then measures the failure. Found 2026-10-06 on
-# structured 16 at age 64: 35 test records, shuffled error 25.5 tiles against 3.59 for the constant, "gain" 0.86.
+# predictor's ("none") is a failed fit, and 1 - e(c+X)/e(shuffled) then measures the failure.
 MIN_TEST_RECORDS = 100
 BROKEN_CONTROL_RATIO = 1.5
 
@@ -48,7 +44,7 @@ def gains(d, part, baseline, state="c", model="primary"):
     "mlp"; an MLP fitted with several refits is averaged over them. For the position family the MLP is the coordinate
     regression (mlp_coord): the class-based "mlp" there fails the path-plus-spawn control and is refused. An MLP gain is
     also withheld when its shuffled control errs more than MLP_CONTROL_RATIO above the constant predictor - a
-    non-linear fit worse than the mean has overfitted its baseline, which inflates the gain (2026-10-08: the class-based
+    non-linear fit worse than the mean has overfitted its baseline, which inflates the gain (the class-based
     position MLP erred 28-34 % above it); a baseline that knows nothing lands at the constant within noise, so the
     margin is 5 %. The constant comes from any model's "none" input
     in the loaded roots, so MLP-only rounds are read together with the ridge round of the same runs."""

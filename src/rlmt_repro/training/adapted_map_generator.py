@@ -5,17 +5,6 @@ from scipy import stats
 from scipy.ndimage import convolve
 
 
-# terrain_types = [
-#     material.Water.index,
-#     material.Grass.index,
-#     material.Foilage.index,
-#     material.Stone.index,
-#     material.Ore.index,
-#     material.Tree.index,
-#     material.Crystal.index,
-#     material.Herb.index,
-#     material.Fish.index
-# ]
 
 def generate_random_terrain(config):
     terrain_types = [
@@ -49,50 +38,6 @@ def generate_random_terrain(config):
 
     return terrain, tiles
 
-# @jit(nopython=True)
-# def check_neighborhood(mask, r, c, distance=2):
-#     """Check if there are any occupied cells within the specified distance."""
-#     rows, cols = mask.shape
-#     for i in range(max(0, r - distance), min(rows, r + distance + 1)):
-#         for j in range(max(0, c - distance), min(cols, c + distance + 1)):
-#             if mask[i, j]:
-#                 return False
-#     return True
-#
-#
-# def generate_grid_optimized(rows, cols, num_values, max_tries):
-#     """Generate a grid with values placed at least 3 cells apart."""
-#     grid = np.ones((rows, cols), dtype=np.int32) * 2
-#     mask = np.zeros((rows, cols), dtype=bool)
-#
-#     # Pre-compute valid positions (not on edges)
-#     valid_positions = [(r, c) for r in range(1, rows - 1) for c in range(1, cols - 1)]
-#     np.random.shuffle(valid_positions)
-#     position_index = 0
-#
-#     placed = 0
-#     tries = 0
-#
-#     while placed < num_values and tries < max_tries and position_index < len(valid_positions):
-#         # Get next position from shuffled list instead of random generation each time
-#         r, c = valid_positions[position_index]
-#         position_index += 1
-#
-#         if not mask[r, c]:
-#             if check_neighborhood(mask, r, c):
-#                 grid[r, c] = np.random.choice([1, 4])
-#                 mask[r, c] = True
-#                 placed += 1
-#
-#         tries += 1
-#
-#         # If we've gone through all positions, reshuffle and start again
-#         if position_index >= len(valid_positions):
-#             np.random.shuffle(valid_positions)
-#             position_index = 0
-#
-#     # print(f"Placed {placed}/{num_values} values in {tries} tries")
-#     return grid
 
 def generate_grid(rows, cols, num_values, max_tries, structured_shape=(1,1)):
     grid = np.ones((rows, cols), dtype=int)*2
@@ -101,8 +46,6 @@ def generate_grid(rows, cols, num_values, max_tries, structured_shape=(1,1)):
     kernel = np.ones((int(3 + 2 * np.ceil((x+1)/2)), int(3 + 2 * np.ceil((y+1)/2))))  # for a 3 cell distance
     l_x, r_x = int(np.ceil(x/2)-1), int(x/2)
     l_y, r_y = int(np.ceil(y/2)-1), int(y/2)
-    # specials = np.ones((num_values), dtype=int)
-    # specials[::2] = 4
     placed = 0
     tries = 0
     while placed < num_values and tries < max_tries:
@@ -155,7 +98,6 @@ def place_specials_mxn(height, width, num_to_place, m, n):
     placed = 0
     # Precompute random choices for special values
 
-    # specials = np.random.choice([1, 4], size=num_to_place)
     # half the special are foliage and the others water
     specials = np.ones((num_to_place), dtype=int)
     specials[::2] = 4
@@ -289,7 +231,6 @@ def generate_structured_terrain(config, new=False, unstructured=False, stone=Fal
     tiles = np.zeros((size, size), dtype=int)
     n = size // 2 - 3
     border = config.MAP_BORDER
-    # x, y = config.STRUCTURED_SHAPE
     if dense:
         new_tiles, placed = place_specials_dense(n, n, config.TILES, config.STRUCTURED_SHAPE[0] + 2,
                                                  config.STRUCTURED_SHAPE[1] + 2, shuffle_types=shuffled)

@@ -5,11 +5,11 @@
 Reads <root>/probes/{position,path}/age_*/<run>_<update>/results.csv (the early-training protocol: B retrained with a
 checkpoint every update or few, probed at fixed ages). Per replicate, update, target and age: the relative gain of c
 beyond the frame (position family, coordinate ridge) or beyond an observation buffer (path targets, ridge), with the
-tables' rules for tiny splits and broken controls (probe_summary.gains). Behind results tree I.5.d.
+tables' rules for tiny splits and broken controls (probe_summary.gains).
 
 --errors <targets>: the errors behind the gains, per update and replicate, for the listed targets - c+X and its
 shuffled control, X alone, c alone and the constant predictor - so a change in gain can be traced to the state or to
-the baseline (2026-10-06: own position falls after update 25-30 while the spawn codes keep rising).
+the baseline (own position falls after update 25-30 while the spawn codes keep rising).
 """
 import argparse
 import glob

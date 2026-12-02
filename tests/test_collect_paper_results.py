@@ -25,7 +25,7 @@ def _manifest(tmp_path, rows):
 
 
 def _row(item, files, exclude="", section="main", status="ready", summaries=""):
-    return {"item": item, "section": section, "place": "act1", "tree": "I.1", "claim": "c", "files": files,
+    return {"item": item, "section": section, "place": "act1", "claim": "c", "files": files,
             "exclude": exclude, "summaries": summaries, "status": status}
 
 

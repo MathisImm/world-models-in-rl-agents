@@ -1,16 +1,16 @@
 """The supplement's events-by-need table: for every panel at update 2,000 that splits agents by need, the events in each
-seed's run, by map and need (exact counts since 26 Nov; before, the fewest and most over seeds and their total).
+seed's run, by map and need (exact counts).
 
     sample_by_need.py --figdata <Paper/paper_results/figdata> --out-csv <rows csv> --out-tex <table .tex>
 
 The run table of sample_tables.py counts events per arm and run; a run such as home_fade_hungry_fed holds two needs, and
-fed (sated) agents are far fewer than thirsty or hungry ones (15 Oct: about a fifth in Fig. 3c), so their error bars are wider.
+fed (sated) agents are far fewer than thirsty or hungry ones (about a fifth in Fig. 3c), so their error bars are wider.
 This table gives the counts behind each need-split panel, read from the figure data the panels are drawn from (figdata_act2.py,
 figdata_act3.py), so the counts are the plotted ones. Fade designs: the intact arm (fade_000), one metric; rotation: the
 events of all rotation bins (the bins partition the events); observation patch: the patched events (n). Every spec must
-find rows for every need and seed it names, otherwise the script stops (2026-10-15). A file without a run column (the
+find rows for every need and seed it names, otherwise the script stops. A file without a run column (the
 structured-64 per-step rerun of Fig. 3c) names its map with the filter key "_map"; a file that gives each event once per
-window is filtered to one window (26 Nov: panel references updated to the current figures).
+window is filtered to one window (panel references updated to the current figures).
 """
 import argparse
 import os
@@ -22,7 +22,7 @@ import pandas as pd
 MAPS = {"structds_tiles0064": "s64", "structds_tiles0045": "s45", "unstr_tiles0064": "u64", "unstr_tiles0045": "u45"}
 MAP_ORDER = list(MAPS.values())
 NEED_ORDER = ["thirsty", "hungry", "fed"]
-NEED_LABEL = {"thirsty": "thirsty", "hungry": "hungry", "fed": "sated"}   # data value "fed", printed "sated" (15 Oct)
+NEED_LABEL = {"thirsty": "thirsty", "hungry": "hungry", "fed": "sated"}   # data value "fed", printed "sated"
 SEEDS = [1, 2, 3, 4, 5]
 
 # (panels, figure-data file, row filter (a list: any of its values; map: as in the figures), count column, what is counted). Panels point to the main figures through the

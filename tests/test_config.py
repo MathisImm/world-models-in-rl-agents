@@ -10,10 +10,10 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_basic_config_loads():
+def test_study_config_loads():
     from rlmt_repro.training.train import load_from_config
 
-    config = load_from_config("basic", Path("configs/config_basic.yaml"), debug=True)
+    config = load_from_config("basic", Path("configs/mt2/sweep64/mt2_s64_structds_tiles0064_s1.yaml"), debug=True)
 
-    assert config.env["num_agents"] == 20
-    assert config.train["total_timesteps"] == 10000
+    assert config.env["num_agents"] == 10
+    assert config.env["map_seed"] == 10_000_000

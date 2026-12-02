@@ -16,7 +16,7 @@ the pool's records at each fixed age, per target:
 Cosines are the principal cosines (all of them for 2-D targets) between the read-outs' weight vectors in the whitened
 metric of the saved state covariance, L'W with S = LL' - the metric the edits are sized in. X is the 8-frame buffer
 for path and resource offsets and the frame for the spawn offset and the water level, as in the probe rounds. The
-check behind the limitation that the acts get their directions differently (2026-10-08).
+check behind the limitation that the acts get their directions differently.
 """
 import argparse
 

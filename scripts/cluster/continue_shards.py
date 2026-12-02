@@ -7,17 +7,17 @@
 Every intervention episode reseeds the environment and the policy from --collection-seed and its index, so the
 episodes a stopped job did not reach can be run by a second job with the same arguments and --first-episode K,
 where K is the number of episodes the first job completed (shard_status.py, from its log). The continuation writes
-<shard>_from<K>.csv next to the shard; the analyses pool the two as parts of one run (necessity / path_fade pool the
+<shard>_from<K>.csv next to the shard; the analyses pool the two as parts of one run (fade_stats / path_fade pool the
 shards of a run, prereturn.py --pool, position_edit.py --pool). Only the stream that draws intervention moments and
 arms restarts, so the continuation is a sample of the same design, not a copy of what the first job would have done.
 
 Refused: a shard whose current job finished, has no log, was not an intervention job, already passed --first-episode,
-or whose continuation file exists. Without --submit the commands are printed (2026-10-08).
+or whose continuation file exists. Without --submit the commands are printed.
 
 --resume-from-log is for a continuation queued while the first job still runs (mt2_continue_tinyfat.slurm, submitted
 with --dependency=afterany on it): when the first job has ended, its log gives K. A finished job prints nothing to
 stdout ("nothing to continue" on stderr); a stopped one prints the continuation's arguments, one per line, and on
-stderr the line shard_status.py reads to find the continuation's file (2026-10-09).
+stderr the line shard_status.py reads to find the continuation's file.
 """
 import argparse
 import csv

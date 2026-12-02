@@ -8,9 +8,8 @@ Schematic, no data. Inputs (the observation's parts as in the observation table)
 row linear 64, averaged) -> concatenation (3 x 64) and projection (linear 64) -> LSTM (64 units, h and c carried to the
 next step) -> linear heads on h: value, movement (5), attack style (3), attack target (linear 64, scored against each
 row's embedding, no target 0) -> action mask, softmax, sample. The entity encoder (two separate linear layers, own
-row and each row, as PlayerEncoder) and the action decoder (ActionDecoder) are framed and named, as the old draft's
-figure grouped them; inputs are rounded, outputs plain (Mathis, 29 Nov). Drawn in the boxes and ink of Fig. 5b (Mathis, 29 Nov 2026:
-replaces the old draft's draw.io architecture figure, which predates the 3x3 crop and gave no sizes).
+row and each row, as PlayerEncoder) and the action decoder (ActionDecoder) are framed and named; inputs are rounded,
+outputs plain. Drawn in the boxes and ink of Fig. 5b.
 """
 import argparse
 
@@ -21,7 +20,7 @@ import style as st
 from fig5_methods import arrow, block, text
 
 # Drawn in millimetres as Fig. 5b, but printed 1.25 times larger: the figure is narrower than the page, and at Fig. 5's
-# sizes its text printed at under 6 pt in the supplement (Mathis, 29 Nov). The fonts grow with it, slightly more.
+# sizes its text printed at under 6 pt in the supplement. The fonts grow with it, slightly more.
 SCALE = 1.25
 FS, FS_SMALL = 8.4, 7.6
 

@@ -21,9 +21,9 @@ Momentum and avoidance are kept apart by reporting onto_trail twice: as is, and 
 a straighter agent re-enters its trail less without avoiding anything (outbound_avoidance.py).
 
 Reported per need class and step: arm means, the slope on alpha, blind and scramble against alpha = 0, the share of the
-behaviour the trace accounts for (necessity.share_accounted, scramble as the floor; forward only, the one outcome scramble
+behaviour the trace accounts for (fade_stats.share_accounted, scramble as the floor; forward only, the one outcome scramble
 is a floor for), all with
-episode-bootstrap intervals; shards of one run are pooled (necessity.pooled_runs).
+episode-bootstrap intervals; shards of one run are pooled (fade_stats.pooled_runs).
 """
 import argparse
 import importlib.util
@@ -32,7 +32,7 @@ import pathlib
 import numpy as np
 import pandas as pd
 
-_spec = importlib.util.spec_from_file_location("necessity", pathlib.Path(__file__).resolve().parent / "necessity.py")
+_spec = importlib.util.spec_from_file_location("fade_stats", pathlib.Path(__file__).resolve().parent / "fade_stats.py")
 nec = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(nec)
 

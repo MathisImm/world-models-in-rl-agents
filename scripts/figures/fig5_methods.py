@@ -2,11 +2,10 @@
 
     fig5_methods.py --data <figdata/fig5 from figdata_fig5.py: map_<tag>.csv> --out <pdf>
 
-Each panel should give the intuition of its method from the drawing, with a formula and as little text as possible
-(Mathis, 23 Nov 2026); the definitions are in the Methods and the caption. Only the methods behind main-text results
-(23 Nov: the position edit and the 5,000-update check are supplementary and left out).
+Each panel should give the intuition of its method from the drawing, with a formula and as little text as possible;
+the definitions are in the Methods and the caption. Only the methods behind main-text results are drawn.
   (a) one recorded map per map type (real maps, figdata_fig5.py), to scale; on top, so that the panels are cited in
-      order: the Methods describe the maps first (Mathis, 29 Nov 2026);
+      order: the Methods describe the maps first;
   (b) the network unrolled over three steps (obs -> encoder -> LSTM -> heads; c thick, h thin); at step t the edit writes c + delta where c leaves the cell and h is recomputed;
       lettered markers where each method acts: the probe reads c with its input X (c), edits (d, e), the patched
       water value (f), the retention perturbation (g);
@@ -36,23 +35,23 @@ from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch,
 import style as st
 from fig1 import ACT, AGENT, BERRY, BODY, FOG, NATURAL, TILE_CMAP, TRUE_LEVEL, badge, glyph, icon
 
-Y_ROWS = (59.0, 103.0)         # tops of the framed rows c-e and f-g, packed (Mathis, 23 Nov);
-                                # the figure within Nature's 170 mm maximum height (Mathis, 24 Nov)
-MAP_MM = 25.5                   # the largest map in a, in two pairs (structured, unstructured; Mathis, 24 Nov)
+Y_ROWS = (59.0, 103.0)         # tops of the framed rows c-e and f-g, packed;
+                                # the figure within Nature's 170 mm maximum height
+MAP_MM = 25.5                   # the largest map in a, in two pairs (structured, unstructured)
 MAPS_Y = -26.9                  # top of the maps row (a), above the network (b, whose heads start at 4.5): its names
-                                # end 2.5 mm above the heads, the gap the rows had below (Mathis, 29 Nov)
+                                # end 2.5 mm above the heads, the gap the rows had below
 Y_OFF = MAPS_Y + 0.5            # the canvas starts at the top of the maps, in the drawing's millimetres
 W_MM, H_MM = 176.0, Y_ROWS[1] + 36.0 + 1.0 - Y_OFF   # down to the second row of cards (36 mm) and its frame
 READ = st.BLUE_RAMP[3]          # probes and read-outs
 WRITE = ACT                     # edits into the state
 PATCH = BODY[2][2]              # a patched observation value, in water blue as Fig. 1c; the orange arrow is the write
 BOX = "#f1f0ec"                 # network blocks
-FS, FS_SMALL = 6.6, 6.0   # two text tiers (Mathis, 24 Nov): titles, formulas, block labels and every maths
+FS, FS_SMALL = 6.6, 6.0   # two text tiers: titles, formulas, block labels and every maths
                           # symbol at FS, so a symbol on a drawing matches its formula; word annotations at FS_SMALL
 HOLD = 16                       # steps a fade or a held position edit is held
 ALPHAS = (0.0, 0.25, 0.5, 0.75, 1.0)
 MAPS = (("s64", "structured 64"), ("s45", "structured 45"), ("u64", "unstructured 64"), ("u45", "unstructured 45"))
-# the original generator is used only in the supplement (Mathis, 15 Oct: main figures show main-text material only)
+# the original generator is used only in the supplement (main figures show main-text material only)
 
 
 def inset(fig, x, y, w, h):
@@ -80,7 +79,7 @@ def text(ax, x, y, s, fs=FS_SMALL, ha="left", va="center", colour=None, **kw):
 
 def mark(ax, x, y, k, r=1.7, fs=6.5):
     """Fig. 1's letter badge (white, dark rim), with the letter centred on its own ink rather than on the x-height,
-    so ascenders (b, d, f) sit as centred as c and e (Mathis, 24 Nov)."""
+    so ascenders (b, d, f) sit as centred as c and e."""
     ax.add_patch(Circle((x, y), r, fc="white", ec=AGENT, lw=0.7, zorder=20))
     ink = TextPath((0, 0), k, size=fs, prop=FontProperties(weight="bold")).get_extents()
     ax.annotate(k, (x, y), xytext=(-(ink.x0 + ink.x1) / 2, -(ink.y0 + ink.y1) / 2), textcoords="offset points",
@@ -92,12 +91,11 @@ def letter(ax, x, y, s):
 
 
 def card(ax, x, y, w, h, panel, title):
-    """A method panel: a light frame, its letter and a bold title. The frames set the methods apart (Mathis, 23 Nov:
-    removed, then restored as "useful to highlight the methods")."""
+    """A method panel: a light frame, its letter and a bold title. The frames set the methods apart."""
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=1.5", fc="white", ec=st.GRID,
                                 lw=0.6, zorder=0))
     ax.text(x + 3.0, y + 4.2, panel, fontsize=8, fontweight="bold", color=st.INK, ha="left", va="center", zorder=10)
-    text(ax, x + 7.0, y + 4.2, title, fs=FS, weight="bold")   # the letter inside, before the title (Mathis, 15 Oct)
+    text(ax, x + 7.0, y + 4.2, title, fs=FS, weight="bold")   # the letter inside, before the title
 
 
 def timeline_axes(fig, x, y, w, h, xlim, xlabel, ylabel=None):
@@ -237,7 +235,7 @@ def network(ax):
     arrow(ax, (xh, YB), (xh, YH1), zorder=4)
     text(ax, xh + 0.8, 11.5, "h", fs=FS)
     for i, k in enumerate("de"):
-        mark(ax, xd - 1.9 + i * 3.8, YC - 10.3, k)   # above the write's label, in one row with g (24 Nov)
+        mark(ax, xd - 1.9 + i * 3.8, YC - 10.3, k)   # above the write's label, in one row with g
     # the patched water value in the observation of step t
     mark(ax, t0 + cw + 1.6, 51.1, "f")
     # retention: c perturbed (at age 8), read later (at age 16), panel g
@@ -267,7 +265,7 @@ def network(ax):
 # --- b-f: one card per method ------------------------------------------------------------------------------------------
 def probe_card(fig, ax, x, y, w, h):
     """The conditional probe: the same linear probe W on c with X and on a shuffled c with X, and their errors as bars
-    on one scale (Mathis, 23 Nov: error bars, the version that reads at print size). The shuffled bar is split where the
+    on one scale (error bars, the version that reads at print size). The shuffled bar is split where the
     error with c ends; its hatched remainder is the error that c removes, unlabelled: the gain is that segment's
     share of the bar, not its length, and is given by the formula below, written out rather than as g, a gate in b."""
     card(ax, x, y, w, h, "c", "Conditional probing")   # as the Methods (Hewitt et al. 2021)
@@ -298,7 +296,7 @@ def probe_card(fig, ax, x, y, w, h):
 
 
 def readout_card(fig, ax, x, y, w, h):
-    """The edit and its control (Mathis, 23 Nov: one idea per panel; the plain version, the caption explains Sigma).
+    """The edit and its control (one idea per panel; the plain version, the caption explains Sigma).
     The state c lies on the level line of its read-out value y-hat; delta (Eq. 1) moves it to the target line v, and
     the blind write moves it along its own level line, where the read-out cannot see it. Both tips lie on the dotted
     ellipse of Sigma's shape around c, the edits of equal size in s.d. of the states; it touches the v line at delta's
@@ -349,16 +347,16 @@ def readout_card(fig, ax, x, y, w, h):
 
 def fade_card(fig, ax, x, y, w, h):
     """The fade and the rotation of the remembered position 8 steps back (Fig. 3a's experiment), in Fig. 1's memory
-    language (Mathis, 23 Nov): fog ground (what the agent holds, as in Fig. 1's thought cloud), the tiles its views took
+    language: fog ground (what the agent holds, as in Fig. 1's thought cloud), the tiles its views took
     in along the last 8 steps in their map colour, the walked trail (white dashed), the white 3 x 3 square of what it sees
     now, the agent glyph; the shadow's read-out of the position 8 steps back as Fig. 1's 'past read out' (white dotted
     ring), each edit's target as its 'past written in' (orange dotted line to an orange ring), the rotation as Fig. 1b's
     curved arrow about the agent. The shadow is a copy of the agent's memory on the agent's tile. Geometry as the path
     edits occur (structured 64 at 2,000): the position 8 steps back lies 4-8 tiles away in walking distance (median 6),
-    here 8 steps with one turn, so the green is exactly the corridor the 3 x 3 view swept (Mathis, 23 Nov); y-bar, the
+    here 8 steps with one turn, so the green is exactly the corridor the 3 x 3 view swept; y-bar, the
     read-out of the mean state, lies within 0.06-0.2 tiles of the agent, so the fade shortens the read-out toward the
-    agent (y-bar is drawn about 2 tiles out so that it can be seen, Mathis, 23 Nov); the rotation's angle is drawn at
-    random per event (105 degrees here, so that the drawing fills the card, Mathis, 23 Nov). The read-out is drawn at the trail's start (decoded offsets are 1.8-2.6 tiles
+    agent (y-bar is drawn about 2 tiles out so that it can be seen); the rotation's angle is drawn at
+    random per event (105 degrees here, so that the drawing fills the card). The read-out is drawn at the trail's start (decoded offsets are 1.8-2.6 tiles
     at the median), so the fade's target (alpha = 0.5; dots at 0.25 and 0.75) lies outside the view. The targets are written into c by the edit delta of panel d, held for HOLD steps and set from the shadow each
     step (caption)."""
     card(ax, x, y, w, h, "e", "Fade and rotation")
@@ -402,7 +400,7 @@ def fade_card(fig, ax, x, y, w, h):
     u = (M - T) / np.hypot(*(M - T))
     n = np.array([u[1], -u[0]])
     n = n if n[0] > 0 else -n                           # the track's right side, away from the agent
-    # the fade: its target labelled with its share of the way to y-bar (Mathis, 23 Nov)
+    # the fade: its target labelled with its share of the way to y-bar
     g.text(F[0] - 0.2, F[1] - 0.36, r"$\alpha{=}0.5$", fontsize=FS, color=WRITE, ha="left", va="top")
     # the rotation: Fig. 1b's curved arrow about the agent
     a0, a1, r = np.arctan2(T[1], T[0]), np.arctan2(RT[1], RT[0]), 1.15
@@ -432,14 +430,14 @@ def route(g, cells, colour, lw, arrow=True, off=0.0, zorder=6):
 
 
 def patch_card(fig, ax, x, y, w, h):
-    """The observation patch on a trip, in Fig. 1c's language (Mathis, 23 Nov): a plain map (the world, not a memory:
-    no fog), the main water (one tile, no ring: Mathis, 24 Nov), the trip out so far (white dashed, from the tile
+    """The observation patch on a trip, in Fig. 1c's language: a plain map (the world, not a memory:
+    no fog), the main water (one tile, no ring), the trip out so far (white dashed, from the tile
     beside the water), the agent with its view square where
     the patch starts, 12 steps before the unpatched run's turn; the unpatched run's course (grey dashed) out to the
     turn and back to the main water (as Fig. 1c), the patched course (orange dashed) straight back to it; a key under
-    the status bars names the routes and the turn (24 Nov), so the map carries no text. Geometry from the trip pilot
+    the status bars names the routes and the turn, so the map carries no text. Geometry from the trip pilot
     (structured 64: patch start 3 (2-6) tiles out, turn 8 (5-13)); the routes are schematic, as in Fig. 1. Right:
-    what the agent perceives during the patch, as Fig. 1c; no step labels and no level text (24 Nov: the caption
+    what the agent perceives during the patch, as Fig. 1c; no step labels and no level text (the caption
     gives 12, 4 and the set levels)."""
     card(ax, x, y, w, h, "f", "Observation patch")
     water = (0, 0)
@@ -464,7 +462,7 @@ def patch_card(fig, ax, x, y, w, h):
                     g.add_patch(Circle((cx + dx, cy + dy), 0.09, fc=BERRY, ec="none", zorder=1))
     g.add_patch(Rectangle((xl[0], yl[0]), xl[1] - xl[0], yl[1] - yl[0], fill=False, ec=st.AXIS, lw=0.6, zorder=9))
     route(g, [(0.6, 0)] + out, "white", 1.2, arrow=False)   # from the water tile's edge
-    # the own course, broken around the turn sign so the sign stays clear (Mathis, 24 Nov)
+    # the own course, broken around the turn sign so the sign stays clear
     tp = np.array(natural[turn], float)
     before = tp + 0.4 * (np.array(natural[turn - 1]) - tp) / np.hypot(*(np.array(natural[turn - 1]) - tp))
     after = tp + 0.3 * (np.array(natural[turn + 1]) - tp) / np.hypot(*(np.array(natural[turn + 1]) - tp))
@@ -492,7 +490,7 @@ def patch_card(fig, ax, x, y, w, h):
 
 
 def retention_card(fig, ax, x, y, w, h):
-    """The retention replay with both copies drawn (Mathis, 24 Nov): one life up to age 8, split there by the edit of
+    """The retention replay with both copies drawn: one life up to age 8, split there by the edit of
     c into a +0.5 and a -0.5 copy, both run on the next 8 observations with the body value set low (needy) or high
     (sated); the gap left at 16 is the retention r (the copies start 1 apart, so no ratio is needed). The replay up to
     the edit is drawn compressed, so the window 8-16 gets the width (schematic)."""
@@ -557,7 +555,7 @@ def tile_map(ax, tiles):
         sp.set_linewidth(0.6)
 
 def maps(fig, ax, data, y):
-    letter(ax, 0.3, y + 0.5, "a")             # beside the first map, not above it (Mathis, 23 Nov: saves height)
+    letter(ax, 0.3, y + 0.5, "a")             # beside the first map, not above it (saves height)
     tiles = {tag: np.loadtxt(os.path.join(data, f"map_{tag}.csv"), delimiter=",").astype(int) for tag, _ in MAPS}
     scale = MAP_MM / max(t.shape[0] for t in tiles.values())     # mm per tile, the largest map MAP_MM
     sizes = [tiles[tag].shape[0] * scale for tag, _ in MAPS]
@@ -623,7 +621,7 @@ def symbol_as_truetype():
 def maths_in_arial():
     """Fig. 5's formulas and symbols in Arial like its text, Greek in Symbol (Figs 1-4 hold no maths; matplotlib's default is DejaVu),
     and sub- and superscripts at 0.84 of their base instead of 0.7, so that on 6-pt labels they stay at 5 pt, NMI's
-    minimum (Mathis, 24 Nov); superscripts sit lower and nearer their symbol to match. The shrink factor and the
+    minimum; superscripts sit lower and nearer their symbol to match. The shrink factor and the
     script constants are module state of matplotlib's mathtext: stop if they are not there."""
     for name in ("SHRINK_FACTOR", "FontConstantsBase", "_font_constant_mapping"):
         if not hasattr(mathtext, name):
@@ -635,7 +633,7 @@ def maths_in_arial():
         delta_slanted = 0.05
 
     mathtext._font_constant_mapping["Arial"] = ArialConstants
-    # Greek letters in the Symbol font, as NMI asks (Mathis, 24 Nov): Standard Symbols PS, the metric clone of Adobe
+    # Greek letters in the Symbol font, as NMI asks: Standard Symbols PS, the metric clone of Adobe
     # Symbol, holds its Greek at the Latin code points of the Symbol encoding, so each Greek letter is sent to the
     # 'sf' slot (this figure sets nothing in \mathsf) at its Symbol code point.
     if not hasattr(mathtext.UnicodeFonts, "_map_virtual_font"):

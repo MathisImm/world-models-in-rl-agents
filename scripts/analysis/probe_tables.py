@@ -5,15 +5,15 @@
 Reads the collected probe rounds at 2,000 (m1_memory_B, m1_memoryless, m1_home_water, m1_memory_ages, a1_probe_tables,
 a1_u45_easy;
 MANIFEST.csv), with the memoryless control at age 256 from its own larger collection (m1_memoryless_256), as in the main
-figure (figdata_act1.control_256; 26 Nov),
+figure (figdata_act1.control_256),
 through seed_summary.summarise and probe_summary.gains - the numbers of the items' own summaries - for the position
 family beyond the current view and the memory targets beyond buffers of the last 8, 16 and 32 views. Per part and
 baseline up to two longtables, chosen with --kinds: the gain as mean (min-max) over seeds, and the mean errors behind
 it (c plus the baseline against the shuffled control, tiles). The supplement prints the gains; the errors are in the
-long csv (--out-csv), the source data (Mathis, 24 Nov). Columns are maps with their number of seeds; a cell with fewer seeds than its
+long csv (--out-csv), the source data. Columns are maps with their number of seeds; a cell with fewer seeds than its
 map (a seed withheld by the tables' rules: tiny split or a broken control) carries a dagger, a cell with no reportable
 seed a dash. A part or baseline a map was not probed with is reported as absent in the script's output, never filled.
-Missing items stop the script (2026-10-13; results_skeleton.md, A1).
+Missing items stop the script.
 """
 import argparse
 import importlib.util
@@ -41,7 +41,7 @@ ps, ss = _module("probe_summary"), _module("seed_summary")
 # map label as seed_summary.map_of gives it -> (column header, order)
 MAPS = {"structds_tiles0064": "s64", "structds_tiles0045": "s45", "unstr_tiles0064": "u64", "unstr_tiles0045": "u45",
         "structds_tiles0064_nomem": "memoryless", "orig_easy_h64": "Easy", "orig_hard_h64": "Hard"}
-# one table per part and baseline (26 Nov): the four map types with the memoryless control, and the Original maps only
+# one table per part and baseline: the four map types with the memoryless control, and the Original maps only
 # where a reported result reads them (position and path memory beyond the view and the last 8 views); structured 16
 # backs no reported result and is left out
 STUDY = ("structds_tiles0064", "structds_tiles0045", "unstr_tiles0064", "unstr_tiles0045", "structds_tiles0064_nomem")
@@ -53,13 +53,13 @@ def columns(part, baseline):
     return COLUMNS.get((part, baseline), STUDY)
 ROUNDS = (("main", "act1", "m1_memory_B", "probe_round2000_fa99519"),
           ("main", "act1", "m1_memoryless", "probe_round_nomem2000_73fe140"),
-          ("main", "act1", "m1_home_water", "probe_home_0ad4f63"),   # the main water, B and memoryless (17 Oct)
-          ("main", "act1", "m1_memory_ages", "probe_ages_66607ef"),  # B and memoryless at 128 and 256, as Fig. 1 (26 Nov)
+          ("main", "act1", "m1_home_water", "probe_home_0ad4f63"),   # the main water, B and memoryless
+          ("main", "act1", "m1_memory_ages", "probe_ages_66607ef"),  # B and memoryless at 128 and 256, as Fig. 1
           ("appendix", "A1_probe_trust", "a1_probe_tables", "probe_round2000_fa99519"),
           ("appendix", "A1_probe_trust", "a1_u45_easy", "probe_round_u45_2000_6dae119"),
           ("appendix", "A1_probe_trust", "a1_u45_easy", "probe_round_easy2000_b0be0cb"))
 # (part, baseline, what the baseline holds, table key): the memory targets beyond the current view exist for structured
-# 64 and the memoryless control only (Fig. 1b; 26 Nov)
+# 64 and the memoryless control only (Fig. 1b)
 PARTS = (("position", "frame", "the current view", "frame"), ("memory", "frame", "the current view", "memory_frame"),
          ("memory", "buffer8", "the last 8 views", "buffer8"), ("memory", "buffer16", "the last 16 views", "buffer16"),
          ("memory", "buffer32", "the last 32 views", "buffer32"))
@@ -69,7 +69,7 @@ FOLDERS = {"position": ("position",), "memory": ("memory", "memory_view")}
 FIG1 = {("position", "frame"): (("position", "spawn_offset"), "a"),
         ("memory", "frame"): (("home_water", "nearest_foliage"), "b"),
         ("memory", "buffer8"): (("past_offset_8",), "c"), ("memory", "buffer32"): (("past_offset_32",), "c")}
-# longer training (26 Nov): seed 1 at 2,000 against 5,000 beyond the last 32 views (the bound), on the maps probed at
+# longer training: seed 1 at 2,000 against 5,000 beyond the last 32 views (the bound), on the maps probed at
 # both updates; the density sweep round at 5,000 holds every sweep map, the table shows these
 COMPARE_MAPS = ("structds_tiles0064", "structds_tiles0045", "unstr_tiles0064", "unstr_tiles0045")
 COMPARE = ("memory", "buffer32")
@@ -200,13 +200,11 @@ def compare_table(d):
     _, baseline = COMPARE
     cap = (r"\textbf{Longer training: probe gains beyond the last 32 views, seed 1 at updates 2{,}000 and 5{,}000.}"
            r" The share of the error of the probe on the last 32 views with a shuffled state that the state removes, on"
-           r" the maps probed at both updates. These gains are not matched for trip length, which changes with training:"
-           r" they show what the state still holds at 5{,}000, not how it changed. How it changed is read from a"
-           r" different measure, the gain beyond the last 8 views at equal true distance, drawn in"
-           r" Fig.~\mainFigActOne{}d and Fig.~\ref{fig:supp_training}a"
+           r" the maps probed at both updates. Not matched for trip length, which changes with training: each column"
+           r" shows what the state holds at its update"
            + (rf"; {WITHHELD}: withheld, fewer than {ps.MIN_TEST_RECORDS} test records (Section~\ref{{supp:probe_trust}})"
               if withheld else "")
-           + r". The errors behind each gain are in the source data.")
+           + r".")   # the errors behind the gains: the paragraph introducing the probe tables
     return "\n".join([r"{\scriptsize\setlength{\tabcolsep}{3pt}", r"\begin{longtable}{ll" + "c" * (2 * len(maps)) + "}",
                       rf"\caption{{{cap}}}\label{{tab:supp_probe_longer}}\\", r"\toprule", head, r"\midrule",
                       r"\endfirsthead", r"\toprule", head, r"\midrule", r"\endhead", r"\bottomrule", r"\endlastfoot"]
@@ -251,7 +249,7 @@ SUBJECT = {("position", "frame"): ": where the agent is", ("memory", "frame"): "
 
 
 def caption(kind, label, rows, empty=(), part=None, baseline=None, shown=()):
-    """The caption of one table; its key explains only the marks the table's rows use (26 Nov). empty: why cells are
+    """The caption of one table; its key explains only the marks the table's rows use. empty: why cells are
     dashes, "withheld" (every seed withheld) and/or "absent" (the map was not probed at this age). It points to the rows
     Fig. 1 draws and, where the table has several map types, says the raw gains are not compared between them."""
     what = "gains" if kind == "gain" else "errors"
@@ -280,8 +278,6 @@ def caption(kind, label, rows, empty=(), part=None, baseline=None, shown=()):
     withheld = "withheld" in empty or any(r"$^\dagger$" in r for r in rows)
     tail = (" " + "; ".join(key) + (r"; withheld values: Section~\ref{supp:probe_trust}" if withheld else "")
             + ".") if key else ""
-    if kind == "gain":
-        tail += r" The errors behind each gain are in the source data."
     return title + body + fig + tail
 
 

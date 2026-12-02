@@ -2,9 +2,8 @@
 
     convert_pool_int16.py --pool <.../episodes/<run>_<ckp>/pool> --out <.../episodes/<run>_<ckp>/pool_int16>
 
-Pools collected before 2026-10-05 store obs, obs_history and tile_obs as int64, which made them 77-96 % of the
-space. Every value is an integer between 0 and 2,048, so int16 holds them exactly. Each episode file is converted,
-written to --out (via a temporary name), loaded back and compared with the original field by field; any difference
+Older pools store obs, obs_history and tile_obs as int64, most of their size. Every value is an integer between 0 and
+2,048, so int16 holds them exactly. Each episode file is converted, written to --out (via a temporary name), loaded back and compared with the original field by field; any difference
 stops the run. The metadata file is copied with "obs_dtype": "int16" and the source path. Nothing in --pool is
 changed or removed: once the run prints VERIFIED and writes VERIFIED in --out, the original can be deleted and the
 copy renamed to pool (scripts/mt2/swap_converted_pools.sh does both, for verified copies only). A rerun resumes:

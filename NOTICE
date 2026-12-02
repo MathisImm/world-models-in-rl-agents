@@ -1,3 +1,6 @@
 This repository vendors and adapts code from the Neural MMO baselines project.
 The upstream MIT license is preserved in LICENSE.baselines.
 
+src/rlmt_repro/training/reinforcement_learning/clean_pufferl.py is copied from PufferLib 0.7
+(https://github.com/PufferAI/PufferLib/blob/0.7/clean_pufferl.py) and adapted. The upstream MIT license is
+preserved in LICENSE.pufferlib.

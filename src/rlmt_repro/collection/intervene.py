@@ -1,95 +1,50 @@
-"""Causal interventions on the recurrent state during rollouts (plan P3c/P3d).
+"""Interventions on the recurrent state during rollouts: what the agent does when a decoded content is changed.
 
-Two experiments share one hook in the rollout loop. Both act on agents that remember a water cell, have none in view
-and are far enough from it, and both record what the agent does next, so the analysis can ask whether it moves the way
-the installed state says rather than the way its own memory would.
+One rollout class (InterventionRollout) runs a checkpoint on recording maps as collection/collect_episodes.py does
+(same seeds, maps and checks) and, at chosen moments, changes what the policy works with. Every event is followed for
+--follow-steps steps (or until the agent dies) and written as one CSV row: arm, need, the agent's own and the written
+value, the size of the write, the decoded value before and after, the moves, drinking and eating, and the decoded and
+true value at every follow step.
 
-  * **swap** (experiment E): exchange the recurrent states of two agents alive in the same episode at the same tick
-    whose remembered water lies in opposite directions ("treated"), or in the same direction ("placebo": every side
-    effect of a swap - the donor's position estimate, path, time alive, motor state - without the directional
-    content). Only states the policy produced itself are used, so the manipulation stays on the state manifold.
-  * **edit** (experiments A, B and D): install a counterfactual value with the minimum-norm edit of a linear read-out
-    (`probing/linear_readout.py --save-readout`): c* = c + W^+ (y* - W c), against an edit of the same norm in a random
-    direction ("placebo"). Three targets:
-      - `water_offset` (A): the decoded offset to the remembered water, rotated by 90/180/270 degrees. If the policy
-        reads it, movement follows the rotated direction.
-      - `position` (D): the decoded position, shifted by `--shift-cells`. The observation carries no position, so
-        nothing contradicts the false value; an agent navigating by it should head for its water *as if* it stood at
-        the shifted place, i.e. along (own offset - shift).
-      - `water_level` (B): the decoded water level, set to `--level-value`. The observation still states the true
-        level, so this puts the encoded self-state in conflict with the perceived one: if behaviour follows the
-        encoding, the recurrent body state is read; if it follows the observation, it is a copy the policy ignores -
-        which is the "availability, not use" claim, and a publishable null.
+When: the BeforeHead hook edits (h, c) after this step's LSTM update and before the move head reads h, so an edit
+reaches the action of the same step (every row records timing "before_head"). An edit of c alone recomputes h with
+this step's output gate.
 
-Fictive displacement (``--eligibility home_trip --edit-target position``): the agent is on a trip, at least
-`--min-distance` (Chebyshev) from its home water (rlmt_repro.drink_sites) with no water in view, and the edit tells it
-it stands `--shift-cells` away in a random direction. An agent that returns by a path-integrated vector should then
-head for where its home would be from the false position (own home offset - shift), as displaced ants do; the
-placebo is a random edit of the same whitened length, logged with the shift it did not install. A held edit
-re-installs the value set at the event moved by the agent's own displacement since then (held_target), so a false
-position moves with the agent and a false offset to a place shrinks as it walks there; the placebo repeats its random
-step. "held_whitened" logs the summed whitened length of the re-applications, so the arms' doses can be compared. The
-event's "own" offset is then the home offset.
+Where: along a linear read-out y = W'c + b of the target, fitted beforehand on recorded states
+(probing/linear_readout.py --save-readout, saved with the state covariance S and mean). The write that makes the
+read-out decode a value y* is the smallest change in the metric of the states (min_norm_edit with --steer whitened):
 
-Moving a remembered oasis (``--eligibility oasis_departure --edit-target home_offset``): the agent's home water has
-foliage within PATCH_RADIUS (an oasis) and the agent has just left it - the home was in view at the previous tick and
-is not now. The edit rotates the decoded home-water offset (read-out ``home_water``, linear_readout.py
---extra-targets home_water) by `--rotation`; the "injected" offset is where the agent should look for its home if it
-reads the edited memory. On dense unstructured maps agents stay by their oasis, so a later return towards the rotated
-home rather than the real one is the test.
+    dc = A (W'A)^-1 (y* - W'c - b),   A = S W,
 
-Targeted tests added 2026-09-17, because a whole-state swap transfers everything the state holds and cannot name the
-variable that carries its effect:
+so a state unit that varies much carries more of the write than one that hardly varies, and the size of a write is
+reported in standard deviations of the states (mahalanobis). Control writes of the same size are drawn in a subspace of
+the read-out's rank inside its complement (blind_projector, subspace_edit): they move the state as much and the decoded
+value not at all.
 
-  * **interchange**: pairs are formed as for the swap, but only the part of the state a linear read-out sees is
-    exchanged ("subspace": a' = a - P (a - b), with P = A (W'A)^-1 W' for the read-out W on c and on h, A its steering
-    axes - cov W, the LEACE subspace, with --steer whitened; the difference of means with --steer dim), or everything
-    except it ("complement": a' = b - P (b - a)), or a subspace of the same rank drawn fresh per pair in the
-    complement of the read-out ("random_subspace": the rank-matched control, which moves the state as much and the
-    read-out's value not at all; without it a subspace effect could be about exchanging any two dimensions). If the read-out's variable carries the
-    effect, the subspace mode reproduces the swap's directional effect, the random subspace does not, and the
-    complement's effect says how much of it is redundantly encoded elsewhere. Needs read-outs of the same target on c
-    (--readout) and h (--readout-h) with their state statistics;
-  * **obs_patch**: the agent's own water value in its observation is overwritten for --patch-steps steps, shifted by a
-    constant so that it keeps falling at the true rate (patched = true + --patch-value - true at the event, clipped to
-    0-100). Arms: "treated" (water patched), "noop" (water written with its true value: the patching path alone) and
-    "food" (food patched by the same rule: specificity). Need enters the policy through the observation at every step,
-    and water level is r = -0.84 to -0.89 with the steps since the last drink, so this separates perceived thirst from
-    time since drinking and route phase;
-Arms of an edit (2026-09-18 on): "treated" installs the counterfactual value along the read-out's steering axes;
-"placebo" installs a change of the same whitened length along a subspace of the same rank drawn in the read-out's
-complement, so it is on the manifold and carries nothing about the target; "sham" (--sham-hold) re-installs the
-agent's own true value. Until then the placebo was a random direction in all 64 dimensions, which is matched in
-length only - on Structured Big it drove agents away from their own remembered water (-0.75 of a cosine) where the
-treated rotation left them approaching it (+0.22), so every treated - placebo contrast from before that date carries
-the difference between an on-manifold and an off-manifold edit.
+Experiments (--experiment)
+  * fade: move the decoded value a share alpha (FADE_ALPHAS) toward the value of the mean state; arms fade_000 to
+    fade_100, "blind" (the alpha = 1 write in the read-out's complement) and, for offsets, "scramble" (the decoded
+    offset turned by a random angle). Targets: the path offset past_offset_8 (--eligibility walking) and the offset to
+    the main water (home_offset, --eligibility on_trip or trip_turn);
+  * body: move the decoded water level (--edit-target water_level) by a fixed dose in standard deviations
+    (BODY_SIGMAS, sign --body-direction), with a blind arm;
+  * edit: write a chosen value, e.g. the decoded position shifted by --shift-cells (--edit-target position), against a
+    control write of the same size;
+  * obs_patch: no state edit; the agent's own water (or food) value in its observation is overwritten for
+    --patch-steps steps, falling at the true rate from the written value; arms "treated", "noop" (the true value, the
+    patching path alone) and "food";
+  * swap, interchange, erase, transplant: earlier designs (whole or partial exchanges of states between agents,
+    erasure of a read-out's subspace), kept for the runs that used them.
 
-  * **--cross-need** (swap, interchange): pairs join agents of the two requested need classes, so the recipient carries a state
-    formed under the other need while it still observes its own water level;
-  * **--replay**: every episode is run twice with the same seeds, first without any intervention. Each row then also
-    carries the recipient's and the donor's displacement in that natural run from the event tick on ("cf_" and
-    "donor_cf_"), with a check that the two runs agreed up to the event, so the recipient's path can be compared with
-    the path the donor - and the recipient itself - would have taken. "prior_events" counts interventions made earlier
-    in the episode, which can have changed what others did.
+Holding (--hold-steps, --fade-hold shadow): a single write fades as the network updates its state, so fades and body
+ladders are held. A shadow copy of the agent's (h, c) is stepped, unedited, on the observations the agent actually
+receives, and at every held step the read-out is set relative to the shadow; an alpha = 0 arm must stay equal to its
+shadow, and the largest gap is logged per event (shadow_gap_max).
 
---freeze-actions (with --replay) drives the episode with the actions of its natural run, so the edited agent sees
-exactly the observations it would have seen. Behaviour is then identical by construction and only the decoded curve
-is informative: it separates what the recurrence keeps of an installed value from what the agent re-creates by acting
-on it. The linearised dynamics put the per-step gain in c at 0.33-0.75, which cannot produce the 59 % of an installed
-value that was still decodable 8 steps after a free-running edit.
-
-Edit schemes (--edit-scheme, edit and interchange). "after_step" writes c_t after the LSTM step and recomputes
-h_t = o_t * tanh(c_t) with this step's output gate - consistent at the step, but o_t and the gates before it were set
-by the true history, so where a gate is closed the head sees the edit only partly and the next write pulls c back.
-"prev_h_and_c" also edits h_{t-1} before the step (to the value the variable had one step earlier: the installed value
-moved back by the agent's last move) with a read-out on h, so all gates of step t are computed from the edited context;
-then c_t is set along the c read-out and h_t derived from it. Held edits repeat both writes at every step with the
-moving target; interchange exchanges the h_{t-1} subspace before and the c_t subspace after the step. Needs read-outs
-of the same target on c (--readout) and h (--readout-h) with their state statistics.
-
-Each event row carries the agent's own remembered-water offset, the injected one, the need, the decoded value before
-and after the intervention, and the displacement after each of the next steps. The cell state is edited (the memory);
-the hidden state is swapped along with it in the swap experiment and left alone in the edit experiment.
+Writes larger than --max-whitened standard deviations are skipped for every arm before the arm is drawn
+(skipped_events). --replay runs every episode twice with the same seeds, the first time unedited, so each event can be
+compared with the path the agent would have taken; --freeze-actions drives the edited run with the unedited run's
+actions, so only the decoded curve can differ.
 """
 import argparse
 from collections import deque
@@ -137,16 +92,14 @@ TARGET_RESOURCE = {"water_offset": "water", "home_offset": "water", "foliage_off
 ROTATIONS = {90: np.array([[0.0, -1.0], [1.0, 0.0]]), 180: -np.eye(2), 270: np.array([[0.0, 1.0], [-1.0, 0.0]])}
 
 
-INTERVENTION_TIMING = "before_head"  # recorded in every row; CSVs without the column used the lagged hook
+INTERVENTION_TIMING = "before_head"  # recorded in every row
 
 
 class BeforeHead:
     """Forward hook on the policy's LSTM that edits (h, c) before the move head reads h.
 
     pufferlib's RecurrentWrapper passes the LSTM output straight to decode_actions, so an edit applied here reaches the
-    action of the same step, and the edited state is what the next step starts from. The earlier hook edited the state
-    the policy had already returned: that state had been read, so every intervention acted one tick late, and a held
-    edit was recomputed by the LSTM (from the edited state and a new observation) before the head ever saw it.
+    action of the same step, and the edited state is what the next step starts from.
 
     An edit to c alone would still reach the head a step late, because this step's h = o * tanh(c) was computed from
     the unedited c. `sync_h` recomputes h from the edited c with this step's output gate o, which the hook derives from
@@ -246,7 +199,7 @@ def direction_context(history, spawn, position, seen, tick, drinks, landmarks):
     `drinks` (a drink_sites.DrinkMemory; NaN before the first drink) and the bouts at the home cell: agents on dense
     structured maps keep returning to one home water, which is not always the nearest remembered one.
 
-    `landmarks` adds the directions still uncontrolled in the swap regressions (2026-09-17): "centre" (map centre
+    `landmarks` adds further directions: "centre" (map centre
     cell), "explored" ((row sum, column sum, count) of the cells occupied so far) and "seen_foliage" (foliage cell ->
     tick last in view), logged as the offsets to the map centre, to the centroid of the occupied cells and to the
     nearest remembered foliage (NaN without one), plus the steps since the last drink (NaN before the first).
@@ -333,10 +286,9 @@ def nearest_remembered(seen, position):
 
 ELIGIBILITY = ("nearest_water", "nearest_foliage", "home_trip", "oasis_departure", "pre_return", "walking", "on_trip",
                "trip_turn")
-# on_trip (22 Nov 2026): home_trip's conditions, and the agent is on a trip from its main water as the Methods define
-# it (Needs, Main Water and Trips) - probing.behaviour.excursions, the function behind the trips of Fig. 2, run on the
-# agent's life so far, finds an open trip at this step. home_trip alone also admits agents that have drunk elsewhere
-# since leaving the main water (for whom the trip has ended) and is kept unchanged for the runs collected with it.
+# on_trip: home_trip's conditions, and the agent is on a trip from its main water: probing.behaviour.excursions, run on
+# the agent's life so far, finds an open trip at this step. home_trip alone also admits agents that have drunk
+# elsewhere since leaving the main water.
 TRIP_MIN_DISTANCE = 4   # a trip reaches 4 tiles (Chebyshev) from the main water (Methods; behaviour.py --min-distance 4)
 
 
@@ -357,14 +309,12 @@ def open_trip_start(track, vitals_track, tiles, min_distance=TRIP_MIN_DISTANCE):
     return trips[-1]["start"], (trips[-1]["home_row"], trips[-1]["home_col"])
 
 
-# trip_turn (22 Nov 2026): the pre-return design on trips. pre_return fires lead_steps before natural_apex, the last
-# farthest step (Manhattan) of the whole unintervened life from the main water it has at the end, which need not lie on
-# a trip or start a return. trip_turn takes the trips probing.behaviour.excursions finds on the unintervened life - the
-# trips of Fig. 2 and the Methods (Needs, Main Water and Trips) - and fires lead_steps before the turn of one returned
-# trip, drawn at random per agent among the trips on which that step lies after the trip's start and admits an event.
-# pre_return is kept unchanged for the runs collected with it.
+# trip_turn: fires lead_steps before the turn of one returned trip of the unintervened life (probing.behaviour.excursions),
+# drawn at random per agent among the trips on which that step lies after the trip's start and admits an event.
+# pre_return instead fires lead_steps before natural_apex, the last farthest step of the whole life from the main water,
+# which need not lie on a trip.
 TRIP_TURN_FIELDS = ("trip_start", "trip_apex", "trip_end", "trip_apex_distance", "trip_home_row", "trip_home_col",
-                    "event_row", "event_col")   # logged with every trip_turn event (the trip; where the agent stood)   # logged with every trip_turn event
+                    "event_row", "event_col")   # logged with every trip_turn event (the trip; where the agent stood)
 TRIP_TURN_STREAM = 7   # the stream of the per-episode generator that draws the trip (independent of self.rng)
 
 
@@ -399,47 +349,25 @@ def trip_turn_choice(track, vitals_track, tiles, lead_steps, admissible, rng):
 EXPERIMENTS = ("swap", "edit", "erase", "transplant", "interchange", "obs_patch", "fade", "body")
 # How much of the read-out's value a fade arm removes, replacing it with the value of the average state.
 FADE_ALPHAS = (0.0, 0.25, 0.5, 0.75, 1.0)
-# Doses for the body-state edit, in standard deviations of the training states - the dose is the independent
-# variable and the change in decoded level is the measured one, which is the inverse of the first attempt. That one
-# demanded an absolute level (10 or 95) and paid whatever it cost: 18 to 358 sigma, where the position edit that
-# works sits at 4.5. Behaviour then ranked by dose rather than by need - at 57.9 sigma drinking fell 23 points and
-# eating fell 42, which no thirst manipulation should do. Everything here stays inside what the policy sees.
-# Calibrated on a smoke run: one sigma moves the decoded water level by about 34 points, so 2.4 sigma is roughly
-# the 80-point swing the observation patch applies (90 down to 10) and the ladder covers that range in five steps.
-# A larger top rung would ask for a decoded level below zero, which is not a body state whatever its whitened
-# length - the guard at 10 sigma bounds the damage, not the meaning.
+# Doses of the body-state edit, in standard deviations of the training states: the dose is set and the change in
+# decoded level is measured. One standard deviation moves the decoded water level by about 34 points, so 2.4 is
+# roughly the 80-point swing of the observation patch (90 down to 10); a larger top rung would ask for a level below 0.
 BODY_SIGMAS = (0.0, 0.6, 1.2, 1.8, 2.4)
 # The marginal arm draws a level from the ones actually seen in this run; below this many it would be drawing from
 # a handful of early agents rather than from the distribution.
 LEVEL_POOL_MIN = 200
 EDIT_SCHEMES = ("after_step", "prev_h_and_c")
-# How a held fade is re-applied at each follow step (2026-10-04). "pinned" re-installs the event's value moved by the
-# agent's own displacement, so every arm - alpha = 0 included - overrides the network's updates of the read-out, and
-# on m64 structured that pinning alone cost 18 points of drinking against the blind arm. "relative" removes alpha of
-# whatever the read-out says *now*, so alpha = 0 writes nothing and the arms differ in alpha only; scramble rotates
-# the current value by the event's angle, and blind writes that step's alpha = 1 dose into a fresh rank-matched
-# subspace of the read-out's complement instead of repeating one fixed write.
-#
-# "shadow" (2026-10-04) holds a level instead of a rate. Relative re-removes alpha at every step, so it compounds:
-# (1 - alpha)^t of the value is left after t steps, minus what the network writes back, and alpha = 0.25 and 1 meet
-# within a few steps; scramble re-rotates by its angle every step and keeps turning. Shadow steps a second, unedited
-# copy of the agent's (h, c) on the observations the agent actually receives, and at every step sets the read-out
-# to (1 - alpha) * shadow + alpha * mean value; scramble to the shadow's value rotated by the event's fixed angle;
-# blind holds a fixed rank-matched displacement in the read-out's complement relative to the shadow, with its read-out
-# kept on the shadow's value. alpha = 0 then
-# writes nothing and keeps the state equal to its shadow, which is checked at every step.
+# How a held fade is re-applied at each follow step. "pinned" re-installs the event's value moved by the agent's own
+# displacement, so every arm, alpha = 0 included, overrides the network's own updates. "relative" removes alpha of what
+# the read-out says now, which compounds over steps. "shadow" steps an unedited copy of the agent's (h, c) on the
+# observations the agent receives and at every step sets the read-out to (1 - alpha) * shadow + alpha * mean value;
+# scramble holds the shadow's value turned by the event's angle, and blind a fixed displacement in the read-out's
+# complement relative to the shadow. alpha = 0 then writes nothing and keeps the state equal to its shadow.
 FADE_HOLDS = ("pinned", "relative", "shadow")
-# Largest |c - shadow c| / max(1, |shadow c|) an alpha = 0 arm may show. The shadow runs the module's own forward
-# (hooks bypassed), but on one agent where the policy steps all agents at once, so float32 reductions differ; over a
-# 16-step hold that reached 1.0-1.7e-4 on the pilots (2026-10-04). Cell units are unbounded - on B seed 2 at 2,000
-# they reach 889 - and float32 keeps about seven digits, so an absolute bound fails on large units by rounding alone
-# (1.5-2.2e-3 there, 2026-10-06): the gap is relative to the unit's size, floored at 1 so small units keep the
-# absolute bound. A shadow fed the wrong input or state is off by orders more.
-# Since 2026-10-07 the gap is recorded, not enforced: on B seed 2 a rounding difference of 1e-7 grew 2-3x per step along
-# one unstable unit to 1.5e-3 by step 15 (about one event in 500; 99.9 % of checks below 3e-5), stopping whole shards.
-# Every unedited arm's event now carries its largest gap (shadow_gap_max, shadow_gap_step); the analyses report the
-# events over SHADOW_TOLERANCE per arm, need --shadow-drift keep|drop when there are any, and refuse when more than
-# SHADOW_FLAG_LIMIT of the unedited events are flagged - what a shadow running the wrong arithmetic would produce.
+# The gap |c - shadow c| / max(1, |shadow c|) of an unedited arm. The shadow steps one agent where the policy steps
+# all agents at once, so float32 rounding differs, and cell units can reach several hundred: the gap is relative to
+# the unit's size. It is recorded per event (shadow_gap_max, shadow_gap_step), not enforced; the analyses report the
+# events above SHADOW_TOLERANCE and refuse a run where more than SHADOW_FLAG_LIMIT of the unedited events exceed it.
 SHADOW_TOLERANCE = 1e-3
 SHADOW_FLAG_LIMIT = 0.05
 
@@ -452,8 +380,7 @@ def check_hold(experiment, hold_steps, fade_hold, edit_state):
     if fade_hold is not None and fade_hold not in FADE_HOLDS:
         raise ValueError(f"fade_hold must be one of {FADE_HOLDS}, got {fade_hold!r}")
     if experiment == "body" and fade_hold not in (None, "shadow"):
-        # Until 2026-10-06 body events were never re-applied although --hold-steps was passed: every body ladder
-        # was a single write at the event. A held level is held against an unedited shadow, as the fades are.
+        # a held level is held against an unedited shadow, as the fades are
         raise ValueError("a held body ladder holds its level change against a shadow: use --fade-hold shadow")
     if fade_hold == "shadow" and experiment == "fade" and edit_state != "c":
         raise ValueError("--fade-hold shadow holds the read-out of c against a shadow c: use --edit-state c")
@@ -504,10 +431,8 @@ def natural_apex(track, home, view_radius=VIEW_RADIUS):
     """The tick at which an agent is farthest from `home` before the home comes back into view; None if it never
     returns, or never leaves.
 
-    This is the moment the agent turns around, read off a run in which nothing was done to it. It is what makes a
-    "lower the water of an agent we know will come back" design possible at all: the selection and the reference
-    both come from the natural run, so every arm picks the same agents at the same tick and the question is only
-    whether the turn moves.
+    This is the moment the agent turns around, read off a run in which nothing was done to it, so every arm picks the
+    same agents at the same tick.
 
     The maximum is taken over Manhattan distance, because the move set is 4-connected and that is what the agent
     has to walk; the *last* tick achieving it is used, so an agent that lingers at its farthest point is triggered
@@ -560,9 +485,7 @@ ROTATABLE = ("water_offset", "home_offset", "foliage_offset", "past_offset_8")
 
 def held_target(event):
     """The value a held edit re-installs at the current follow step: the value installed at the event, moved by the
-    agent's displacement since then as a consistent state would move it. (Until 2026-09-17 a held position edit was
-    re-applied as a shift of the currently decoded position, which stacked: the decoded shift reached about 30 tiles
-    after 8 steps for a 6-tile edit; held offset edits were re-installed unchanged while the agent moved.)"""
+    agent's displacement since then as a consistent state would move it."""
     target = np.asarray(event["hold_value"], dtype=np.float64)
     if not event["steps"] or event["hold_sign"] == 0.0:
         return target
@@ -628,14 +551,7 @@ def interchange_states(a, b, projector, mode):
 
 
 def need_class(vitals, low_level, high_level):
-    """"thirsty" (water low, food high), "hungry" (food low, water high), "fed" (both high) or None.
-
-    Until 2026-09-18 the classes were "thirsty" and "sated", and sated was defined on water alone - so it meant "not
-    thirsty", not "no need". In the sampled states 31 % (m64 unstructured) to 67 % (Structured Big) of sated agents
-    carried food at or below the threshold that defines thirst, median food as low as 28. Every thirsty-vs-sated
-    contrast in the runs before that date compares thirsty against a mixture of hungry and fed agents, and the new
-    "fed" arm is a different population: the two do not pool.
-    """
+    """"thirsty" (water low, food high), "hungry" (food low, water high), "fed" (both high) or None."""
     _, food, water = vitals
     if water <= low_level and food >= high_level:
         return "thirsty"
@@ -646,9 +562,7 @@ def need_class(vitals, low_level, high_level):
     return None
 
 
-# The first bin starts at 0, not at 3: --min-distance may now be as low as 2, because homing happens at
-# 2-5 tiles (approach rate 18 % there against 2-4 % beyond), and a distance outside every bin used to
-# raise StopIteration from inside a dict comprehension - an unreadable failure after eight minutes.
+# the first bin starts at 0, so every --min-distance falls in a bin
 DISTANCE_BINS = ((0, 5), (6, 10), (11, 20), (21, 10 ** 6))
 AGE_BINS = ((8, 20), (21, 60), (61, 10 ** 6))
 ARMS = (("treated", -1.0, -0.5), ("orthogonal", -0.25, 0.25), ("placebo", 0.5, 1.0))
@@ -718,12 +632,8 @@ def pair_by_direction(offsets, strata=None, arm_counts=None):
     strata = strata or {}
     out, used = {name: [] for name, _, _ in ARMS}, set()
     if arm_counts is not None:
-        # Balanced allocation. Filling the arms in a fixed order lets the first arm take every pair it can, which
-        # starved the orthogonal arm to 25 events against 162 treated for thirsty agents on m64 - and the key test,
-        # orthogonal at half the treated effect, is limited by its smallest arm. Each candidate is offered first to
-        # the arm with the fewest pairs so far; the caller carries the counts across ticks. A rotating turn was
-        # tried first and balanced treated against placebo but lifted the orthogonal arm only 1.35x, because its
-        # angle window is narrow and a pair must fall inside it.
+        # balanced allocation: each candidate is offered first to the arm with the fewest pairs so far; the caller
+        # carries the counts across ticks
         counts = dict(arm_counts)
         names = [name for name, _, _ in ARMS]
         for i in sorted(units):
@@ -795,8 +705,7 @@ def edit_geometry(readout, state_stats, readout_h, state_stats_h):
     """The read-out and state statistics an edit of h must use: h's own.
 
     The steering axes, the whitened dose and the placebo all come from these, so taking them from c while writing h
-    steers along the wrong directions and measures the dose in the wrong metric. Until 2026-09-18 --edit-state h did
-    exactly that.
+    steers along the wrong directions and measures the dose in the wrong metric.
     """
     if readout_h is None or state_stats_h is None:
         raise ValueError("--edit-state h needs --readout-h and the state statistics saved with it")
@@ -844,11 +753,8 @@ def subspace_edit(delta, weights, cov, rng, chol=None):
     """The placebo for a value install: a change of the same whitened length, confined to a subspace of the same rank
     as the read-out's and drawn in its complement, so it carries no information about the target.
 
-    A random direction in all 64 dimensions (random_edit) is matched in length and in nothing else. Measured on
-    Structured Big, a rotation of the water code left agents mildly approaching their own remembered water (+0.22 of
-    a cosine at step 4) while a scatter placebo of the same whitened length sent them away from it (-0.75). The
-    contrast between them is then mostly the difference between an on-manifold edit and an off-manifold one, which is
-    not the comparison any of these experiments is about.
+    A random direction in all dimensions (random_edit) is matched in length only: it leaves the states' manifold, so a
+    contrast with it mostly measures the difference between an on- and an off-manifold edit.
     """
     projector = blind_projector(weights, cov, rng)
     direction = projector @ random_edit(delta, cov, rng, chol)
@@ -956,10 +862,7 @@ class InterventionRollout(EpisodeCollector):
         if approach_margin < 0:
             raise ValueError(f"--approach-margin must be >= 0, got {approach_margin}")
         self.approach_margin = float(approach_margin)
-        # Homing has a range. At matched distance the approach rate is about 18 % within 5 tiles and falls to
-        # 2-4 % beyond, on both a dense and a sparse pilot; even thirsty agents on the dense pilot drop from 0.587
-        # (2-5 tiles) to 0.241 (5-9) to 0.016 (9-20). An edit fired outside that range is spent on an agent that
-        # was never going to the cell anyway.
+        # homing has a range: agents rarely approach a remembered cell more than a few tiles away
         if max_distance is not None and max_distance <= min_distance:
             raise ValueError(f"--max-distance {max_distance} must exceed --min-distance {min_distance}")
         self.max_distance = max_distance
@@ -984,7 +887,7 @@ class InterventionRollout(EpisodeCollector):
         self.cross_need, self.patch_steps, self.patch_value, self.replay = cross_need, patch_steps, patch_value, replay
         self.lead_steps, self._natural_apex, self._trip_turn = lead_steps, {}, {}
         self._record_only, self._natural_track, self._track = False, {}, {}
-        # pre_return reads the main water as home_trip does (home_trip_target): the fade at the turn home (20 Oct)
+        # pre_return reads the main water as home_trip does (home_trip_target)
         if edit_target == "home_offset" and eligibility not in ("oasis_departure", "home_trip", "pre_return", "on_trip",
                                                                 "trip_turn"):
             raise ValueError("--edit-target home_offset needs --eligibility oasis_departure, home_trip, pre_return, "
@@ -1065,14 +968,11 @@ class InterventionRollout(EpisodeCollector):
         """Is the remembered cell in a different direction from where the agent came from?
 
         It usually is not. "The nearest water seen earlier in the life" is overwhelmingly a place the agent has
-        already visited and left, so the offset to it points back along the recent path: on Structured Big the
-        cosine between them has a median of 0.98 and exceeds 0.8 in 93 % of events. An edit along the water
-        read-out's axes is then nearly an edit along the path code's, and the blind arm cannot separate them - it
-        controls for how hard we wrote, not for which variable. Only about 1 % of events tell the two apart.
+        already visited and left, so the offset to it usually points back along the recent path. An edit along the
+        water read-out's axes is then nearly an edit along the path code's, and the blind arm cannot separate them:
+        it controls for how hard the edit writes, not for which variable.
 
-        With --max-path-collinearity the edit fires only where they do, which makes that 1 % the sample instead of
-        drowning it. direction_context has said where to look since the start: old sightings are where water
-        direction and recent path decorrelate.
+        With --max-path-collinearity the edit fires only where the two directions differ.
         """
         if self.max_path_collinearity is None:
             return True
@@ -1088,18 +988,13 @@ class InterventionRollout(EpisodeCollector):
     def _approaching(self, offset, path):
         """Is the agent currently closing on the remembered cell?
 
-        Most events are the opposite: 73-81 % are departures, because the remembered cell is a place the agent has
-        already left. Intervening there means the target is behind the agent and momentum carries it further away,
+        Most events are the opposite, because the remembered cell is a place the agent has already left. Intervening
+        there means the target is behind the agent and momentum carries it further away,
         so momentum and the memory predict the same thing and the blind arm cannot separate them.
 
         Conditioning on approach reverses that. The cell is ahead, so momentum predicts the agent keeps going
         towards it, and an edit that makes it lose the goal is working *against* momentum rather than riding on it.
         It is also the behaviour we actually care about: an agent heading somewhere on purpose.
-
-        Where this is worth doing is not where the code is strongest. On the dense structured pilot thirst raises
-        the approach rate from 5.4 % when fed to 22.4 %; on Structured Big, where the read-out is far stronger,
-        thirst does not raise it at all (10.3 % against 11.3 % hungry) - those agents rarely return to water they
-        remember, so there is no goal in progress to interrupt.
         """
         if not self.require_approach:
             return True
@@ -1268,9 +1163,8 @@ class InterventionRollout(EpisodeCollector):
             mode = self._next_mode()
             before = {a: (self._decode(state, a), self._decode_h(state, a)) for a in (i, j)}
             pair = self._pair_events(state, eligible, arm, i, j, mode=mode)
-            # The state each agent had before any exchange, so the hybrid it ends up with can be checked against
-            # the states the policy was trained on. A swap writes values the policy itself produced, but the
-            # *combination* - this agent's 62 dimensions beside a donor's 2 - is one it may never have held.
+            # the state each agent had before any exchange, so the hybrid it ends up with can be checked against
+            # the states the policy was trained on
             natural = {a: self._state_plausibility(state[self.slot][:, a - 1].cpu().numpy().reshape(-1)
                                                    .astype(np.float64)) for a in (i, j)}
             for slot in sorted(self.interchange_projectors):
@@ -1448,7 +1342,7 @@ class InterventionRollout(EpisodeCollector):
 
     def _apply_erase(self, state, eligible):
         """Remove the read-out subspace from the state (treated) or a random subspace of the same rank drawn in the
-        same geometry (placebo). Necessity: does the policy still steer by a quantity it can no longer represent?"""
+        same geometry (placebo)."""
         if self.both_readouts is not None:
             return self._apply_erase_both(state, eligible)
         weights, _, _ = self.readout
@@ -1566,22 +1460,18 @@ class InterventionRollout(EpisodeCollector):
         if self.edit_target == "position":
             angle = self.rng.uniform(0, 2 * np.pi)
             shift = self.shift_cells * np.array([np.cos(angle), np.sin(angle)])
-            # Believing it stands `shift` away would move it along offset - shift *if* the heading to a remembered
-            # cell were recomputed from the position code. The cross-talk measurement says it is not (editing the
-            # position leaves the decoded water offset at slope about -0.07, where a common frame requires +1), so
-            # this expected direction has no backing in our own data: read experiment D on whether behaviour changes
-            # at all, not on whether it follows `injected`.
+            # offset - shift is where a remembered cell would lie if the heading to it were recomputed from the
+            # position code
             return decoded + shift, offset - shift
         return np.full_like(decoded, self.level_value), offset  # water_level: the direction is not what changes
 
     def _apply_fade(self, state, eligible):
         """Remove a fraction of what the read-out sees, replacing it with the value of the average state.
 
-        Necessity by dose-response rather than by comparison with a control perturbation. Every arm writes along the
-        same axes with the same machinery and differs only in alpha, so nothing has to be equated across subspaces -
-        the comparison is within one construction. A confound would have to imitate a monotone dose-response, which
-        damage from writing does not. The "blind" arm is the reference for that damage: the dose of alpha = 1 moved
-        into a rank-matched subspace of the read-out's complement, which removes none of the value.
+        The arms write along the same axes with the same machinery and differ only in alpha, so the effect of the
+        content is read as a dose-response within one construction. The "blind" arm is the reference for the damage
+        of writing itself: the alpha = 1 write moved into a rank-matched subspace of the read-out's complement, which
+        removes none of the value.
         """
         weights, bias, axes = self.readout
         mean_value = np.atleast_1d(self.state_mean @ weights + bias)
@@ -1612,12 +1502,8 @@ class InterventionRollout(EpisodeCollector):
                     delta = subspace_edit(full, weights, self.state_cov, self.rng, self.state_chol)
                 target = None
             elif arm == "scramble":
-                # The agent's own remembered distance, pointed somewhere unrelated to its world. alpha = 1 installs
-                # the *average state's* value, which is one fixed vector for every agent - so the read-out still
-                # says something informative, it just says the same thing to everyone, and the agent follows it.
-                # Alignment with the true cell then falls to a geometric constant rather than to zero. A per-event
-                # random rotation destroys the correspondence between representation and world while leaving the
-                # magnitude, the subspace, the dose and the machinery untouched, so the null is exactly zero.
+                # the agent's own decoded offset turned by a random angle: it keeps the length, the subspace and the
+                # machinery and removes the correspondence with the world
                 angle = float(self.rng.uniform(0.0, 2.0 * np.pi))
                 c_, s_ = np.cos(angle), np.sin(angle)
                 target = np.atleast_1d(decoded)[:2] @ np.array([[c_, s_], [-s_, c_]])
@@ -1630,10 +1516,7 @@ class InterventionRollout(EpisodeCollector):
             self._write(state, aid, edited)
             pad = lambda v: np.asarray(v).reshape(-1)[:2] if np.asarray(v).size >= 2 else np.array(
                 [float(np.asarray(v)), np.nan])
-            # What was installed, not what the agent had. Logging `offset` here made move_toward_injected an alias
-            # for move_toward_own, which is harmless for the alpha ladder - fade scales the agent's own value, so
-            # the two are collinear by construction - but wrong for the scramble arm, which installs a rotation.
-            # blind writes into the read-out's complement and installs nothing, so its decoded value is unchanged.
+            # what was installed, not what the agent had; blind installs nothing, so its decoded value is unchanged
             installed = offset if target is None else pad(target)
             events.append({"agent": aid, "arm": arm, "need": need, "own": offset, "injected": installed,
                            "distance": distance, "donor": -1, "edit_norm": float(np.linalg.norm(delta)),
@@ -1649,8 +1532,8 @@ class InterventionRollout(EpisodeCollector):
     def _fade_worst_dose(self, cell, decoded, mean_value):
         """The largest event write any fade arm could need here, in standard deviations of the states: alpha = 1
         (blind writes the same whitened length) or, for an offset, scramble at its worst angle. The worst angle is not
-        180 degrees in general: the metric is anisotropic, so a smaller rotation can cost more (11.5 sd at about 120
-        degrees on m96 with 180 under the cap, 2026-10-04); every 5 degrees are checked."""
+        180 degrees in general: the metric is anisotropic, so a smaller rotation can cost more; every 5 degrees are
+        checked."""
         weights, bias, axes = self.readout
         doses = [mahalanobis(min_norm_edit(cell, weights, bias, mean_value, axes), self.state_cov)]
         if self.edit_target in ROTATABLE:
@@ -1696,8 +1579,7 @@ class InterventionRollout(EpisodeCollector):
         relative = np.abs(shadow - cell) / np.maximum(1.0, np.abs(shadow))
         gap = float(relative.max())
         if getattr(self, "shadow_gap_log", None) and event is not None:
-            # Diagnosis (2026-10-06): every check of an unedited arm, so a failure can be read as growth over the hold
-            # or a jump on one unit. One line per check; the guard below still stops the run.
+            # every check of an unedited arm, one line per check
             unit = int(relative.argmax())
             with open(self.shadow_gap_log, "a") as fh:
                 fh.write(f"{event.get('episode', '')},{event['agent']},{len(event['steps'])},{arm},{gap:.6e},{unit},"
@@ -1748,11 +1630,9 @@ class InterventionRollout(EpisodeCollector):
     def _apply_body(self, state, eligible):
         """Move the decoded body level by a fixed whitened dose, and measure what level that buys.
 
-        The experiment Act 3 needs and does not have: every causal result about need so far intervenes on the
-        observation, which shows the body's signal is used, not that its representation is. The first internal
-        attempt is void because it asked for an absolute level and paid 18 to 358 sigma for it. Here the dose is
-        chosen and the level change is the outcome, so the write always stays inside the distribution the policy
-        was trained on.
+        The observation patch changes the level the agent perceives; this changes the level the state holds. The
+        dose is chosen and the level change is the outcome (asking for an absolute level instead cost 18 to 358
+        standard deviations of the states), so the write stays inside the distribution the policy was trained on.
 
         min_norm_edit solves a linear constraint, so its delta is proportional to the level change asked for: one
         unit is priced once per event and then scaled to the dose. Arms are the doses themselves plus "blind",
@@ -1771,20 +1651,16 @@ class InterventionRollout(EpisodeCollector):
             if per_unit <= 0:
                 raise ValueError(f"the {self.edit_target} read-out has no whitened extent: a dose cannot be set")
             if arm == "marginal":
-                # A level the policy does see, chosen independently of the one this agent actually has. The dose
-                # arms install own + sigma * direction, which is a function of the agent's own value - the same
-                # defect that made every rotation edit unidentifiable. Drawing from the levels observed in this
-                # run destroys the correspondence between the representation and this agent's body while keeping
-                # the value in distribution, which is what a scramble is for a scalar.
+                # a level drawn from those observed in this run, independent of this agent's own: the scramble of a
+                # scalar
                 if len(self._level_pool) < LEVEL_POOL_MIN:
                     continue          # not enough observed levels yet to draw one that means anything
                 target = float(self._level_pool[int(self.rng.integers(len(self._level_pool)))])
                 full = min_norm_edit(cell, weights, bias, np.atleast_1d(target), axes)
                 sigma = float("nan")
                 if mahalanobis(full, self.state_cov) > self.max_whitened:
-                    # The drawn level is far from this agent's own, and where the read-out is shallow (B: 10-12
-                    # sigma for a large jump) the write would leave the distribution. Skip the event and count it,
-                    # as the fades do; the dose arms are bounded by --body-sigmas and never reach the cap.
+                    # a drawn level far from the agent's own can need a write past the cap: skip and count it, as the
+                    # fades do
                     self._level_pool.append(float(np.atleast_1d(decoded)[0]))
                     self.skipped_marginal += 1
                     continue
@@ -1821,8 +1697,9 @@ class InterventionRollout(EpisodeCollector):
         return events
 
     def _apply_edit(self, state, eligible):
-        """Install the counterfactual value (treated), move the state by the same norm in a random direction
-        (placebo), or - with --sham-hold - re-install the agent's own true value every step (sham)."""
+        """Install the chosen value (treated), move the state by the same whitened length in a rank-matched subspace
+        of the read-out's complement (placebo, subspace_edit), or - with --sham-hold - re-install the agent's own true
+        value every step (sham)."""
         weights, bias, axes = self.readout
         events = []
         for aid, (need, offset, distance, _, _) in sorted(eligible.items()):
@@ -1844,11 +1721,8 @@ class InterventionRollout(EpisodeCollector):
                      "distance": distance, "donor": -1, "edit_norm": float(np.linalg.norm(delta)),
                      "edit_whitened": mahalanobis(delta, self.state_cov),
                      "decoded_before": pad(decoded), "decoded_after": pad(after),
-                     # Every arm is held the same way: by re-installing the value it put in, so a held step costs
-                     # only what the recurrence decayed. Repeating the placebo's random step instead (until
-                     # 2026-09-18) added the whole dose again at every step - with a per-step gain near 0.6 that is a
-                     # geometric series, and the held placebo took 14.5 standard deviations over 8 steps against the
-                     # treated arm's 4.5, which is why it wandered away from home and inflated every distance metric.
+                     # every arm is held by re-installing the value it put in, so a held step costs only what the
+                     # recurrence decayed
                      "hold_value": target if arm in ("treated", "sham") else after, "hold_delta": delta,
                      "context": getattr(self, "_context", {}).get(aid)}
             event["hold_sign"] = HOLD_MOVEMENT_SIGN[self.edit_target]
@@ -1891,8 +1765,7 @@ class InterventionRollout(EpisodeCollector):
                   + (list(TRIP_TURN_FIELDS) if self.eligibility == "trip_turn" else []))
         os.makedirs(os.path.dirname(os.path.abspath(out_csv)), exist_ok=True)
         written = 0
-        # One episode's rows are written and dropped before the next begins: a long interchange run with 16 follow
-        # steps carries ~700 columns per row, and keeping every row to the end cost more memory than the job had.
+        # one episode's rows are written and dropped before the next begins, to bound the memory
         with open(out_csv, "w", newline="") as fh:
             writer = csv.DictWriter(fh, fieldnames=fields)
             writer.writeheader()
@@ -2011,16 +1884,12 @@ class InterventionRollout(EpisodeCollector):
                 if aid in alive and len(event["steps"]) < self.follow_steps:
                     start = event["start"]
                     event["steps"].append((positions[aid][0] - start[0], positions[aid][1] - start[1]))
-                    # Whether the remembered cell still holds its resource. A foliage tile that has been eaten is
-                    # still a location but no longer worth going to, so "the agent dwelt near it" and "it was worth
-                    # dwelling near" are otherwise confounded - the objection that makes the food half of a
-                    # dwell-time comparison unreadable. Water never depletes, so this is constant 1 there.
+                    # whether the remembered cell still holds its resource (always 1 for water, which never depletes)
                     event.setdefault("target_avail", []).append(int(self._target_available(event)))
                     event["drank"] = event["drank"] or vitals[aid][2] > event["water_before"]
                     event["ate"] = event.get("ate", 0) or vitals[aid][1] > event["food_before"]
                     # water and food gained on this follow step (the rise of the vital, 0 without drinking or eating),
-                    # so consumption can be read within the patched or held steps and against the noop replay of the
-                    # same event, not only as "ever, within the window" (12 October 2026)
+                    # so consumption can be read within the patched or held steps
                     event.setdefault("water_gain", []).append(max(0.0, float(vitals[aid][2] - event["water_before"])))
                     event.setdefault("food_gain", []).append(max(0.0, float(vitals[aid][1] - event["food_before"])))
                     event["water_before"], event["food_before"] = vitals[aid][2], vitals[aid][1]
@@ -2110,9 +1979,8 @@ class InterventionRollout(EpisodeCollector):
             self._episode_actions[tick] = actions.detach().clone()
             if self.replay and self._record_only and self.readout is not None:
                 # What the read-out saw at this tick without any intervention: the baseline an installed value decays
-                # towards, recorded once per episode and written next to each event's own curve. One float32 array
-                # per tick, not a dict of tuples per agent: on m96 the dict form reached tens of megabytes per
-                # episode and an interchange run with --replay was killed for memory after five hours.
+                # towards, recorded once per episode and written next to each event's own curve (one float32 array
+                # per tick, to keep the memory small)
                 row = np.full((self.n_agents, 2), np.nan, dtype=np.float32)
                 for aid in alive:
                     row[aid - 1] = self._decode(state, aid)
@@ -2217,8 +2085,7 @@ class InterventionRollout(EpisodeCollector):
 
         The outcome every other design reads - where the agent ended up k steps later, or whether it drank - lies
         two links further down a chain that adds action sampling, walls, other agents, and for consumption the
-        coincidence of standing beside an undepleted resource. On the Structured Big fade that cost an order of
-        magnitude: the direction slope was +0.089 on 12,747 events where the drinking slope was +0.007 on 13,685.
+        coincidence of standing beside an undepleted resource.
 
         This reads the policy's own response instead, at the one step where the write is a single in-distribution
         write and nothing has accumulated - so it also needs no holding, and the dose cannot pile up.
@@ -2252,18 +2119,10 @@ class InterventionRollout(EpisodeCollector):
                 f"raise --max-whitened deliberately if an out-of-distribution write is the point of the run.")
 
     def _check_dose(self, event):
-        """Refuse a write far outside the states the policy was trained on.
-
-        Four results have been lost to an unchecked dose: a placebo drawn across all 64 dimensions against a value
-        installed in 2; a held placebo at 14.5 sigma against its treated arm's 4.5; --edit-target foliage_offset
-        installing a water level at 29 sigma; and the body-state level edits at 18 to 358 sigma, whose behaviour
-        ranked by dose rather than by need. Every one of them was logged in edit_whitened and none was looked at.
-        The experiments that produced real results sit at 2 to 5 sigma, so a cap of 10 blocks none of them.
+        """Refuse a write far outside the states the policy was trained on (--max-whitened standard deviations).
 
         Only single writes are checked here. held_whitened sums the top-ups over every held step, so it is not a
-        dose at all: on the Structured Big fade run it reaches 24 to 74 while no individual write exceeds 4.6, and
-        checking the total against a per-write cap refused a run whose every write was well inside the
-        distribution. Each held re-application is checked where it is made instead.
+        dose; each held re-application is checked where it is made.
         """
         for column in ("edit_whitened", "edit_whitened_h"):
             dose = event.get(column, "")
@@ -2357,7 +2216,7 @@ def load_state_stats(path):
 
 
 def parse_args(argv=None):
-    p = argparse.ArgumentParser(description="Causal interventions on the recurrent state during rollouts (P3c/P3d).")
+    p = argparse.ArgumentParser(description="Interventions on the recurrent state during rollouts.")
     p.add_argument("--experiment", choices=EXPERIMENTS, required=True)
     p.add_argument("--cross-need", action="store_true",
                    help="swap / interchange: pair agents of the two need classes given to --needs")
@@ -2374,20 +2233,16 @@ def parse_args(argv=None):
                    help="sign of the level change: negative installs a lower decoded water level (thirst), "
                         "positive a higher one (satiety)")
     p.add_argument("--max-distance", type=float, default=None,
-                   help="skip events where the remembered cell is further than this. Homing has a range: the "
-                        "approach rate is about 18 %% within 5 tiles and 2-4 %% beyond, on both a dense and a "
-                        "sparse pilot, so an edit fired outside it is spent on an agent that was not going there")
+                   help="skip events where the remembered cell is further than this (agents rarely approach a "
+                        "remembered cell more than a few tiles away)")
     p.add_argument("--require-approach", action="store_true",
-                   help="intervene only while the agent is closing on the remembered cell. Most events are the "
-                        "opposite - 73 to 81 %% are departures - and there the target is behind the agent, so "
-                        "momentum and the memory predict the same thing; on approach momentum predicts the agent "
-                        "keeps going, so losing the goal is evidence against it rather than with it")
+                   help="intervene only while the agent is closing on the remembered cell, where momentum and the "
+                        "memory predict different things")
     p.add_argument("--approach-margin", type=float, default=0.5,
                    help="tiles the distance must have fallen by over the last 8 steps to count as approaching")
     p.add_argument("--max-path-collinearity", type=float, default=None, metavar="C",
                    help="intervene only where the remembered cell is not in the direction the agent came from: "
-                        "|cos(offset, past-8 displacement)| <= C. Without it the two are collinear at a median of "
-                        "0.98 and an edit along the read-out's axes is nearly an edit along the path code's")
+                        "|cos(offset, past-8 displacement)| <= C")
     p.add_argument("--max-whitened", type=float, default=10.0,
                    help="refuse any write longer than this many standard deviations of the training "
                         "states; the experiments that produced results sit at 2-5, and every dose bug "
@@ -2420,8 +2275,8 @@ def parse_args(argv=None):
     p.add_argument("--low-level", type=int, default=40)
     p.add_argument("--high-level", type=int, default=70)
     p.add_argument("--edit-target", choices=sorted(EDIT_TARGETS), default="water_offset",
-                   help="quantity the edit installs: the remembered-water offset (A), the position (D), the water level (B) or the "
-                        "home-water offset (oasis_departure)")
+                   help="quantity the edit installs: the remembered-water offset, the position, the water level, the main-water "
+                        "or foliage offset, or the 8-step path offset")
     p.add_argument("--shift-cells", type=float, default=5.0, help="position edit: how far the false position sits")
     p.add_argument("--level-value", type=float, default=90.0, help="water-level edit: the level the state is told")
     p.add_argument("--rotation", type=int, choices=sorted(ROTATIONS), default=90,
@@ -2429,8 +2284,7 @@ def parse_args(argv=None):
     p.add_argument("--intervene-prob", type=float, default=0.1, help="chance of intervening at an eligible tick")
     p.add_argument("--needs", default="thirsty,fed",
                    help="need classes that may be intervened on: thirsty (water low, food high), hungry (food low, "
-                        "water high) or fed (both high). Before 2026-09-18 the classes were thirsty and 'sated', "
-                        "which was water only and held 31-67 %% hungry agents; those arms do not pool with fed ones")
+                        "water high) or fed (both high)")
     p.add_argument("--readout", default=None, help="npz written by linear_readout.py --save-readout (edit experiment)")
     p.add_argument("--donor-age-bins", type=int, default=1,
                    help="transplant: largest allowed difference between donor and recipient age bins")

@@ -1,63 +1,34 @@
-"""Memory probes on episode records: what the recurrent state keeps about the map and the agent's own past beyond the
-current observation.
+"""Memory probes on episode records: what the recurrent state keeps about the map and the agent's own past beyond what
+its inputs show.
 
-Map targets (egocentric window of radius R around the agent, one MLP head per cell, class-weighted cross-entropy)
-  * layout_patch: tile class (water, grass, foliage) of every resource cell (initial map)
-  * resource_patch: food available (0) or depleted (1) on every foliage cell at the record's tick (protocol v2+)
-  * food_age_patch: for depleted foliage cells, ticks since they were eaten in bins 0-4, 5-16, 17-64, 65+ (v2+).
-    Regrowth is memoryless in NMMO (a constant respawn probability per tick), so this measures bookkeeping, not a
-    quantity the agent needs
-Remembered resources (Huber regression)
-  * nearest_water / nearest_foliage: offset (row, col) to the nearest cell of that type seen earlier in the life, for
-    records with none of it in view; also reported by the agent's current level of that resource (low, mid, high), by
-    how long ago the target was last in view, and by whether the agent was closer to it 8 steps earlier (walked away
-    from it; an agent that remembers where it came from finds such targets without a map)
-    For both, "closer_to_target_than_other_resource": on records where the nearest remembered water and foliage lie
-    in opposite directions (angle > 90 degrees), the share of predictions nearer to the probe's own target than to the
-    other resource; chance is the same share for the train-mean prediction. A state that only knows where the agent
-    walked cannot tell which remembered place held water; this is the resource-specificity check
-  * nearest_available_foliage (protocol v2+): offset to the nearest foliage cell seen earlier in the life that holds
-    food at the record's tick, for records with no foliage in view (as nearest_foliage). Where the nearest remembered
-    foliage is depleted the two targets differ, and only a memory of when cells were eaten (or last seen) can tell
-  * home_water / last_drink_water (protocol v3): offset to the water cell the agent has drunk from in the most bouts so
-    far and to the site of its latest drink (rules in rlmt_repro.drink_sites), for records with no water in view. On
-    dense structured maps agents keep returning to one home water, which at sampled states is the nearest remembered
-    water cell about 80 % of the time; Huber regression, error in tiles
-Path memory (trajectories)
-  * past_offset_<k> (k = 1, 2, 4, 8, 16, 32): displacement from the current position to the position k steps earlier,
-    for records at least k steps into the life; Huber regression, error in tiles
-  * spawn_offset: the same for the spawn cell (the homing vector, the path integral since birth)
-  * spawn_position / position_absolute: the spawn cell and the current cell in playable map coordinates. Comparing the
-    three tells apart dead reckoning (spawn offset decodable, absolute coordinates not) from a map-anchored code
-Own history (protocol v3: vitals and actions per step)
-  * since_food / since_water: steps since the agent last ate / drank (or since spawn), Huber regression on log1p
-  * eat_within_8 / drink_within_8 / die_within_8: whether the event happens in the next 8 steps (records whose life is
-    cut by the horizon before that are excluded); class-weighted cross-entropy
-Prediction, balanced (protocol v3)
-  * water_in_view_within_<k> / foliage_in_view_within_<k> (k = 1, 2, 3, 8): from records with none of that resource in
-    view, does a cell of it (holding food, for foliage) come into view within k steps? The majority class is
-    subsampled per split, so the classes are balanced and chance is 0.5
-  * next_view_balanced: next_view with at most one cell per class kept per record, so the fit is not dominated by grass
-Prediction (protocol v3)
-  * next_view: class (water, grass, foliage, scrub) of the 9 tiles of the next 3x3 view, from the input plus the move
-    chosen at the record's age; scored for cells that stay in view, and for cells that enter it (seen before or never)
+Regression targets (ridge is the primary probe, an MLP with a Huber loss the robustness check; error in tiles):
+  * nearest_water / nearest_foliage: offset (row, col) to the nearest cell of that type seen earlier in the life, on
+    records with none of it in view; also reported by the agent's level of that resource, by how long ago the cell was
+    last in view and by whether the agent was closer to it 8 steps earlier. "closer_to_target_than_other_resource":
+    on records whose nearest remembered water and foliage lie in opposite directions, the share of predictions nearer
+    the probe's own target than the other resource (chance: the same share for the train-mean prediction)
+  * nearest_available_foliage: as nearest_foliage, restricted to cells that hold food at the record's tick
+  * home_water / last_drink_water: offset to the water cell drunk from in the most bouts so far (the main water) and
+    to the site of the latest drink (rules in rlmt_repro.drink_sites), on records with no water in view
+  * past_offset_<k> (k = 1, 2, 4, 8, 16, 32): offset to the position k steps earlier, on records at least k steps
+    into the life
+  * spawn_offset, spawn_position, position_absolute: the offset to the spawn cell, the spawn cell and the current
+    cell in playable map coordinates
+  * since_food / since_water: steps since the agent last ate / drank (or since spawn), on log1p
 
-Patch targets are scored by cell recency, the steps since the cell was last in the 3x3 view: in view (0), 1, 2-3,
-4-8, 9-32, 33+ and never seen, with balanced accuracy. The reference model "recall" answers layout and resource
-cells from the last time they were in view (perfect memory) and unseen cells with the most frequent train class.
+Classification targets (MLP only, class-weighted cross-entropy):
+  * layout_patch, resource_patch, food_age_patch: tile class, food availability and time since eaten of the cells in
+    an egocentric window, scored by how long ago each cell was last in view, against "recall" (each cell as it was
+    last seen)
+  * eat_within_8 / drink_within_8 / die_within_8: whether the event happens in the next 8 steps
+  * water_in_view_within_<k> / foliage_in_view_within_<k> (k = 1, 2, 3, 8): whether that resource comes into view
+    within k steps, from records with none in view, classes balanced per split
+  * next_view / next_view_balanced: the classes of the next 3x3 view, given the move chosen
 
-Inputs are the recorded ones, frame stacks of the last k observations (obs_hist2/4/8, v2+), the agent's age (clock),
-the true position (agent_position) and nothing (none). The observation already holds the age (time alive) and the
-health, food and water bars, but no position. Path-integration controls (vitals need v3) are a perfect record of the
-agent's own path: path32 = the displacement from the current position to each of the last 32 positions; path32_vitals
-adds the food and water levels at those ages; obs_hist8_path8 = the 8-observation buffer with the displacement of every
-frame (a buffer that knows where each frame was seen); obs_hist8_path32(_vitals) = the buffer plus path32(_vitals). A
-recurrent state that beats the buffer only by knowing where the agent has been does not beat these controls. Fits
-select on the map-grouped validation split and are evaluated once on the test split.
-
-Classifiers use class-weighted cross-entropy, which makes them predict the rare classes (water, foliage) often, so
-balanced accuracy mostly reflects recall. Patch and next-view targets therefore also report macro-F1 and, from the
-predicted probabilities, the average precision of every class (chance: its prevalence in the stratum) and their mean.
+Inputs: the recorded ones (episode_data.INPUTS), the agent's age (clock), the true position (agent_position), nothing
+(none), frame stacks of the last k observations and path controls (episode_data.history_input), and incremental inputs
+c + X and c_shuffled + X (episode_data.combined_input). Fits select on the map-grouped validation split and are scored
+once on the test split. Classifiers also report macro-F1 and the average precision of every class.
 """
 import argparse
 import csv
@@ -280,8 +251,8 @@ def food_age_labels(records, offsets, map_size, map_center):
 
 def nearest_targets(records, material):
     """(n, 2) offset from the agent to the nearest cell of `material` seen earlier in the life (Manhattan, the number of
-    moves on an open map, as in the rollouts' nearest_remembered; ties by row-major order - until 2026-10-04 this was
-    Euclidean, which picked a different cell from the one the interventions act on in a minority of states); the mask of records that have such a cell and none of that material in the current view; the
+    moves on an open map, as in the rollouts' nearest_remembered; ties by row-major order); the mask of records that
+    have such a cell and none of that material in the current view; the
     steps since that cell was last in view (-1 without a target); and whether the agent was closer to it (Manhattan)
     WALK_BACK steps earlier (1 yes, 0 no, -1 younger than WALK_BACK or no target)."""
     out = np.zeros((len(records), 2), dtype=np.float32)
@@ -666,7 +637,7 @@ def run_classifier(x, labels, splits, n_classes, device, seed, mlp_args, allow_m
     return logits.argmax(2).cpu().numpy(), sel, torch.softmax(logits, 2).cpu().numpy()
 
 
-REGRESSION_MODELS = ("ridge", "mlp")   # ridge is the primary probe (agreed 2026-10-04); mlp the robustness check
+REGRESSION_MODELS = ("ridge", "mlp")   # ridge is the primary probe; mlp the robustness check
 
 
 def run_regression(x, y, ok, splits, device, seed, mlp_args, euclidean, model):

@@ -10,14 +10,14 @@ of the true 8-step offset, the heading the agent had been travelling) to the dir
 (the reverse of the installed offset); and the course turn, the angle from the same original heading to the net
 displacement over the first --step follow steps (events that end where they started, or die, are dropped).
 
-Per run (shards pooled, necessity.pooled_runs), need and bin of the planted rotation (--bins equal bins over the circle):
+Per run (shards pooled, fade_stats.pooled_runs), need and bin of the planted rotation (--bins equal bins over the circle):
 the circular mean course turn (degrees, 0-360), its mean resultant length R (1: every agent turns the same way; 0: no
 common turn) and the number of events. Per run and need, also the mean absolute deviation of the binned turn from the
 planted rotation (0: the course follows the rotation exactly; 90: no relation for a uniform angle). A run without a
-rotated arm, or without the logged offsets, stops the script (12 October 2026; replaces the difference of cosines
+rotated arm, or without the logged offsets, stops the script (replaces the difference of cosines
 "turn_toward_installed" of path_fade.py in Fig. 3b, whose value is not zero without steering for agents walking back).
 
---toward (20 October 2026): the offset is to a place the agent heads for, not where it came from - the main-water fade
+--toward: the offset is to a place the agent heads for, not where it came from - the main-water fade
 (--edit-target home_offset), whose rotated arm turns the remembered offset to the main water. The original heading is
 then toward the true place and the planted direction toward the installed offset; the planted rotation is the same
 angle either way, and a course that follows the memory turns by it.

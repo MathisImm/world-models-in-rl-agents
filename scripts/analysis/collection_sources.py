@@ -5,7 +5,7 @@
 
 --jobs: `sacct -X -P -n -o JobID,JobName,State,SubmitLine` of each cluster. --used: used_interventions.py --scope all
 (every result file under raw/ that a reported result reads). A used file <part>/<place>/<item>/raw/<path> is
-<work>/<path> on the cluster. Each file is traced to the jobs whose output (--out-csv, --out-dir, --output, -o,
+<work>/<path> on the cluster. Each file is traced to the jobs whose output (--out-csv, --out-dir, --out, --output, -o,
 --save-readout; a continuation's <shard>_from<K>.csv and a skipped shard's .skipped.json count as its shard) holds it,
 then through those jobs' input paths under <work>: a path inside <work>/<root>/activations/episodes/<run>_<update>/ is
 that collection, <work>/<root>/activations/episodes every collection of that root (a refit over training); any other
@@ -16,7 +16,7 @@ write the same files from the same inputs).
 
 Writes <out>: root, run, update, files (used files reaching it), main (a main-text result among them), items.
 Writes <unresolved>: every used file or input with no producing job and no collection, and stops with status 1 if
-there is one, or if a collection reached is not in the collections list (28 Nov 2026).
+there is one, or if a collection reached is not in the collections list.
 """
 import argparse
 import re
@@ -26,7 +26,7 @@ from collections import defaultdict
 
 import pandas as pd
 
-OUT_FLAGS = ("--out-csv", "--out-dir", "--output", "-o", "--save-readout")
+OUT_FLAGS = ("--out-csv", "--out-dir", "--out", "--output", "-o", "--save-readout")
 POOL = re.compile(r"^([^/]+)/activations/episodes/(.+)_(\d{6})(/|$)")
 
 

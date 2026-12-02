@@ -1,11 +1,11 @@
-"""The numbers drawn in Fig. 3 (Act 2), as tidy CSVs, from the collected paper results.
+"""The numbers drawn in Fig. 3, as tidy CSVs, from the collected paper results.
 
     figdata_act2.py --results <Paper/paper_results> --out-dir <dir> (--all | --only <file>,...) --workers N
 
-Each output is built from units with their own generators (figdata_units.py, 22 Nov), so one file can be rebuilt alone
+Each output is built from units with their own generators (figdata_units.py), so one file can be rebuilt alone
 and the intervals do not depend on what else is built; --only c_home_first_drink rebuilds Fig. 3c's file only.
 
-Through the analysis scripts' own summaries (necessity.summarise, path_fade.summarise, position_edit.release), with
+Through the analysis scripts' own summaries (fade_stats.summarise, path_fade.summarise, position_edit.release), with
 the settings of the reported reads (follow step 8, ended holds kept, shadow-drift events kept):
 
   b_path.csv       forward progress per arm (alpha ladder, blind, scramble) and the share accounted for, per seed and
@@ -13,22 +13,20 @@ the settings of the reported reads (follow step 8, ended holds kept, shadow-drif
   b_rotation.csv   the course turn against the planted rotation (rotation_follow.summarise, step 8, eight bins), per
                    seed and need, on the four maps (Fig. 3b: structured 64)
   c_home_arrival.csv  the main-water fade's events: reached the main water by follow step 4, 8 and 16 (first passage,
-                   as Fig. 4b, d), per need, arm and seed, slope on alpha, blind and scramble against alpha = 0 (18 Oct)
+                   as Fig. 4b, d), per need, arm and seed, slope on alpha, blind and scramble against alpha = 0
   c_home_first_drink.csv  the same events, the first drink within follow step 4, 8 and 16 taken at the main water
-                   (prereturn.first_drink_at_home) (Fig. 3c since 19 Oct)
-  c_home.csv       the same for the main-water fade (II.2.f/g), per seed and need: drinking (drank) and the heading
+                   (prereturn.first_drink_at_home)
+  c_home.csv       the same for the main-water fade, per seed and need: drinking (drank) and the heading
                    toward the main water (toward_own; the supplement)
-  c_home*.csv come from the fade on trips since 27 Nov (home_fade_trip_367a041, --eligibility on_trip; II.2.i): thirsty
-                   and hungry-and-fed agents, eight shards each per seed; before, from events not tied to a trip
-                   (home_fade_60f1acb, home_fade_consumption_c5faa79, home_fade_needs_5d0b038)
+  c_home*.csv come from the fade on trips (home_fade_trip_367a041, --eligibility on_trip): thirsty and
+                   hungry-and-fed agents, eight shards each per seed
   d_edit.csv       walk-back against the false shift per follow step and arm, released and held, per seed
   d_maps_training.csv  the path fade over training on the four maps of Fig. 2d, seeds 1-3, updates 25-2,000: forward
-                   progress per arm and the share accounted for at follow step 8, per seed and need (Fig. 3d, 14 Oct)
+                   progress per arm and the share accounted for at follow step 8, per seed and need (Fig. 3d)
   f_maps.csv       the path fade at 2,000 on B, structured 45 and unstructured 64 and 45, five seeds each: forward
                    progress per arm, the share accounted for and the scramble turn at follow step 8
-Shards of one run are pooled as the analyses pool them (necessity.pooled_runs): stopped shards and their continuations
-(<shard>_from<K>.csv) together. Missing files stop the script (2026-10-08). 26 Nov: c_water, d_training and e_training,
-read by nothing the paper reports, are no longer written, nor the nearest-water fade units they read.
+Shards of one run are pooled as the analyses pool them (fade_stats.pooled_runs): stopped shards and their continuations
+(<shard>_from<K>.csv) together. Missing files stop the script.
 """
 import glob
 import importlib.util
@@ -55,7 +53,7 @@ def _module(name):
     return m
 
 
-nec = _module("necessity")
+nec = _module("fade_stats")
 pf = _module("path_fade")
 pr = _module("prereturn")
 pe = _module("position_edit")
@@ -64,9 +62,9 @@ STEP = 8
 HOME_METRICS = ("drank", "toward_own")   # c_home: drinking and the heading toward the main water (the faded target)
 MAP_CKPS = [25, 50, 100, 200, 400, 1000]   # d_maps_training: updates read before 2,000 (as Fig. 2d)
 MAP_SEEDS = [1, 2, 3]
-FILL_CKPS = [500, 750]   # d_maps_training: updates 500 and 750 on all four maps (fill_500_750_1e21be6, 21 Nov)
-ARRIVAL_STEPS = (4, 8, 16)   # c_home_arrival: reached the main water by these follow steps (18 Oct)
-FIRST_DRINK_STEPS = (4, 8, 16)   # c_home_first_drink: the first drink by these follow steps (19 Oct)
+FILL_CKPS = [500, 750]   # d_maps_training: updates 500 and 750 on all four maps (fill_500_750_1e21be6)
+ARRIVAL_STEPS = (4, 8, 16)   # c_home_arrival: reached the main water by these follow steps
+FIRST_DRINK_STEPS = (4, 8, 16)   # c_home_first_drink: the first drink by these follow steps
 
 
 def files(pattern, at_least=1):
@@ -93,8 +91,7 @@ def one_run(paths):
 
 
 def path_rows(paths, rng, seed, ckp, steps=(STEP,)):
-    """Forward progress at follow step 8: every arm, the slope and the share accounted for (b_turn.csv, the turn toward
-    where a rotated trace points at steps 2-16, read by no figure or claim since b_rotation.csv, dropped 14 Oct)."""
+    """Forward progress at follow step 8: every arm, the slope and the share accounted for."""
     name, d = one_run(paths)
     out = pd.DataFrame(pf.summarise(d, sorted(set(steps) | {STEP}), rng, name))
     keep = ((out.metric == "forward") & (out.step == STEP)) | (out.metric == "turn_toward_installed")
@@ -135,7 +132,7 @@ def fade_event_rows(name, d, seed, score, metric, steps, rng):
     return rows
 
 
-# --- units: one analysis call on one run each, with its own generator (figdata_units, 22 Nov) ---------------------
+# --- units: one analysis call on one run each, with its own generator (figdata_units) ---------------------
 def u_path(rng, paths, seed, ckp):
     return path_rows(paths, rng, seed, ckp)
 
@@ -177,7 +174,7 @@ def plan(R):
     pfd = os.path.join(item(R, "main", "act2", "m2_path_fade"), "trained2000_fa99519")
     ed = os.path.join(item(R, "main", "act2", "m2_position_edit"), "trained2000_fa99519")
     use = item(R, "main", "act2", "m2_use_training")
-    # the main-water fade on trips (27 Nov; II.2.i): thirsty and hungry-and-fed, eight shards each, one folder
+    # the main-water fade on trips: thirsty and hungry-and-fed, eight shards each, one folder
     ht = os.path.join(item(R, "main", "act2", "m2_home_fade_trip"), "home_fade_trip_367a041")
     u1000 = os.path.join(item(R, "main", "act2", "m2_use_1000"), "update1000_fades_9fd6905")
     chk = os.path.join(item(R, "appendix", "act2", "a_act2_checks"), "trained2000_fa99519")
@@ -203,7 +200,7 @@ def plan(R):
                         ("held", f"{run}_002000_position_hold16_shard*.csv")):
             G["edit"].append(unit("position edit", u_edit, [os.path.join(ed, p)], 1, seed=s, hold=hold))
     # B's path fade at 200, 400 and 1,000 enters only d_maps_training, which shows seeds 1-3 (MAP_SEEDS); seeds 4-5 were
-    # run too but enter no reported result since the phase table was cut (06d622f), so they are not read (30 Nov 2026)
+    # run too but enter no reported result since the phase table was cut (06d622f), so they are not read
     for ckp in (200, 400, 1000):
         c6 = f"{ckp:06d}"
         for s in MAP_SEEDS:
@@ -225,7 +222,7 @@ def plan(R):
             G["nb_path"].append((label, unit("path", u_path, [pat], 4, seed=s, ckp=2000)))
             G["nb_rot"].append(unit("rotation", u_rot, [pat], 4, seed=s, map_=label))
     # d_maps_training: the path fade over training on the four maps of Fig. 2d, seeds 1-3 - use_training_maps_cf25f6a
-    # (structured 64 at 25-100, the neighbours at 25-1,000), and updates 500 and 750 from fill_500_750_1e21be6 (21 Nov)
+    # (structured 64 at 25-100, the neighbours at 25-1,000), and updates 500 and 750 from fill_500_750_1e21be6
     for label, base in (("B", "structds_tiles0064"), ("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064"),
                         ("u45", "unstr_tiles0045")):
         for ckp in MAP_CKPS if label != "B" else [k for k in MAP_CKPS if k < 200]:

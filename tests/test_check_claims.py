@@ -21,6 +21,9 @@ def test_numbers_read_latex_signs_ranges_thousands_and_words():
     assert vals("2{,}000") == [2000]
     assert vals("38 of 40") == [38, 40]
     assert vals("three") == [3]
+    assert vals("No") == [0] and vals("none") == [0]
+    assert vals("Nov") == [] and vals("noop") == []                 # only the whole word
+    assert cc.check("No", [0]) is None and cc.check("No", [1]) is not None
     assert [p for _, p in cc.numbers("0.20--0.73")] == [2, 2]
 
 

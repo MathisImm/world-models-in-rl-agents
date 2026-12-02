@@ -2,7 +2,7 @@
 
     textdata.py --results <Paper/paper_results>
 
-Every reported number must have a CSV behind it (13 October 2026); figdata_act*.py cover the figures and the
+Every reported number must have a CSV behind it; figdata_act*.py cover the figures and the
 supplement's generators its tables. This writes the rest, from the collected items through the analysis scripts' own
 functions:
 
@@ -13,10 +13,10 @@ functions:
                      a_act3_body; to be replaced by the per-step rerun body_c_consumption_c7e7bf2 when it lands)
   body_c_steps.csv   the c-write rerun with per-step consumption (body_c_consumption_c7e7bf2; m3_body_c_consumption):
                      drinking and eating within 4, 8 and 16 steps per arm, and the largest dose and the blind write
-                     against sigma 0, per seed (body_causality.summarise within; 14 Oct)
+                     against sigma 0, per seed (body_causality.summarise within)
   satiety_maps.csv   satiety 4 steps before the turn on structured 64, structured 45, unstructured 64 and unstructured
                      45, five seeds: drinking and eating in the 24 followed steps, patched minus unpatched
-                     (patch_destination.table; m3_prereturn_trip, on trips since 27 Nov)
+                     (patch_destination.table; m3_prereturn_trip, on trips)
   width_mlp.csv      the width twins (256 units) against their 64-unit partners, read by the perceptron: gain per target,
                      age and pair, the position family beyond the view and the memory targets beyond the last 8 views
                      (width_pairs.paired, probe_summary.gains model mlp; a8_width_horizon)
@@ -25,7 +25,7 @@ functions:
                      seeds (position_edit.direction_free; m2_position_edit)
   onset.csv          the onset runs: gain and errors of every target per update and replicate (onset_curve.curve;
                      m1_training), the data behind the onset order - its rule is still to be decided
-Missing items stop the script (2026-10-13).
+Missing items stop the script.
 """
 import argparse
 import glob
@@ -75,7 +75,7 @@ def gates(r):
 
 
 def body_c(r):
-    bc, nec = _module("body_causality"), _module("necessity")
+    bc, nec = _module("body_causality"), _module("fade_stats")
     rng = np.random.default_rng(0)
     paths = [os.path.join(raw(r, "appendix", "act3", "a_act3_body", "interventions", "body_held_858ae4e"),
                           "mt2_s64_structds_tiles0064_s1_002000_body_c_thirst.csv")]
@@ -88,14 +88,13 @@ def body_c(r):
     return pd.concat(out, ignore_index=True)
 
 
-SATIETY_MEASURES = ["drank", "ate", "closer_home", "outward"]   # closer_home and outward since 15 Oct (filtered after
-                                                                # the draws, so the drinking rows keep their numbers)
+SATIETY_MEASURES = ["drank", "ate", "closer_home", "outward"]   # filtered after the draws, so each row keeps its draws
 
 
 def satiety_maps(r):
     pr, pdst = _module("prereturn"), _module("patch_destination")
     rng = np.random.default_rng(0)
-    # on trips since 27 Nov (prereturn_trip_6f46848, --eligibility trip_turn; III.1.j); before, the per-life turn
+    # on trips (prereturn_trip_6f46848, --eligibility trip_turn)
     pt = raw(r, "main", "act3", "m3_prereturn_trip", "interventions", "prereturn_trip_6f46848")
     rows = []
     for label, tag in (("B", "structds_tiles0064"), ("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064"),
@@ -111,7 +110,7 @@ def satiety_maps(r):
 def body_c_steps(r):
     """The c-write rerun with per-step consumption (body_c_consumption_c7e7bf2, same collection seeds as body_c):
     drinking and eating within 4, 8 and 16 steps per arm and the largest dose and the blind write against sigma 0."""
-    bc, nec = _module("body_causality"), _module("necessity")
+    bc, nec = _module("body_causality"), _module("fade_stats")
     rng = np.random.default_rng(0)
     src = raw(r, "main", "act3", "m3_body_c_consumption", "interventions", "body_c_consumption_c7e7bf2")
     out = []

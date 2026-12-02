@@ -6,14 +6,13 @@ Reads the job outputs of gate_pathway.py (one file per run and checkpoint, named
 prints, per run:
 
   * how much each gate follows the observation against its own recurrence (x / h, section 1);
-  * per body value (its 10th -> 90th percentile levels), each gate's change (since 27 Nov 2026 the root-mean-square
-    over units in each unit's sd, "per unit"; outputs written before lack that column and stop the script), the share of
+  * per body value (its 10th -> 90th percentile levels), each gate's change (the root-mean-square
+    over units in each unit's sd, "per unit"; outputs without that column stop the script), the share of
     each route's effect on h in the move head's subspace, and the change of the move logits (section 2);
   * the band an unrelated direction scores on that share (chance).
 
 Then the ranges over runs that the text quotes. --csv writes the long table (one row per run, body value and route).
-A file that lacks a section, did not finish (no "end=" line) or repeats a run stops the script. The analysis behind
-the Act 3 gate sentence and Supplementary S2.9 (five B seeds at update 2,000, 8 October).
+A file that lacks a section, did not finish (no "end=" line) or repeats a run stops the script.
 """
 import argparse
 import os

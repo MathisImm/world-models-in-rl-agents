@@ -1,4 +1,4 @@
-"""Supplementary figure for the returns: trained agents against the memoryless control (9 October; slimmed 26 November
+"""Supplementary figure for the returns: trained agents against the memoryless control (slimmed 26 November
 to the three measures the main text states).
 
     figS_behaviour.py --data <figdata/act1 from figdata_act1.py> --out <pdf>

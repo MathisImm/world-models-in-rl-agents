@@ -1,7 +1,7 @@
 wandb:
   project: "NMMO"
   mode: "online"
-  entity: "<WANDB_ENTITY>"
+  entity: ~
   group: "mt2_table1"
 
 

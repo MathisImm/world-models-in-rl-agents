@@ -1,4 +1,4 @@
-"""Observations stored as int16 (2026-10-05): exact or refused, and converted pools load to the same records."""
+"""Observations stored as int16: exact or refused, and converted pools load to the same records."""
 import importlib.util
 import os
 import pathlib

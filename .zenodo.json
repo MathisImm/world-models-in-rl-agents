@@ -1,0 +1,53 @@
+{
+  "title": "Code for: A minimal world model in a model-free agent: remembered, used and steered by need",
+  "upload_type": "software",
+  "version": "PLACEHOLDER-VERSION",
+  "description": "<p>DRAFT: fill the placeholders before the GitHub release that Zenodo archives.</p><p>Code behind the paper: the modified Neural MMO environment and map generators, the training configurations with their random seeds, recording of episodes and recurrent states, the probes, the state edits and observation patches, the analysis scripts, the scripts that produce every figure and table from the source data, and the claim registry that checks every number in the text against the results. The source data are a separate Zenodo record (see related identifiers).</p>",
+  "creators": [
+    {
+      "name": "Immertreu, Mathis",
+      "affiliation": "Friedrich-Alexander-Universität Erlangen-Nürnberg; University Hospital Mannheim, Heidelberg University"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Krauss, Patrick",
+      "affiliation": "Friedrich-Alexander-Universität Erlangen-Nürnberg; University Hospital Mannheim, Heidelberg University; University Hospital Erlangen; BG Clinic Ludwigshafen",
+      "type": "Supervisor"
+    },
+    {
+      "name": "Schilling, Achim",
+      "affiliation": "University Hospital Mannheim, Heidelberg University; University Hospital Erlangen; BG Clinic Ludwigshafen",
+      "type": "Supervisor"
+    },
+    {
+      "name": "Kinfe, Thomas",
+      "affiliation": "University Hospital Mannheim, Heidelberg University; BG Clinic Ludwigshafen",
+      "type": "ProjectMember"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "reinforcement learning",
+    "world models",
+    "recurrent neural networks",
+    "probing",
+    "interventions",
+    "Neural MMO"
+  ],
+  "related_identifiers": [
+    {
+      "relation": "isSupplementTo",
+      "identifier": "PLACEHOLDER-ARTICLE-DOI",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "relation": "isSupplementedBy",
+      "identifier": "10.5281/zenodo.PLACEHOLDER-DATA",
+      "scheme": "doi",
+      "resource_type": "dataset"
+    }
+  ],
+  "notes": "Funding: Deutsche Forschungsgemeinschaft (DFG), grants KR 5148/3-1 (510395418), KR 5148/5-1 (542747151), KR 5148/10-1 (563909707), GRK 2839 (468527017), SCHI 1482/3-1 (451810794) and SCHI 1482/6-1 (563909707). Training and environment code derived from the Neural MMO baselines (MIT); clean_pufferl.py copied from PufferLib 0.7 (MIT)."
+}

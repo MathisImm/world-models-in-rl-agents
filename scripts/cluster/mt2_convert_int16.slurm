@@ -9,14 +9,15 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
-#SBATCH --output=<CLUSTER_HOME>/logs/mt2/int16_%x_%j.log
+#SBATCH --output=../logs/mt2/int16_%x_%j.log
+# Logs: ../logs/mt2, relative to the submit directory (the checkout); create it before submitting.
 #SBATCH --export=NONE
 set -euo pipefail
 unset SLURM_EXPORT_ENV
 DIR=${1:?the episodes directory that holds pool/}
 [[ -d $DIR/pool ]] || { echo "ERROR: $DIR/pool missing" >&2; exit 1; }
-REPO=<CLUSTER_HOME>/rl-mt-repro-mt2
-source <WORK>/venvs/mt2/bin/activate
+REPO="${MT2_REPO:?set MT2_REPO to the repository checkout (in the cluster login profile: jobs run with --export=NONE)}"
+source "${MT2_VENV:?set MT2_VENV to the mt2 venv (in the cluster login profile: jobs run with --export=NONE)}/bin/activate"
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 cd "$REPO"
 echo "dir=$DIR host=$(hostname) commit=$(git describe --always --dirty) start=$(date -Iseconds)"

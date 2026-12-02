@@ -36,8 +36,7 @@ Never-seen control: on the same states (and the same recency and more-recent spl
 targets), the same interaction for the nearest water and foliage cells never in view so far ("unseen_water-food").
 An agent cannot remember those, so a non-zero control interaction reveals need-directed movement that does not need
 memory (map regularities the policy learned, e.g. water-rich regions); "remembered-unseen" is the difference.
-Place control: need also changes how agents move relative to ground they walked, whatever lies there (on sparse maps
-thirsty agents approach remembered water exactly as often as visited grass at the same distance). For each remembered
+Place control: need also changes how agents move relative to ground they walked, whatever lies there. For each remembered
 target, a matched place is taken on the same state: a cell the agent occupied, with no water or foliage tile within
 its 3x3 view (depleted or not), out of the current view, at a Manhattan distance within 1 of the target's, and last
 occupied no later than the target was last in view - so it is at least as old a memory. Among candidates the closest
@@ -57,8 +56,7 @@ cannot be memory-guided. A direct, novel route to a remembered cell is the cogni
 outbound path is route memory.
 
 eaten_foliage: memory of when food was taken. Foliage regrows with a constant chance per tick, so a cell the agent
-ate from long ago is likely to hold food again and one it ate from recently is not (m64 structured 63: still depleted
-72 % of the time 1-8 steps after eating, 7 % after 65-128). For every age t at which no foliage holding food is in
+ate from long ago is likely to hold food again and one it ate from recently is not. For every age t at which no foliage holding food is in
 view, take the nearest cell the agent ate from at most `recent_max` steps ago (R) and the nearest it ate from at least
 `old_min` steps ago (O), both out of view (a food rise at age s is credited to the foliage cell the agent stood on at
 s - 1; a rise off foliage raises), and follow the agent for `horizon` steps. States are grouped by food level (hungry
@@ -425,19 +423,16 @@ def excursions(traj, vitals, tiles, min_distance, margin, choice_every):
         home, bouts = homes[t]
         cheb = np.abs(traj - home).max(1)
         # A trip starts at the last age the home is in view before t_away and ends beside the home: on one of its four
-        # neighbours, where the agent drinks from it (drink_sites; 22 Nov 2026, before, back in view, which counted
-        # passing it diagonally as a return).
+        # neighbours, where the agent drinks from it (drink_sites).
         beside = np.abs(traj - home).sum(1) == 1
         if cheb[t] > VIEW_RADIUS:
             t += 1
             continue
         away = np.flatnonzero(cheb[t:] >= min_distance)
         t_away = t + int(away[0]) if len(away) else T
-        # The main water is the trip's at every age of it (23 Nov 2026). A drink before t_away that changes it - at
-        # another water, or one counted for two cells of one water body - restarts the search at that age with the new
-        # main water, also when the agent never gets min_distance from the old one; before, the trip kept the main water
-        # of the age the search started from, and the search stopped there. A trip is thus decided by the ages up to its
-        # t_away, as on_trip (collection/intervene.py) decides it on the life so far.
+        # The main water is the trip's at every age of it. A drink before t_away that changes it restarts the search
+        # at that age with the new main water, so a trip is decided by the ages up to its t_away, as on_trip
+        # (collection/intervene.py) decides it on the life so far.
         changed = [u for u in range(t + 1, t_away) if not np.array_equal(homes[u][0], home)]
         if changed:
             t = changed[0]
@@ -446,9 +441,8 @@ def excursions(traj, vitals, tiles, min_distance, margin, choice_every):
             break
         t0 = t_away - 1 - int(np.argmax(cheb[t:t_away][::-1] <= VIEW_RADIUS))  # last age with the home in view
         home_index = index[(int(home[0]), int(home[1]))]
-        # A drink at another water ends a trip from its start (22 Nov 2026; before, only from t_away): one before the
-        # agent is min_distance out ends it before it was ever that far, so there is no trip, and the search resumes
-        # there. The main water is therefore the same at every age of a trip.
+        # A drink at another water ends a trip from its start: one before the agent is min_distance out ends it
+        # before it was ever that far, so there is no trip, and the search resumes there. The main water is therefore the same at every age of a trip.
         elsewhere = [u for u in range(t0 + 1, t_away) if u in drink_cells and home_index not in drink_cells[u]]
         if elsewhere:
             t = elsewhere[0]
@@ -464,7 +458,7 @@ def excursions(traj, vitals, tiles, min_distance, margin, choice_every):
         if any(not np.array_equal(homes[u][0], home) for u in range(t0, end)):
             raise RuntimeError(f"trip from age {t0}: the main water {tuple(home)} changes before its end at {end}")
         # The turn: the last age at the largest walking (Manhattan) distance from the main water, after which the agent
-        # is never as far again on this trip (22 Nov 2026; before, the first age at the largest Chebyshev distance).
+        # is never as far again on this trip.
         manh = np.abs(traj[t0:end + 1] - home).sum(1)
         apex = t0 + len(manh) - 1 - int(np.argmax(manh[::-1]))
         d_apex = int(manh[apex - t0])

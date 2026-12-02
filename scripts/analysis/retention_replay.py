@@ -40,7 +40,7 @@ from rlmt_repro.collection.dynamics import edit_vectors
 from rlmt_repro.probing.episode_data import load_records
 
 # The replay runs in float64 numpy, the recorded states came from the float32 kernel: over 16-31 steps the two
-# differ by up to about 2e-4 (2026-10-04), while misaligned frames or a wrong initial state are off by 0.1 or more.
+# differ by up to about 2e-4, while misaligned frames or a wrong initial state are off by 0.1 or more.
 REPLAY_TOLERANCE = 1e-3
 ENCODE_CHUNK = 20000
 

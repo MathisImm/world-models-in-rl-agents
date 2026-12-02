@@ -26,7 +26,7 @@ def test_collection_purposes_and_table(tmp_path):
     assert pt.collection_purpose("seeds2000_509ef6e", "mt2_s64_structds_tiles0064_s3") == "Main results"
     assert pt.collection_purpose("trained2000_fa99519", "mt2_t1_orig_hard_h64_s1") == "Original maps (check)"
     assert pt.collection_purpose("hist32", "mt2_s64_unstr_tiles0256_s1") == "Density sweep"
-    assert pt.collection_purpose("hist32", "mt2_s64_unstr_regrow0250_s1") is None   # regrowth maps: recorded, not listed (26 Nov)
+    assert pt.collection_purpose("hist32", "mt2_s64_unstr_regrow0250_s1") is None   # regrowth maps: recorded, not listed
     assert pt.collection_purpose("probe_pilots", "pilot_m64_struct_tiles0063_s1") is None   # development, not listed
     with pytest.raises(SystemExit, match="no purpose"):
         pt.collection_purpose("somewhere_new", "mt2_s64_structds_tiles0064_s1")

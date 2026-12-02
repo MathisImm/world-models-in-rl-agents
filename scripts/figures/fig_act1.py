@@ -20,7 +20,7 @@ are drawn by figS_behaviour.py.
       network (balanced refit, refit_summary.bin_mean_gain, figdata_act1.common_bins), on B, structured 45 and
       unstructured 64 (hue), mean +- s.d. over three seeds (refit per map across its checkpoints, so its level at
       2,000 need not equal e's age-16 point, which is refitted across the 20 networks). 16 steps back and the
-      share of trips returned over training are in the supplement (11 Oct);
+      share of trips returned over training are in the supplement;
   (e) between maps: the 8-step offset beyond 8 views at ages 16, 32 and 64, within the bin of d's 8-step line (the bins
       with 100 test records in every network, from 2 tiles up; balanced refit across the 20 networks at 2,000), on B,
       structured 45 and unstructured 64 and 45 (hue), mean +- s.d. over five seeds (each map's share of trips returned
@@ -81,7 +81,7 @@ def control(ax, d, marker, dodge=1.0, ls="-"):
 
 
 def seeds(ax, d, colour, ls, label, marker="o", dodge=1.0):
-    """The mean +- s.d. over seeds of one target (the line carries the legend entry; no seed dots since 9 Oct). Targets of one network differ
+    """The mean +- s.d. over seeds of one target (the line carries the legend entry). Targets of one network differ
     by shade, line style and marker, never by hue: hue marks the network (panels d, e)."""
     ages = sorted(d.age.unique())
     mean = [d[d.age == a].gain.mean() for a in ages]
@@ -97,7 +97,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     st.setup()
     read = lambda f: pd.read_csv(os.path.join(args.data, f))
-    b, c, v, eg, f = (read(x) for x in ("b_age.csv", "c_bound.csv", "c_view.csv", "e_gain.csv", "f_env.csv"))   # survival over training: supplement (10 Oct)
+    b, c, v, eg, f = (read(x) for x in ("b_age.csv", "c_bound.csv", "c_view.csv", "e_gain.csv", "f_env.csv"))   # survival over training: supplement
     fig = plt.figure(figsize=(st.DOUBLE, 120 * st.MM))
     outer = fig.add_gridspec(2, 1, hspace=0.45, height_ratios=[1, 1.05], left=0.075, right=0.985, top=0.94,
                              bottom=0.09)
@@ -134,7 +134,7 @@ def main(argv=None):
     ax_b.tick_params(labelleft=False)
     st.panel_label(ax_b, "b", x=-0.08)   # no tick labels: the letter sits at the axis
     ax_c = fig.add_subplot(r1[3])
-    # each lag beyond the record of the views since then: 8 steps back beyond the last 8 views, 32 beyond 32 (11 Oct)
+    # each lag beyond the record of the views since then: 8 steps back beyond the last 8 views, 32 beyond 32
     matched = c[((c.target == "past_offset_8") & (c.baseline == "buffer8"))
                 | ((c.target == "past_offset_32") & (c.baseline == "buffer32"))]
     panel(ax_c, (("past_offset_8", "8 steps back", st.BLUE_RAMP[2], "o", 0.93),
@@ -145,12 +145,12 @@ def main(argv=None):
     ax_c.set_ylabel("gain beyond path views")   # the views of the last k steps, k the lag
     st.panel_label(ax_c, "c")
 
-    # row 2: d over training (8 steps back on three maps; 16 steps back and the returns in the supplement, 11 Oct), e
+    # row 2: d over training (8 steps back on three maps; 16 steps back and the returns in the supplement), e
     # between maps
     r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.6, 1])
     ax = fig.add_subplot(r2[0])
     TRAIN_MAPS = ("B", "s45", "u64", "u45")
-    LAG = ("past_offset_8", 16)   # the lag of c and e (11 Oct); 16 steps back over training is in the supplement
+    LAG = ("past_offset_8", 16)   # the lag of c and e; 16 steps back over training is in the supplement
 
     def mean_sd(ax_, g, col, ls="-"):
         """Mean +- s.d. over seeds; small dots mark the checkpoints measured (lines only connect them)."""
@@ -195,7 +195,7 @@ def main(argv=None):
                     color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, elinewidth=0.7, capsize=1.2, capthick=0.7,
                     label=NAMES[m])
     age_axis(ax, (16, 32, 64))
-    ax.set_ylim(-0.01, 0.3)   # its own range, d's tick spacing (11 Oct: a shared range compressed the split at 64)
+    ax.set_ylim(-0.01, 0.3)   # its own range, d's tick spacing (a shared range compressed the split at 64)
     ax.set_yticks([0, 0.1, 0.2, 0.3])
     ax.set_ylabel("gain beyond path views")
     ax.legend(handles=[Line2D([], [], color=st.MAP_COLOURS[m], lw=1.1, marker="o", ms=2.4, label=NAMES[m]) for m in MAPS],

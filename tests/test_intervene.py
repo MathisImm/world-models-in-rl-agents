@@ -822,8 +822,8 @@ def test_a_home_offset_edit_may_target_a_trip_and_an_oasis_departure_still_needs
         _validate(edit_target="water_offset", eligibility="oasis_departure")
     _validate(edit_target="home_offset", eligibility="home_trip")          # the interchange on a home trip
     _validate(edit_target="home_offset", eligibility="pre_return")         # the main-water fade at the turn home
-    _validate(edit_target="home_offset", eligibility="on_trip")            # the main-water fade on trips (22 Nov)
-    _validate(edit_target="home_offset", eligibility="trip_turn")          # the fade before a trip's turn (22 Nov)
+    _validate(edit_target="home_offset", eligibility="on_trip")            # the main-water fade on trips
+    _validate(edit_target="home_offset", eligibility="trip_turn")          # the fade before a trip's turn
     import inspect
     src = inspect.getsource(InterventionRollout)
     assert ('eligibility not in ("oasis_departure", "home_trip", "pre_return", "on_trip",\n'
@@ -848,7 +848,7 @@ def test_the_run_writes_every_episode_as_it_finishes_and_keeps_no_rows(tmp_path)
     from rlmt_repro.collection.intervene import InterventionRollout
 
     self = object.__new__(InterventionRollout)
-    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start, 22 Nov)
+    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start)
     self.fade_hold = None
     self.max_whitened = 10.0
     self.max_path_collinearity = None
@@ -885,7 +885,7 @@ def test_a_continuation_runs_only_the_remaining_episodes(tmp_path):
     from rlmt_repro.collection.intervene import InterventionRollout
 
     self = object.__new__(InterventionRollout)
-    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start, 22 Nov)
+    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start)
     self.fade_hold, self.max_whitened, self.max_path_collinearity = None, 10.0, None
     self.state_cov = self.state_mean = None
     self.require_approach, self.approach_margin, self.max_distance = False, 0.5, None
@@ -988,7 +988,7 @@ def test_the_row_records_eating_next_to_drinking():
     from rlmt_repro.collection.intervene import InterventionRollout
 
     self = object.__new__(InterventionRollout)
-    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start, 22 Nov)
+    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start)
     self.fade_hold = None
     self.max_whitened = 10.0
     self.max_path_collinearity = None
@@ -1045,7 +1045,7 @@ def test_the_natural_read_out_trace_is_one_array_per_tick_and_reaches_the_row():
     from rlmt_repro.collection.intervene import InterventionRollout
 
     self = object.__new__(InterventionRollout)
-    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start, 22 Nov)
+    self.eligibility = "nearest_water"   # read by run() and _row() (on_trip adds trip_start)
     self.fade_hold = None
     self.max_whitened = 10.0
     self.max_path_collinearity = None
@@ -1125,8 +1125,7 @@ def test_fade_arms_remove_a_graded_share_of_the_value_and_the_blind_arm_removes_
 
 
 def test_an_h_edit_is_steered_and_dosed_in_h_geometry():
-    """Until 2026-09-18 --edit-state h took the read-out and the covariance of c, so the axes, the whitened dose and
-    the placebo all came from the wrong tensor."""
+    """--edit-state h takes the read-out and the covariance of h for the axes, the whitened dose and the placebo."""
     import numpy as np
     import pytest
 
@@ -1332,7 +1331,7 @@ def test_a_shadow_fade_holds_a_level_relative_to_the_unedited_state():
 
     shadow, after, event = run("fade_000", None)
     assert np.allclose(after, shadow) and len(event["shadow_decoded"]) == 1
-    _, _, drifted = run("fade_000", np.zeros(d))          # recorded on the event, the run goes on (2026-10-07)
+    _, _, drifted = run("fade_000", np.zeros(d))          # recorded on the event, the run goes on
     assert drifted["shadow_gap_max"] > SHADOW_TOLERANCE and drifted["shadow_gap_step"] == 1
     # rounding on a large unit is not drift: the gap is relative to the unit's size (B seed 2 reaches |c| = 889)
     big = rng.standard_normal(d)
@@ -1366,7 +1365,7 @@ def test_a_shadow_fade_holds_a_level_relative_to_the_unedited_state():
 
 
 def test_a_held_body_ladder_keeps_its_level_change_against_the_shadow():
-    """Body events were never re-applied before 2026-10-06 (the hold list left out "body"). Held, a dose arm sets the
+    """Body events are re-applied over the hold. Held, a dose arm sets the
     read-out to the shadow's level plus the change delivered at the event, on h or c; marginal holds its drawn level;
     blind keeps the read-out on the shadow; sigma = 0 writes nothing and must track its shadow."""
     import numpy as np
@@ -1616,7 +1615,7 @@ def test_trip_turn_fires_lead_steps_before_the_turn_of_a_returned_trip_found_by_
 
 
 def test_trip_turn_never_draws_a_trip_whose_main_water_changed_on_the_way_out():
-    """A drink at another water ends a trip from its start (behaviour.excursions, 22 Nov): two visits beside the way
+    """A drink at another water ends a trip from its start (behaviour.excursions): two visits beside the way
     out make that water the main water, so there is no trip from the first one, only a later trip from the second."""
     import numpy as np
 

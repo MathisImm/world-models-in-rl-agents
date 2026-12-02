@@ -23,11 +23,16 @@ def init_wandb(args, resume=True):
     if args.no_track:
         return None
     assert args.wandb.project is not None, "Please set the wandb project in config.yaml"
-    assert args.wandb.entity is not None, "Please set the wandb entity in config.yaml"
+    # The entity is not stored in the configs (they are published); it comes from wandb.entity or WANDB_ENTITY, and
+    # tracking without either stops rather than logging to whichever account happens to be the default.
+    entity = args.wandb.entity or os.environ.get("WANDB_ENTITY")
+    if not entity:
+        raise SystemExit("Set the W&B entity: WANDB_ENTITY in the environment or wandb.entity in the config "
+                         "(or pass --wandb-mode disabled / --no-track).")
     wandb_kwargs = {
         "id": args.exp_name or wandb.util.generate_id(),
         "project": args.wandb.project,
-        "entity": args.wandb.entity,
+        "entity": entity,
         "config": {
             "cleanrl": args.train,
             "env": args.env,

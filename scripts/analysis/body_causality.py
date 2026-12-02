@@ -34,7 +34,7 @@ import numpy as np
 import pandas as pd
 
 _spec = importlib.util.spec_from_file_location(
-    "necessity", pathlib.Path(__file__).resolve().parent / "necessity.py")
+    "fade_stats", pathlib.Path(__file__).resolve().parent / "fade_stats.py")
 _nec = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_nec)
 partial_slopes = _nec.partial_slopes
@@ -131,7 +131,7 @@ def summarise(d, steps, rng, path, within=False):
 
 def contrasts(values, part, episodes, rng, base):
     """The largest dose and the blind arm (same write, read-out untouched) against sigma = 0, with episode intervals
-    (2026-10-07): the effect of moving the decoded level, and of writing that much without moving it."""
+   : the effect of moving the decoded level, and of writing that much without moving it."""
     arms = part.arm.to_numpy()
     top = max((a for a in set(arms) if a.startswith("sigma_")), key=lambda a: float(a[6:].replace("p", ".")))
     rows = []

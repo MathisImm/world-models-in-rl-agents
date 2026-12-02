@@ -124,7 +124,7 @@ def test_prereturn_pools_a_stopped_shard_and_its_continuation(tmp_path):
                   "replay_prefix_ok": [1, 1, 0]}).to_csv(a, index=False)
     pd.DataFrame({"run": ["r"], "ckp": [5000], "episode": [2], "arm": ["noop"], "replay_prefix_ok": [1]}).to_csv(b, index=False)
     pd.DataFrame({"run": ["r"], "ckp": [2000], "episode": [2], "arm": ["noop"], "replay_prefix_ok": [1]}).to_csv(c, index=False)
-    d = pr.pooled([str(a), str(b)])                        # the replay of the food event departed: left out (23 Nov)
+    d = pr.pooled([str(a), str(b)])                        # the replay of the food event departed: left out
     assert list(d.episode) == [0, 1, 2 + pr.POOL_STRIDE] and "food" not in set(d.arm)
     assert len(pr.pooled([str(a), str(b)], agreed_only=False)) == 4
     e, f = tmp_path / "e.csv", tmp_path / "f.csv"          # an empty design column (obs_patch: edit_target) is no clash

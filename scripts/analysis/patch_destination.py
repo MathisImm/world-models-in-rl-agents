@@ -6,7 +6,7 @@ Rows come from collection/intervene.py --experiment obs_patch: the pre-return pa
 --replay, prereturn.py) or the observation patch at any moment with a remembered water out of view (obs_patch.py;
 16 follow steps, so --steps up to 16). On the
 foliage variants a hunger patch (the arm named "food"; "treated" always patches water) makes agents get *less* close
-to their main foliage and eat less (2026-10-06), and they do not approach their main water either. This asks where
+to their main foliage and eat less, and they do not approach their main water either. This asks where
 they go instead. Per follow step k, the chosen arm against noop (episode intervals, prereturn.difference):
 
   * moves      - steps on which the agent changed cell (does it stop?);
@@ -22,7 +22,7 @@ they go instead. Per follow step k, the chosen arm against noop (episode interva
   * ate, drank - within the follow window.
 
 Reported overall and by the agent's true need at the event. --pool: the files are parts of one run (a shard stopped by
-the time limit and its continuation), analysed together as prereturn.py --pool does (2026-10-10).
+the time limit and its continuation), analysed together as prereturn.py --pool does.
 """
 import argparse
 import importlib.util

@@ -38,3 +38,26 @@ def test_init_wandb_resumes_by_explicit_id_without_a_resume_file(monkeypatch):
     assert captured["id"] == "pilot_x" and captured["resume"] == "allow" and captured["group"] == "g"
     train_helper.init_wandb(args, resume=False)
     assert captured["resume"] is None
+
+
+def test_init_wandb_takes_the_entity_from_the_environment_and_stops_without_one(monkeypatch):
+    from types import SimpleNamespace
+
+    import pytest
+
+    from rlmt_repro.training import train_helper
+
+    captured = {}
+    monkeypatch.setattr(train_helper.wandb, "init", lambda **kwargs: captured.update(kwargs) or "run")
+    args = SimpleNamespace(no_track=False, exp_name="pilot_x", wandb=SimpleNamespace(project="p", entity=None, group=None),
+                           train={}, env={}, agent="basic", policy={}, recurrent={}, reward_wrapper={}, syllabus=None)
+    monkeypatch.setenv("WANDB_ENTITY", "from_env")
+    train_helper.init_wandb(args)
+    assert captured["entity"] == "from_env"
+    args.wandb.entity = "from_config"
+    train_helper.init_wandb(args)
+    assert captured["entity"] == "from_config"
+    args.wandb.entity = None
+    monkeypatch.delenv("WANDB_ENTITY")
+    with pytest.raises(SystemExit, match="W&B entity"):
+        train_helper.init_wandb(args)

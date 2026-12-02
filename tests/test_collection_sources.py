@@ -45,6 +45,15 @@ def test_traces_through_readouts_continuations_and_labels(tmp_path):
     assert got == {("seeds2000_x", 2000): (2, True), ("trainlen_y", 25): (1, False), ("trainlen_y", 50): (1, False)}
 
 
+def test_a_job_writing_with_out_is_traced(tmp_path):
+    jobs = [f"sbatch x.slurm linear_readout --episodes-dir {POOL} --save-readout {W}/seeds2000_x/readouts/a_c.npz",
+            f"sbatch x.slurm agreement.py --pair s1 {W}/seeds2000_x/readouts/a_c.npz --out {W}/agree_4/agree.csv"]
+    used = [("appendix/act2/a_pool/raw/agree_4/agree.csv", False)]
+    assert cs.main(_setup(tmp_path, jobs, used, [("seeds2000_x", "mt2_a_s1", 2000)])) == 0
+    out = pd.read_csv(tmp_path / "out.csv")
+    assert [(r.root, r.update, r.files) for r in out.itertuples()] == [("seeds2000_x", 2000, 1)]
+
+
 def test_untraceable_files_fail_loudly(tmp_path):
     jobs = [f"sbatch x.slurm intervene --readout {W}/elsewhere/r.npz --out-csv {W}/interventions/f/a.csv"]
     used = [("main/act2/m/raw/interventions/f/a.csv", True), ("main/act2/m/raw/nobody/b.csv", True)]

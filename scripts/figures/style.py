@@ -1,4 +1,4 @@
-"""Shared figure style: palette, sizes and small helpers for the paper figures (2026-10-08).
+"""Shared figure style: palette, sizes and small helpers for the paper figures.
 
 Palette: the validated categorical slots of the dataviz reference palette, light mode (print), checked with
 validate_palette.js on all pairs (blue / aqua / red / violet: normal-vision floor 16.3; red-aqua CVD separation 6.9,
@@ -13,7 +13,7 @@ import os
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
-SURFACE = "#ffffff"   # white since 17 Oct: the figures sit on the white page (was #fcfcfb)
+SURFACE = "#ffffff"   # the figures sit on the white page
 INK = "#0b0b0b"
 INK2 = "#52514e"
 MUTED = "#898781"
@@ -21,7 +21,7 @@ GRID = "#e1e0d9"
 AXIS = "#c3c2b7"
 
 MAP_COLOURS = {"B": "#2a78d6", "s45": "#1baf7a", "u64": "#e34948", "u45": "#4a3aa7"}
-# Display names (11 Oct): the reference map "B" is structured 64, so the four maps read as structure x density; the
+# Display names: the reference map "B" is structured 64, so the four maps read as structure x density; the
 # internal label "B" stays in the data. Short forms for ticks and tight spots.
 MAP_NAMES = {"B": "structured 64", "s45": "structured 45", "u64": "unstructured 64", "u45": "unstructured 45"}
 MAP_SHORT = {"B": "s64", "s45": "s45", "u64": "u64", "u45": "u45"}

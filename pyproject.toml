@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "rlmt-repro"
 version = "0.1.0"
-description = "Clean reproduction package for RL-MT Neural MMO training, activation collection, and probing."
+description = "Code for the paper \"A minimal world model in a model-free agent\": Neural MMO training, recording, probes, state edits and the figures, tables and checked numbers."
 readme = "README.md"
 requires-python = "==3.10.*"
 license = { text = "MIT" }
-authors = [{ name = "RL-MT Authors" }]
+authors = [{ name = "Mathis Immertreu" }]
 # Pinned to the environment that trained and probed the published runs (conda environment "nmmo",
 # Python 3.10.18). Exceptions are marked. torch==2.7.1 from PyPI is the CUDA 12.6 build; for a CPU-only
-# install add the PyTorch CPU index (docs/reproduction.md, Installation).
+# install add the PyTorch CPU index (README, Install).
 dependencies = [
     "numpy==1.23.3",
     "torch==2.7.1",
@@ -41,12 +41,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest==7.3.0", "ruff"]
-# Only for curriculum_generation/task_encoder.py (not used by training, collection or probing).
-curriculum = ["transformers", "tqdm"]
 
 [project.scripts]
 rlmt-train = "rlmt_repro.training.train:main"
-rlmt-collect = "rlmt_repro.collection.collect:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

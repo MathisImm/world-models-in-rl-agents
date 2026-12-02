@@ -614,7 +614,7 @@ def run(args):
 
 
 def parse_args(argv=None):
-    p = argparse.ArgumentParser(description="Move-logit effect of the causal interventions, offline (plan P3d).")
+    p = argparse.ArgumentParser(description="Move-logit effect of the interventions, offline.")
     p.add_argument("--episodes-dir", required=True)
     p.add_argument("--config-path", required=True)
     p.add_argument("--checkpoint", required=True)

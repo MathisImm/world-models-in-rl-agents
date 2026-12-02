@@ -1,23 +1,18 @@
-"""Linear read-outs of the recurrent state, and whether a counterfactual value can be written into it (plan P3d).
+"""Linear read-outs of the recurrent state, fitted for the edits of collection/intervene.py.
 
-Steering tests whether the policy *reads* a quantity: install a false value in the state and see whether behaviour
-follows it. That needs a linear read-out y = W c + b, because the counterfactual edit is then the minimum-norm
+Per run, checkpoint and target, a ridge read-out y = W'x + b of the recorded state x (c or h; the L2 strength chosen on
+the map-grouped validation split) is fitted and scored on the test split: error, the constant predictor's error, R^2
+and, for offsets and positions, the share of directions within 45 degrees. --save-readout writes the weights and biases
+with the training states' covariance and mean, which the edits need.
 
-    c* = c + W^+ (y* - W c),
+It also sizes the edit that would install a counterfactual value (offsets turned by 90 degrees, levels moved to the
+other end of their range, positions swapped between records) along three sets of axes - the Euclidean minimum
+(pinv), the difference of means and the whitened axes S W, which give the smallest edit in standard deviations of the
+states - and reports how far each edit moves every other target's read-out (cross-talk).
 
-which changes the decoded value to y* and leaves everything orthogonal to W untouched. This module measures, per run
-and target, whether that is feasible at all:
-
-  * decoding quality of a ridge read-out on the map-grouped test split (error, the constant-predictor error and R^2;
-    for vector targets also the share of directions within 45 degrees),
-  * the size of the edit that installs a counterfactual value (offsets: rotated by 90 degrees; body state: swapped for
-    the opposite end of its range; position: the position of another record), as the median ||dc|| relative to the
-    spread of the state itself, and the share of edits beyond one standard deviation of that spread,
-  * cross-talk: how much the edit moves the decoded value of every *other* target, in units of that target's own
-    spread. Small cross-talk is what makes a steering result specific.
-
-Targets are the ones the causal experiments need: the remembered-resource offsets (world model), the body state (self
-model), the agent's position and the path-memory offset. Output: one CSV row per (target, metric).
+Targets: the offsets to the nearest remembered water and foliage (and, with --extra-targets home_water, to the main
+water), the 8-step path offset, the spawn offset, the position, and health, food and water. Output: one CSV row per
+(target, metric).
 """
 import argparse
 import csv
@@ -43,8 +38,8 @@ EXTRA_TARGETS = ("home_water",)  # opt-in: needs vitals and a drink rule every r
 
 
 def targets_of(records, map_size, map_center, extra=()):
-    """{name: (y, mask, kind)} for the targets the causal experiments need; kind drives the counterfactual. `extra`
-    adds opt-in targets from EXTRA_TARGETS."""
+    """{name: (y, mask, kind)} of every target; kind sets the counterfactual. `extra` adds opt-in targets from
+    EXTRA_TARGETS."""
     unknown = set(extra) - set(EXTRA_TARGETS)
     if unknown:
         raise ValueError(f"unknown extra targets {sorted(unknown)}; choose from {EXTRA_TARGETS}")
@@ -224,7 +219,7 @@ def evaluate(name, kind, y, mask, x, splits, readouts, rng):
 
 
 def parse_args(argv=None):
-    p = argparse.ArgumentParser(description="Linear read-outs and counterfactual-edit feasibility (plan P3d).")
+    p = argparse.ArgumentParser(description="Linear read-outs of the recurrent state and the size of edits along them.")
     p.add_argument("--episodes-dir", required=True)
     p.add_argument("--config-path", required=True)
     p.add_argument("--run-id", required=True)
@@ -237,8 +232,8 @@ def parse_args(argv=None):
     p.add_argument("--out-csv", required=True)
     p.add_argument("--extra-targets", default="", help=f"comma-separated opt-in targets from {EXTRA_TARGETS}")
     p.add_argument("--save-readout", default=None,
-                   help="npz for the fitted weights and biases (<target>_weights, <target>_bias), used by the "
-                        "counterfactual edits of collection/intervene.py")
+                   help="npz for the fitted weights and biases (<target>_weights, <target>_bias) and the state "
+                        "statistics, used by the edits of collection/intervene.py")
     return p.parse_args(argv)
 
 

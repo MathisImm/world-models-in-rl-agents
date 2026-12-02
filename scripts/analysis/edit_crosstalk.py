@@ -10,10 +10,10 @@ value of a by one unit runs along S W_a (W_a' S W_a)^-1. Applied to read-out b i
 so M near 0 means independent edits and near the identity means an edit of a is also an edit of b. Also the cosines of
 the principal angles between the two edit subspaces in the whitened metric (L' W, S = L L'). Unlike readout_overlap.py
 it refits nothing: it reads the read-outs the interventions actually steer along. The analysis behind the water-path
-overlap of 5 October (results tree X.7, II.2.d).
+overlap of 5 October.
 
 --pairs gives M for each edited:read pair, --cosine-pairs the principal cosines (unitless, so also for read-outs in
-other units, such as the position in cells). Writes <csv> (27 Nov 2026, the supplementary cross-talk table): run (the
+other units, such as the position in cells). Writes <csv> (the supplementary cross-talk table): run (the
 file name before "_readout"), kind (crosstalk: entry "<read axis><edited axis>", e.g. "xx", from M's rows and columns;
 cosine: entry "1", "2", largest first), edited, read, entry, value.
 """

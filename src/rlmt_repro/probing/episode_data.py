@@ -245,12 +245,9 @@ def tile_type_queries(records, map_size, map_center, queries_per_class, rng, str
     return queries
 
 
-# 16 and 32 need a collection made with --obs-history 32; history_input raises on a pool that kept fewer, which
-# is how an old pool refuses rather than silently returning a shorter buffer. The crossover where the state
-# overtakes the buffer landed exactly at 8, the only horizon ever stored, so it could not be told apart from the
-# storage limit.
+# 16 and 32 need a collection made with --obs-history 32; history_input raises on a pool that kept fewer.
 FRAME_STACKS = (2, 4, 8, 16, 32)
-# path2 (2026-10-04) is the recent heading: the displacement to the last two positions. While agents walk straight,
+# path2 is the recent heading: the displacement to the last two positions. While agents walk straight,
 # the offset to where they stood k steps ago is about k times the heading, so a state that only knows its heading
 # reads as path memory; c+path2 against c_shuffled+path2 separates the two.
 PATH_INPUTS = ("path32", "path32_vitals", "path32_spawn", "obs_hist8_path8", "obs_hist8_path32",
@@ -306,15 +303,13 @@ def history_input(records, name):
     return np.concatenate(parts, axis=1)
 
 
-# The X of an incremental probe is either a history input or one of the recorded frames. The frames matter for the
-# density ladder: its baseline is the *current* observation, and a ratio of two accuracies cannot say whether the
-# state adds anything once that baseline is strong, because the state contains the frame and the ratio floors at 1.
+# The X of an incremental probe is either a history input or one of the recorded frames.
 PLAIN_COMBINED = ("obs", "tile_obs", "enc_obs")
 # path32_spawn is everything the agent could know about where it is: its whole recent path and its origin. At young
 # ages path32 already spans the entire life, so "c adds nothing over this" would close the position question.
 RICH_COMBINED = ("path32_spawn",)
-# The frame buffers as X (2026-10-04): "the state matches a buffer of the right length" compared separately fitted
-# probes; whether the state adds anything beyond the buffer is c+obs_hist<k> against c_shuffled+obs_hist<k>.
+# The frame buffers as X: whether the state adds anything beyond the buffer is c+obs_hist<k> against
+# c_shuffled+obs_hist<k>.
 BUFFER_COMBINED = tuple(f"obs_hist{k}" for k in FRAME_STACKS)
 HEADING_COMBINED = ("path2",)
 COMBINED_INPUTS = ("c+path32", "c_shuffled+path32", "c+path32_vitals", "c_shuffled+path32_vitals",
@@ -347,9 +342,8 @@ PROJECTION_SEED = 4241
 def projected_input(records, name):
     """The state projected to `k` dimensions, so two runs of different width can be probed at equal input size.
 
-    Structured Big carries a 256-unit state where every other pilot has 64, and a probe reading four times the
-    width can do more regardless of what is encoded. Every cross-pilot comparison in the programme inherits that,
-    so the state has to be read at a matched size before any of them mean anything.
+    A probe reading a wider state can do more regardless of what is encoded, so runs of different width are compared
+    at a matched size.
 
     Two projections, because they fail differently. **pca** keeps the directions the state actually varies in, so
     it is the fair "same information, fewer dimensions" comparison - but it is fitted, and fitting it on the whole
@@ -375,7 +369,7 @@ def projected_input(records, name):
     return ((x - mean) @ vt[:k].T).astype(np.float32)
 
 
-# Width-matched incremental inputs (2026-10-05): a 256-unit state projected to k dimensions, joined to X, against
+# Width-matched incremental inputs: a 256-unit state projected to k dimensions, joined to X, against
 # the same projection shuffled within the split - so runs of different width are compared at equal probe input size.
 PROJECTED_COMBINED_PATTERN = re.compile(r"(c_(?:pca|rand)\d+)(_shuffled)?\+(.+)")
 COMBINABLE = ("path32", "path32_vitals", "obs_hist8_path32") + PLAIN_COMBINED + RICH_COMBINED + BUFFER_COMBINED \

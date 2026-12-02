@@ -1,4 +1,4 @@
-"""Collect one file per episode for the probes of the rerun programme.
+"""Collect one file per episode for the probes.
 
 Per episode, on the run's pool of probe maps (disjoint from the RL training maps; split into train, validation and
 test by map id afterwards with assign_split):
@@ -11,8 +11,8 @@ test by map id afterwards with assign_split):
       - death_tick (None when alive at the end of the episode) and censored flag, for held-out survival
       - sampled: m states at uniformly sampled ages (reservoir sampling over the life), each with age, row, col,
         observation, the last K observations (oldest first, zero-padded before spawn), tile observation, encoded
-        observation, encoded tiles, hidden and cell state; the three observations are int16 (since 2026-10-05,
-        exact: every value is checked; earlier pools hold int64)
+        observation, encoded tiles, hidden and cell state; the three observations are int16 (exact: every value is
+        checked)
       - final: the same record for the last step alive
       - fixed: the same record at every fixed age (steps since spawn) the agent reached, so agents can be
         compared at the same time since spawn regardless of how long they survived
@@ -93,7 +93,7 @@ def _record(tick, row, col, step, idx, tile_number, history_len):
     }
 
 
-OBS_FIELDS = ("obs", "obs_history", "tile_obs")   # integer observations, stored as int16 since 2026-10-05
+OBS_FIELDS = ("obs", "obs_history", "tile_obs")   # integer observations, stored as int16
 
 
 def exact_int16(t, name):

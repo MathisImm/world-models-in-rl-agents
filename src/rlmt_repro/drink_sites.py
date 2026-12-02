@@ -1,16 +1,12 @@
 """Where an agent drank and which water it treats as home: one rule for the probe targets and the rollout logging.
 
-NMMO restores water when the agent starts a step next to a water tile. In the recorded pilot collections every rise of
-the water level at age t has a water cell among the four neighbours of the position at age t - 1 (m64 structured 63,
-m64 unstructured 63 and sbig_long, about 250,000 rises; never only diagonally, never on the tile), so a drink is
-credited to those cells. Rises at most BOUT_GAP ages apart form one drinking bout, and a cell is credited once per bout.
+NMMO restores water when the agent starts a step next to a water tile: every rise of the water level at age t has a
+water cell among the four neighbours of the position at age t - 1, so a drink is credited to those cells. Rises at
+most BOUT_GAP ages apart form one drinking bout, and a cell is credited once per bout.
 
-  * home water: the cell with the most bouts so far (ties: the one used last, then row-major). Agents on dense
-    structured maps drink 86-89 % of their bouts at one of about three cells. At sampled states the home is the
-    nearest remembered water cell in 80 % (m64 structured 63), 78 % (m64 unstructured 63) and 92 % (sbig_long) of
-    records, and lies 90 degrees or more from it in 14 / 8 / 1.5 %;
+  * home water (the main water): the cell with the most bouts so far (ties: the one used last, then row-major);
   * last drink site: the cell of the latest drink, the nearest to the agent when several were next to it (ties
-    row-major); the same cell as the home in 86-93 % of sampled states on those pilots.
+    row-major).
 
 A rise without a neighbouring water cell raises: it would mean the vitals and positions are out of step.
 

@@ -8,13 +8,13 @@ Reads the output of matched_refit.py (one row per checkpoint, input, mode and di
     difference of the share of directions within 45 degrees. The test records of later checkpoints hold more short
     offsets, where the baseline is easy, so the pooled numbers mix that shift in;
   * the errors of c+X and c_shuffled+X within each bin of true distance, with the test records per bin - the
-    comparison to report (2026-10-05: within a bin the baseline is flat while c's error on long offsets doubles).
+    comparison to report (within a bin the baseline is flat while c's error on long offsets doubles).
 
 X is obs_hist8 for path offsets and obs for the spawn offset (as fitted by matched_refit.py).
 
 --by-map: for the refit across networks (matched_refit.py --pool LABEL=DIR with labels <map>_s<seed>), group the
 pools into maps and print, per bin of true distance, the within-bin gain 1 - e(c+X)/e(c_shuffled+X) and both errors
-as mean [min, max] over seeds - the map contrast at equal distance mix (2026-10-06, refit_maps2000).
+as mean [min, max] over seeds - the map contrast at equal distance mix.
 """
 import argparse
 

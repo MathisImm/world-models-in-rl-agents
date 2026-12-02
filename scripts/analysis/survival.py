@@ -15,7 +15,7 @@ product-limit estimator, so censored lives count as long as they are seen, and i
 
 with 95 % intervals from resampling whole episodes (--draws). The run and checkpoint come from the pool's directory
 name (<run>_<6-digit update>/pool). A life whose stored trajectory disagrees with its death tick, or an episode without
-the fields, stops the script (2026-10-09; asked for to report how long the agents of each network live).
+the fields, stops the script (asked for to report how long the agents of each network live).
 """
 import argparse
 import csv

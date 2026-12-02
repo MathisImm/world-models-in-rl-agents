@@ -16,7 +16,7 @@ covariance S, the metric the edits are sized in:
     the share LARGE's read-out decodes, per coordinate (1: it sees all of it); seen_rev_k the same the other way;
   * r2_small, r2_large: each read-out's test R^2 for the target, from its .csv, and n_train of each.
 
-Stops on a missing file, a missing target or a target fitted on a different input (30 Nov 2026).
+Stops on a missing file, a missing target or a target fitted on a different input.
 """
 import argparse
 import os

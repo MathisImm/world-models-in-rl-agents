@@ -5,7 +5,7 @@
                              [--items id,id,...] [--refresh] [--no-summaries] [--list-only]
 
 The manifest has one row per item: where it goes (section main|appendix, place act1..act3 or an appendix section),
-the results-tree node and claim it supports, the files (glob patterns relative to the cluster work directory, ';'
+the claim it supports, the files (glob patterns relative to the cluster work directory, ';'
 between patterns, ** allowed), files to exclude from them, the summary commands that produce the reported numbers
 (' ;; ' between commands) and a status (ready|pending). Only CSV, TXT, JSON and episode (.pt) files are collected, and
 an episode file only where a pattern names it (Fig. 1 draws single recorded lives); probe predictions (.npz), whole
@@ -20,7 +20,7 @@ command that fails stops the collection with the reason (no silent gaps). In sum
 directory run with this Python, {raw} the item's raw folder and {raw:<item>} another item's.
 A file already present with the cluster's size is not pulled again (unless --refresh); a missing or partly copied
 file is, and a broken connection is retried. Pending items are listed in MANIFEST.csv and skipped. --list-only checks the patterns and ownership and prints the files
-and bytes per item without pulling anything. (2026-10-08, results_skeleton.md "Paper results folder".)
+and bytes per item without pulling anything.
 """
 import argparse
 import csv
@@ -37,7 +37,7 @@ import time
 KEEP = (".csv", ".txt", ".json", ".pt")
 SECTIONS = ("main", "appendix")
 STATUSES = ("ready", "pending")
-COLUMNS = ["item", "section", "place", "tree", "claim", "files", "exclude", "summaries", "status"]
+COLUMNS = ["item", "section", "place", "claim", "files", "exclude", "summaries", "status"]
 
 
 def read_manifest(path):

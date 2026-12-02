@@ -1,4 +1,4 @@
-"""Verify a probe run before its collection is queued for deletion (plan D7: Mathis performs every deletion).
+"""Verify a probe run before its collection is queued for deletion (the script itself deletes nothing).
 
     python -m rlmt_repro.probing.verify_outputs --episodes-dir <.../pool> --probe-dir <probe out-dir> \
         --targets position --inputs c,h,obs --queue <deletion_queue.csv>
@@ -7,8 +7,8 @@ All checks must pass:
   * the collection is complete: as many episode files as its metadata declares;
   * every (target, input) fit has a results row with a finite headline metric on a non-empty test set;
   * every fit saved its test predictions.
-Then one row is appended to the queue CSV, with the columns of Paper/deletion_queue.csv: the collection directory, its
-size, the probe directory that replaces it and what was verified. Nothing is deleted. On any failure the script exits
+Then one row is appended to the queue CSV: the collection directory, its size, the probe directory that replaces it
+and what was verified. Nothing is deleted. On any failure the script exits
 non-zero and appends nothing.
 """
 import argparse

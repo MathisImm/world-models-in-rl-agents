@@ -1,9 +1,9 @@
 """Does the body state change how much the store *keeps*? And is it the forget gate that does it?
 
-SUPERSEDED by retention_replay.py (2026-10-04). Two defects: the recorded (h, c) are taken *after* the step that read
+SUPERSEDED by retention_replay.py. Two defects: the recorded (h, c) are taken *after* the step that read
 the recorded observation, so stepping them with that observation feeds it twice; and the "forget only" column is an
 identity of a peephole-free LSTM (a perturbation of c_prev reaches c only through f), so it reads 100 % by
-construction. Kept because its results are cited in the ledger with that caveat.
+construction.
 
     gating_retention.py --episodes-dir <pool> --checkpoint <model.pt> --readout <c.npz> [--variables ...]
 
@@ -20,7 +20,7 @@ This joins them at one state. Nothing is rolled out and no agents are compared.
   1. Take a recorded state (h, c) and perturb c along a variable's read-out axes by +/- eps.
   2. Run the agent's real LSTM step from that perturbed state, twice: once with the body value in the observation
      patched low, once patched high. The gain - how much of the perturbation survives the step - is the store's
-     retention, and the difference between the two runs is the *causal* effect of the body signal on it, with the
+     retention, and the difference between the two runs is the effect of the body signal on it, with the
      agent, the state, the age and the world all held fixed.
   3. Run it a third time with every gate's pre-activation taken from the low observation *except the forget
      gate's*. If that reproduces the full difference, the forget gate mediates it; if it does not, something else

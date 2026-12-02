@@ -18,7 +18,7 @@ Models
     probe that fails the path-plus-spawn control, kept for the old comparisons)
   * mlp_coord: the same MLP as a regression on the position coordinates as numbers (Huber loss on standardised
     coordinates, early stopping on validation distance, predictions rounded and clipped to the grid as ridge_coord's),
-    for position, spawn position and spawn offset only - the non-linear counterpart of ridge_coord (2026-10-08)
+    for position, spawn position and spawn offset only - the non-linear counterpart of ridge_coord
 
 Inputs are the recorded ones (episode_data.INPUTS) plus controls: "none" (an empty input, so the probe can only
 learn a constant, or for tile type the position prior of each cell), "agent_position" (the true position; for tile
@@ -94,7 +94,7 @@ def contains_target(target, inp):
     queried tile when it is in view)."""
     if target in ("hp", "food", "water"):
         # any part of a combined input (c+obs, c_shuffled+obs_hist8_path32_vitals, ...) that holds the bars or the
-        # levels counts; until 2026-10-04 combined inputs were never flagged
+        # levels counts
         parts = inp.split("+")
         # path _vitals carry food and water at past ages, not health
         return any(p in ("obs", "enc_obs") or p.startswith("obs_hist") or ("_vitals" in p and target != "hp")
@@ -137,12 +137,8 @@ AGE_BAND_SEED = 5651
 def restrict_to_age_band(split_labels, ages, low, high):
     """Relabel every record outside [low, high) "unused", in all three splits.
 
-    The density ladder is read as a ratio of the state read-out to the observation baselines, and that ratio falls
-    steeply with age - about 2.1 at ages 8-15 down to 0.8 past 128, where the baselines beat the state. Sparse rungs
-    hold two thirds of their records in the young bins against under a third on dense rungs, so a pooled comparison
-    is partly a comparison of who survived. Re-scoring a pooled fit inside a bin is not enough either: the probe was
-    still *fitted* on the pooled distribution, so the composition difference only moves from evaluation into
-    training. Confining both to one band removes it from both.
+    Runs differ in how many of their records come from young agents, and probe scores change with age, so a pooled
+    comparison is partly a comparison of who survived. Confining fitting and scoring to one band removes that.
     """
     if not low < high:
         raise ValueError(f"age band needs low < high, got [{low}, {high})")

@@ -1,34 +1,23 @@
-"""Fig. 4 (Act 3): the body steers what the agent does with its memory.
+"""Fig. 4: the body steers what the agent does with its memory.
 
     fig_act3.py --data <figdata/act3 from figdata_act3.py> --out <pdf>
 
-Layout of 12 October, mirroring Figs 2-3: the trained structured-64 agents at 2,000 in the top row, the same patch over
-training and across maps below, with retention. The design is in Fig. 1c and the Methods figure, so no schematic.
-Patches by shade, marker and line style (thirst: dark circles, solid; satiety: dark, dashed, open; hunger: light
-squares), maps by hue (as in Figs 2d-e and 3f), the food-patch control grey, means +- s.d. over five seeds, keys
-inside, no titles.
+The trained structured-64 agents at 2,000 in the top row, retention below. Patches by shade, marker and line style
+(thirst: dark circles, solid; satiety: dark, dashed, open; hunger: light squares), maps by hue (as in Figs 2 and 3),
+the food-patch control grey, means +- s.d. over five seeds, keys inside, no titles.
 
-  (a) observation patch (b until 15 Oct) at any moment with a remembered water out of view, held for 8 steps: per
-      arm (satiety shown to thirsty agents, thirst and hunger shown to fed agents, and the food value set high for thirsty agents as the
-      control, grey), the change in drinking and eating within the 8 patched steps against the noop replay of the same
-      event (obs_patch.summarise drank_8/ate_8, per-step consumption run of 12 Oct); within 4 and 16 steps and where
-      the agents go are in the supplement (b_obs.csv, b_move.csv);
-  (b) pre-return (15 Oct; a until then): at every follow step, the share of events that have reached the main
-      water (its cell among the four neighbours, where the agent drinks; first arrival, so agents that drink and leave do not pull it down) and that have drunk,
-      patched against unpatched, thirst 12 steps before the turn, x from the agent's own turn in its unpatched run,
-      the 16 patched steps shaded (prereturn.curves, a_arrival.csv; thirst 4 before, satiety and the distance curve of
-      13 Oct in the supplement);
-  (c) retention: the share of a perturbation of each memory kept over 8 steps at a low (needy) minus a high (sated)
-      body level, mean +- s.d. of the paired difference, by memory and body variable, the main water first (as Figs 2b
-      and 4a); the count of seed cells keeping more when needy is printed by figdata_act3.py (the nearest water, the
-      true level and both levels in full: supplement);
-  (d) across maps (15 Oct, b's measure): reached the main water by 4 steps after the turn, unpatched (open) and
-      patched (filled) mean +- s.d., thirst 12 steps before the turn as in b, on structured 64 and the three
-      neighbours (e_arrival_maps.csv); thirst 4 and satiety 4 before, closer at the turn, outward and the later steps
-      (e_maps.csv): supplement;
-  (e) retention of the 8-step path over training (15 Oct; wide, as Fig. 3d): water level, needy minus sated, on the
-      four maps at updates 25-2,000, mean +- s.d. over seeds 1-3 (the main water and the other memories over training,
-      the satiety patch over training: supplement).
+  (a) observation patch at any moment with a remembered water out of view, held for 8 steps: per arm, the change in
+      drinking and eating within the 8 patched steps against the noop replay of the same event (b_obs.csv);
+  (b) pre-return: at every follow step, the share of events that have reached the main water (first arrival) and
+      that have drunk, patched against unpatched, thirst 12 steps before the turn, x from the agent's own turn in its
+      unpatched run, the 16 patched steps shaded (a_arrival.csv);
+  (c) across maps: reached the main water and drunk from any water by 4 steps after the turn, unpatched (open) and
+      patched (filled), thirst 12 steps before the turn, on the four maps (e_arrival_maps.csv);
+  (d) retention: the share of a perturbation of each memory kept over 8 steps at a low (needy) minus a high (sated)
+      body level, paired within seed, by memory and body variable (e_retention.csv);
+  (e) retention of the 8-step path over training on the four maps, water level, needy minus sated, seeds 1-3
+      (f_retention_training.csv).
+Further series of these experiments are drawn in the supplement (figS_act3.py).
 """
 import argparse
 import os
@@ -92,7 +81,7 @@ def arrival_panel(ax, arr, lead, patch="thirst"):
 
 
 def map_pairs(ax, am, patch, lead, start=0.0, marker="o", offset=0.0, half=0.13, measure="reached"):
-    """Across maps (e_arrival_maps.csv): reached the main water (or, measure "drank", drunk from any water; 17 Oct) by
+    """Across maps (e_arrival_maps.csv): reached the main water (or, measure "drank", drunk from any water) by
     4 steps after the turn, unpatched (open) and patched (filled) side by side per map from x = start, mean +- s.d.
     over five seeds, maps by hue."""
     for i, m in enumerate(ARRIVAL_MAPS):
@@ -123,20 +112,19 @@ def main(argv=None):
     b, arr, r, am, rt = (read(x) for x in ("b_obs.csv", "a_arrival.csv", "e_retention.csv", "e_arrival_maps.csv",
                                             "f_retention_training.csv"))
     fig = plt.figure(figsize=(st.DOUBLE, 110 * st.MM))
-    # two row grids (18 Oct): the bottom row starts further right, room for d's memory labels left of its axis
+    # two row grids: the bottom row starts further right, room for d's memory labels left of its axis
     row_top = fig.add_gridspec(1, 1, left=0.075, right=0.975, top=0.95, bottom=0.61)[0]
     row_bottom = fig.add_gridspec(1, 1, left=0.155, right=0.975, top=0.44, bottom=0.1)[0]
-    # 18 Oct: one row per experiment - the patch on top (a observation patch, b pre-return, c pre-return across map
-    # types, next to b), retention below (d per memory, e over training, wide)
+    # the patches on top (a observation patch, b pre-return, c pre-return across map types), retention below (d per
+    # memory, e over training, wide)
     r1 = row_top.subgridspec(1, 3, wspace=0.62, width_ratios=[0.95, 1.05, 1])
     r2 = row_bottom.subgridspec(1, 2, wspace=0.3, width_ratios=[1, 1.6])
     key = lambda items: [Line2D([], [], color=c_, ls=l_, lw=1.1 if l_ != "none" else 0, marker=m_, ms=2.6,
                                 mfc=c_ if f_ else "white", mec=c_, label=n_) for n_, c_, m_, l_, f_ in items]
 
-    # b (a until 15 Oct): pre-return, every follow step - the share of events that have reached the main water (solid) and
-    # that have drunk (dashed), patched (dark) and unpatched (light), thirst 12 steps before the agent's own turn (the
-    # 4-before half moved to the supplement on 15 Oct: same pattern); x from that turn, the 16 patched steps shaded, 8
-    # after release. First passage, so agents that drink and leave do not pull the curve down
+    # b: pre-return, every follow step - the share of events that have reached the main water (solid) and that have
+    # drunk (dashed), patched (dark) and unpatched (light), thirst 12 steps before the agent's own turn; x from that
+    # turn, the 16 patched steps shaded, 8 after release. First passage, so agents that drink and leave do not pull the curve down
     ax = fig.add_subplot(r1[1])
     arrival_panel(ax, arr, 12)
     ax.set_ylabel("share of events (%)")
@@ -147,9 +135,9 @@ def main(argv=None):
               **{**LEG, "handlelength": 1.8})   # above the panel: every corner inside holds a curve; line styles left, colours right, each in the order the curves stack
     st.panel_label(ax, "b")
 
-    # a (b until 15 Oct): the observation patch at any moment, one column per arm: change in drinking (dark circles) and eating (light
+    # a: the observation patch at any moment, one column per arm: change in drinking (dark circles) and eating (light
     # squares) against the noop replay of the same event, in points; the food value set high for thirsty agents is the
-    # control (grey); within the 8 patched steps (drank_8, ate_8: per-step consumption, 13 Oct)
+    # control (grey); within the 8 patched steps (drank_8, ate_8: per-step consumption)
     ax = fig.add_subplot(r1[0])
     ARMS = (("thirsty\n→ sated", "obs_thirsty_shown95", "thirsty", "treated", None),   # true need, then the need shown
             ("sated\n→ thirsty", "obs_fed_shown10", "fed", "treated", None),
@@ -169,7 +157,7 @@ def main(argv=None):
               loc="lower right", **LEG)
     st.panel_label(ax, "a")
 
-    # d (c until 18 Oct): retention by body variable and memory - the share of a perturbation surviving 8 steps at the
+    # d: retention by body variable and memory - the share of a perturbation surviving 8 steps at the
     # low (needy) minus the high (sated) body level, paired within seed, mean +- s.d. over seeds; rows per memory and body
     ax = fig.add_subplot(r2[0])
     rows = [(body, target) for target, _ in MEMORIES for body in ("water", "food")]
@@ -195,10 +183,10 @@ def main(argv=None):
               loc="lower right", **LEG)
     st.panel_label(ax, "d", x=-0.45)
 
-    # c (d until 18 Oct; 17 Oct: both of b's measures): across map types, next to b, by 4 steps after the agent's own turn, the share that has
+    # c: across map types, next to b, by 4 steps after the agent's own turn, the share that has
     # reached the main water (circles, left pair) and that has drunk from any water (diamonds, right pair), unpatched
     # (open) and patched (filled), thirst 12 steps before the turn as in b; the unpatched share is what the patch acts
-    # on. Side by side per map so the two measures compare within a map (grouping by measure lost that, 17 Oct).
+    # on. Side by side per map so the two measures compare within a map.
     # Thirst 4 and satiety 4 before, and closer at the turn and outward: supplement
     ax = fig.add_subplot(r1[2])
     for measure, marker, dx in (("reached", "o", -0.2), ("drank", "D", 0.2)):
@@ -209,8 +197,8 @@ def main(argv=None):
     ax.set_ylim(0, 100)
     ax.set_xlabel("map type")
     ax.set_ylabel("share at 4 steps after the turn (%)", labelpad=2)
-    # measure and arm keys apart, each shown with two markers (23 Nov): a measure in both fills, an arm in both shapes,
-    # so no single symbol stands for both (a lone open circle read as 'reached' and 'unpatched', 16 Nov); "drank (any
+    # measure and arm keys apart, each shown with two markers: a measure in both fills, an arm in both shapes,
+    # so no single symbol stands for both (a lone open circle read as 'reached' and 'unpatched'); "drank (any
     # water)" as in b, since the diamonds are not drinks at the main water
     mk = lambda m_, f_: key([("", st.INK2, m_, "none", f_)])[0]
     pairs = [((mk("o", False), mk("o", True)), "reached main water"), ((mk("D", False), mk("D", True)), "drank (any water)"),
@@ -219,9 +207,9 @@ def main(argv=None):
               loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, columnspacing=1.0, **LEG)   # above, as b's
     st.panel_label(ax, "c")
 
-    # e (15 Oct): retention of the 8-step path over training (the trace of Acts 1-2), water level, needy minus sated, one
+    # e: retention of the 8-step path over training (the trace of Acts 1-2), water level, needy minus sated, one
     # line per map (hue, as in Fig. 2d), mean +- s.d. over seeds 1-3, the band and dots of Fig. 2d; wide, as Fig. 3d. The
-    # main water over training (e until 15 Oct, with this as f) is in the supplement's retention-over-training figure
+    # main water over training is in the supplement's retention-over-training figure
     RT_MAPS, RT_CKPS = ("B", "s45", "u64", "u45"), [25, 50, 100, 200, 400, 500, 750, 1000, 2000]
     ax = fig.add_subplot(r2[1])
     sub = rt[(rt.body == "water") & (rt.target == "past_offset_8")]

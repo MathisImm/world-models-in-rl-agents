@@ -6,7 +6,7 @@ check_claims.py after rounding the computed ones to the decimals typed, as a sor
 [-22, -8] agree). A function returns exactly the numbers the wrapped text contains, in any order: a range is [min, max],
 a count is [k] or [k, n] for "k of n". Sources are the figure data (figdata_act*.py), the supplement's generated CSVs
 (sample_tables.py, probe_tables.py) and, where nothing else holds the
-number, a probe round read through probe_summary. A missing file stops the check (2026-10-13).
+number, a probe round read through probe_summary. A missing file stops the check.
 """
 import functools
 import glob
@@ -43,6 +43,19 @@ def _replay_agreement(r):
     return d
 
 
+READOUT_POOL_PAIRS = {f"s{s}_{u}" for s in (1, 2, 3) for u in (200, 400, 1000)}
+
+
+def _readout_pool(r):
+    """readout_pool_agreement.csv: the read-outs of the 8-step path offset fitted on the 800- and the 2,400-episode
+    recordings of one network (structured 64, seeds 1-3, updates 200, 400 and 1,000; readout_pool_agreement.py)."""
+    d = _csv(r, "appendix/act2/a_readout_pool/raw/readout_pool_agreement_a64ef20/readout_pool_agreement.csv")
+    if set(d.pair) != READOUT_POOL_PAIRS or len(d) != len(READOUT_POOL_PAIRS) or set(d.target) != {"past_offset_8"}:
+        raise ValueError(f"readout_pool_agreement.csv: expected the nine pairs {sorted(READOUT_POOL_PAIRS)} of "
+                         f"past_offset_8, got {sorted(d.pair)}")
+    return d
+
+
 def rng(values, scale=1.0, absolute=False):
     """[min, max] of a series, scaled (points: 100) and optionally as magnitudes; refuses an empty series."""
     v = np.asarray(values, float) * scale
@@ -60,7 +73,7 @@ NEEDS3 = ("thirsty", "hungry", "fed")
 
 def _path_arm(r, arm):
     """Fig. 3b: forward progress per move in one arm (fade_000 intact, fade_100 removed), thirsty and hungry walking
-    agents, per seed (18 Oct: the fade reported against the intact agent, beside the blind write)."""
+    agents, per seed (the fade reported against the intact agent, beside the blind write)."""
     d = _act2(r, "b_path")
     v = d[(d.metric == "forward") & (d.arm == arm) & d.need.isin(["thirsty", "hungry"])].value
     if len(v) != 10:
@@ -69,7 +82,7 @@ def _path_arm(r, arm):
 
 
 def _home_first(r, need, k, arm):
-    """Fig. 3c (c_home_first_drink.csv, 19 Oct): the first drink within k follow steps taken at the main water, one arm
+    """Fig. 3c (c_home_first_drink.csv): the first drink within k follow steps taken at the main water, one arm
     per seed."""
     d = _act2(r, "c_home_first_drink")
     v = d[(d.need == need) & (d.step == k) & (d.arm == arm) & (d.metric == "drank_at_home")]
@@ -86,7 +99,7 @@ def _all_below(v):
 
 
 def _home_removed(r, table, metric, need, step=None):
-    """Supplementary Fig. S5a, b (27 Nov): fully removed minus intact (fade_100 - fade_000) per seed, one need; c_home
+    """Supplementary Fig. S5a, b: fully removed minus intact (fade_100 - fade_000) per seed, one need; c_home
     (drank, drinking from any water in the 16 follow steps) or c_home_arrival (reached by follow step `step`)."""
     d = _act2(r, table)
     d = d[(d.need == need) & (d.metric == metric) & d.arm.isin(["fade_000", "fade_100"])]
@@ -98,7 +111,6 @@ def _home_removed(r, table, metric, need, step=None):
     return p.fade_100 - p.fade_000
 
 
-# --- Supplement: the main-water fade at the turn home (II.2.h; figdata_prereturn_fade.py, 16 Nov) -------------------
 # --- Act 3 (figdata act3) -------------------------------------------------------------------------------------------
 def _obs(r, patch, need, metric, arm):
     d = _csv(r, "figdata/act3/b_obs.csv")
@@ -119,7 +131,7 @@ def _arrival(r, measure, arm, step, lead=12):
 
 def _retention_real_between(r):
     """Seed x body x memory cells where retention with the agent's own level fed in lies between the low and the high
-    level (18 Oct; moved from the Fig. 4 caption to the supplement)."""
+    level (moved from the Fig. 4 caption to the supplement)."""
     d = _csv(r, "figdata/act3/e_retention.csv")
     c = d[d.target.isin(["home_water", "nearest_foliage", "past_offset_8", "position"])]
     lo, hi = c[["gain_low", "gain_high"]].min(axis=1), c[["gain_low", "gain_high"]].max(axis=1)
@@ -174,7 +186,8 @@ def _table_means(r, run_map, baseline, target, ages):
 
 
 def _main_fig_withheld(r):
-    """Seed values of Fig. 1's probe panels (figdata_act1: b_age, c_bound, c_view) withheld, of all."""
+    """Seed values of Fig. 1's probe panels (figdata_act1: b_age, c_bound, c_view) withheld (the text: "No value ... is
+    withheld")."""
     spec = importlib.util.spec_from_file_location("figdata_act1", os.path.join(HERE, "..", "figures", "figdata_act1.py"))
     f = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(f)
@@ -182,7 +195,7 @@ def _main_fig_withheld(r):
     d = pd.concat([out[k][1](None) for k in ("b_age", "c_bound", "c_view")])
     if d.empty:
         raise ValueError("Fig. 1: no probe values")
-    return [int(d.gain.isna().sum()), len(d)]
+    return [int(d.gain.isna().sum())]
 
 
 def _table_withheld(r):
@@ -213,8 +226,8 @@ RETENTION_MEASURES = ("high_minus_low", "natural_high_minus_low", "donor_high_mi
 
 def _retention_measures_agree(r):
     """Seed x body x memory cells (horizon 8, the cells of Fig. 4e) where the perturbation, replacing the value by the
-    population mean and replacing it by another agent's value give high minus low of the same sign (25 Nov; from the
-    Fig. S6 source data since 26 Nov)."""
+    population mean and replacing it by another agent's value give high minus low of the same sign (from the
+    source data of the retention figure)."""
     d = _csv(r, "figdata/act3/e_retention.csv")
     c = d[d.target.isin(RETENTION_MEMORIES)]
     if c.duplicated(["seed", "body", "target"]).any():
@@ -224,7 +237,7 @@ def _retention_measures_agree(r):
     return [int(agree.sum()), len(c)]
 
 
-# The cells the supplement names as reversed (17 Nov): thirst on the main-water memory, seeds 2 and 4.
+# The cells the supplement names as reversed: thirst on the main-water memory, seeds 2 and 4.
 RETENTION_REVERSED = {("water", "home_water", 2), ("water", "home_water", 4)}
 
 
@@ -293,7 +306,7 @@ def _view(r, map_="B"):
 
 def _floor_drawn(r):
     """Memoryless control as Fig. 2a-c draw it, seed means per target and age: position, spawn offset, main water and
-    nearest foliage beyond the view (a, b), 8 and 32 steps back beyond the views of those steps (c) (17 Oct)."""
+    nearest foliage beyond the view (a, b), 8 and 32 steps back beyond the views of those steps (c)."""
     v = _view(r, "memoryless")
     v = v[v.target.isin(["position", "spawn_offset", "home_water", "nearest_foliage"])]
     c = _act1(r, "c_bound")
@@ -358,7 +371,7 @@ def _within(r, map_, target, ckp=None, peak=False):
 
 
 def _train_loss(r, maps=("B", "s45", "u64", "u45")):
-    """Share of each seed's peak of the 8-step offset (age 16, within bin) lost by 2,000, on the four maps (17 Oct)."""
+    """Share of each seed's peak of the 8-step offset (age 16, within bin) lost by 2,000, on the four maps."""
     out = []
     for m in maps:
         peak, d = _within(r, m, "past_offset_8", peak=True), _act1(r, "e_gain")
@@ -370,7 +383,7 @@ def _train_loss(r, maps=("B", "s45", "u64", "u45")):
 
 
 def _train_peak_ckp(r, maps=("B", "s45", "u64", "u45")):
-    """The checkpoint of each seed's peak of the 8-step offset (age 16, within bin), on the four maps (17 Oct)."""
+    """The checkpoint of each seed's peak of the 8-step offset (age 16, within bin), on the four maps."""
     d = _act1(r, "e_gain")
     d = d[d["map"].isin(maps) & (d.target == "past_offset_8") & (d.ckp > 0) & (d.ckp <= 2000)]
     return d.loc[d.groupby(["map", "seed"]).gain.idxmax(), "ckp"]
@@ -561,7 +574,7 @@ def _ladder_file(r, name):
     """A held body ladder of seed 1 (a_act3_body body_held_858ae4e), summarised as body_causality.py does (rng(0))."""
     import contextlib
     import io
-    bc, nec = _module("body_causality"), _module("necessity")
+    bc, nec = _module("body_causality"), _module("fade_stats")
     path = os.path.join(r, "appendix", "act3", "a_act3_body", "raw", "interventions", "body_held_858ae4e", name)
     with contextlib.redirect_stdout(io.StringIO()):
         d = nec.shadow_drift(pd.read_csv(path), None, path)
@@ -762,7 +775,7 @@ CLAIMS = {
     "a3.arrive.reached16.treated": (A3, "thirst 12 before, at the main water by 4 steps after the turn, patched, %",
                                     lambda r: rng(_arrival(r, "reached", "treated", 16), 100)),
     "a3.arrive.reached16.noop": (A3, "the same, unpatched", lambda r: rng(_arrival(r, "reached", "noop", 16), 100)),
-    # Supplementary Fig. S6e (27 Nov): the first drink taken at another water than the trip's main water, 12 steps after
+    # Supplementary Fig. S6e: the first drink taken at another water than the trip's main water, 12 steps after
     # the turn (follow step 24), drank minus drank_at_home
     "a3.arrive.elsewhere24.treated": (A3, "thirst 12 before, first drink at another water by 12 steps after the turn, "
                                       "patched, %", lambda r: rng(_arrival(r, "drank", "treated", 24)
@@ -794,6 +807,13 @@ CLAIMS = {
     "m.replay.agreed": (M, "pre-return events whose replay agreed with the unpatched run up to the patch, % per run",
                         lambda r: rng(_replay_agreement(r).agreed_share, 100)),
     # supplement
+    "s.readout.pool.cos": (S, "read-outs of the path offset on the 800- and 2,400-episode recordings of one network "
+                           "(structured 64, seeds 1-3, updates 200-1,000): both principal cosines, range",
+                           lambda r: rng(_readout_pool(r)[["cos1", "cos2"]].to_numpy().ravel())),
+    "s.readout.pool.seen": (S, "the same pairs: share of an edit made with one read-out that the other decodes, both "
+                            "ways and both coordinates, %, range",
+                            lambda r: rng(_readout_pool(r)[["seen_1", "seen_2", "seen_rev_1", "seen_rev_2"]]
+                                          .to_numpy().ravel(), 100)),
     "s.sweep.p32.age64": (S, "seed 1 at 5,000, 32 steps back beyond 32 views at age 64, the four map types",
                           lambda r: rng(_sweep5000(r, "past_offset_32", 64))),
     "s.refit.within45.peak": (S, "directions within 45 degrees at 8-12 tiles, straight paths, state + 8 views: the "
@@ -850,7 +870,7 @@ CLAIMS = {
                          lambda r: _obs5000(r, "obs_fed_shown10")),
     "s.obs5000.satiety": (S, "the same, thirsty agents shown satiety", lambda r: _obs5000(r, "obs_thirsty_shown95")),
     "s.gates.water": (S, "gate pre-activation change, root-mean-square over units in each unit's sd over the recorded "
-                         "states (27 Nov), water raised from its 10th to 90th percentile, every gate and seed",
+                         "states, water raised from its 10th to 90th percentile, every gate and seed",
                       lambda r: rng(_gates(r, "water", "each").per_unit)),
     "s.gates.food": (S, "the same, food", lambda r: rng(_gates(r, "food", "each").per_unit)),
     "s.gates.health": (S, "the same, health", lambda r: rng(_gates(r, "hp", "each").per_unit)),
@@ -905,7 +925,7 @@ CLAIMS = {
                             "64-256: the largest seed mean", lambda r: [max(
         v for t in ("past_offset_32", "nearest_water", "home_water")
         for v in _table_means(r, "structds_tiles0064", "buffer32", t, [64, 128, 256]))]),
-    "s.withheld.main": (S, "seed values of Fig. 1's probe panels withheld, of all", _main_fig_withheld),
+    "s.withheld.main": (S, "seed values of the main figures' probe panels withheld", _main_fig_withheld),
     "s.control.max_above": (S, "largest error of a reported shuffled control above the constant predictor, %",
                             lambda r: [100 * (_table_seed_values(r).dropna(subset=["gain"]).ratio.max() - 1)]),
     "s.control.median_below": (S, "median error of the reported shuffled controls below the constant predictor, %",
@@ -934,49 +954,3 @@ for _i, (_t, _a, _part, _base) in enumerate(MLP_ROWS):
             CLAIMS[f"s.mlp.{_t}.{_a}.{_tag}.{_col}"] = (
                 S, f"B at 2,000, {_tag} probe, {_t} at age {_a} beyond {_base}: {_column}, mean over seeds",
                 lambda r, a=(_part, _t, _a, _base, _model, _column): _probe_cell(r, *a))
-
-# Each claim's node in the results tree (Paper/methods_notes/ledger/progress.json): the longest matching key prefix.
-# check_claims.py --tree refuses a claim without a node, or a node the tree does not have.
-TREE = {
-    "a1.returns": "I.4.c", "a1.efficiency": "I.4.c",
-    "a1.life": "I.4.g", "a1.floor": "I.4.c",
-    "a1.spawnoff": "I.1.c",
-   
-   
-    "a1.home": "I.2.e", "a1.foliage": "I.2.d",
-    "a1.train.loss": "I.5", "a1.train.peak": "I.5",   # four maps, 17 Oct
-   
-    "a1.train.life": "I.4.g",
-    "a1.train.death": "I.5.e", "a1.train.roam": "I.5.e", "a1.train.routine": "I.5.e",
-    "a1.env": "I.1.h", "a1.width": "L2.3.a",
-   
-   
-    "a2.path": "II.1.d", "a2.rot": "II.1.e",
-    "a2.maps": "II.6", "a2.edit": "II.3.e",
-    "a2.home": "II.2.f",
-   
-    "a3.obs": "III.2.d", "a3.arrive": "III.1.g", "a3.arrival": "III.1.h",
-    "a3.hunger.outward16": "III.2.d", "a3.retention": "R.11",
-    "s.sweep": "I.2.b", "s.mlp": "R.1", "s.bound": "I.2.a",
-   
-    "s.refit": "I.5.a", "s.original": "L2.6",
-    "s.width": "L2.4", "s.width.512": "L2.3",
-    "s.edit5000": "II.3.b", "s.edit.hard": "II.3.c", "s.path.arms": "II.6", "s.readout": "R.13",
-    "s.pretrain": "L2.5.b", "s.gates": "III.5.d", "s.xtalk": "II.2.d", "s.obs5000": "III.1.b", "s.obstrain": "III.1.b", "s.ladder": "III.5.c", "s.ladder5000": "III.5.b",
-    "s.param.broken_control": "I.1.d", "s.param.mlp_control": "I.1.d", "s.param.min_records": "I.1.d", "s.withheld": "I.1.d",
-    "s.control": "I.1.d", "s.tables": "I.1.d", "s.posctl": "I.1.d", "s.param.ladder_dose": "III.5.c",
-   
-    "m.limit": "R.6",
-    "m.shadow": "R.6",
-    "m.replay": "III.1.g",
-}
-
-
-def tree_node(key):
-    """The node of a claim: the longest TREE prefix of its key (a prefix ends at a dot or the key's end)."""
-    best = None
-    for prefix, node in TREE.items():
-        if (key == prefix or key.startswith(prefix + ".") or key.startswith(prefix)) and \
-                (best is None or len(prefix) > len(best[0])):
-            best = (prefix, node)
-    return best[1] if best else None

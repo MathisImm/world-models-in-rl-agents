@@ -341,7 +341,7 @@ def test_excursions_describe_trips_and_score_choices_prospectively():
     tr = trips[0]
     assert tr["outcome"] == "returned" and (tr["home_row"], tr["home_col"]) == (4, 5)
     # the turn: (6, 17) at age 14, one tile farther than (5, 17) in walking distance (Manhattan 14 against 13; both 12
-    # in Chebyshev, where the first of them was the turn before 22 Nov); home last in view at (5, 6), age 2
+    # in Chebyshev); home last in view at (5, 6), age 2
     assert tr["apex"] == 14 and tr["apex_distance"] == 12 and tr["start"] == 2
     assert tr["return_steps"] == tr["end"] - 14 and tr["retrace_share"] < 0.2 and tr["novel_share"] > 0.8
     # choice states: (4, 11) out of view and at least 2 closer than home; the agent then goes home first
@@ -373,8 +373,8 @@ def test_excursions_describe_trips_and_score_choices_prospectively():
 
 
 def test_a_trip_takes_the_main_water_of_its_start():
-    """A drink that changes the main water before the agent is 4 tiles out restarts the search with the new main water
-    (23 Nov 2026): the trip's main water is the main water at every age of it."""
+    """A drink that changes the main water before the agent is 4 tiles out restarts the search with the new main water:
+    the trip's main water is the main water at every age of it."""
     import numpy as np
 
     from rlmt_repro.probing.behaviour import WATER, _home_track, excursions

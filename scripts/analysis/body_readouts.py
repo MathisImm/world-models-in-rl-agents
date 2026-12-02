@@ -9,7 +9,7 @@ read-out on the map-grouped test split (error, the error of a constant predictor
 read-out (<run>_readout_c.csv, <run>_readout_h.csv). This script gathers the body rows of those files for the read-outs
 the experiments at 2,000 used, one per map and seed, for the stored state c and the output h. The body levels are part of
 every observation, so a good read-out is expected; the table shows how well they decode from the state, not memory
-(15 Oct 2026; 26 Nov: the water read-out of c is the one the body ladders write along). Every map needs seeds 1-5 for both states and every body variable, otherwise the script stops.
+(the water read-out of c is the one the body ladders write along). Every map needs seeds 1-5 for both states and every body variable, otherwise the script stops.
 """
 import argparse
 import glob

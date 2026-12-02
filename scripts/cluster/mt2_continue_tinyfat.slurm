@@ -5,10 +5,11 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=16G
-#SBATCH --output=<CLUSTER_HOME>/logs/mt2/intervene_%x_%j.log
+#SBATCH --output=../logs/mt2/intervene_%x_%j.log
+# Logs: ../logs/mt2, relative to the submit directory (the checkout); create it before submitting.
 #SBATCH --export=NONE
 #
-# A continuation queued while the first intervention job still runs (2026-10-09). Submit it with
+# A continuation queued while the first intervention job still runs. Submit it with
 # --dependency=afterany:<first job>; the first argument is that job's log, the rest are its own intervene arguments:
 #
 #   sbatch.tinyfat --dependency=afterany:<id> --job-name=<name>_cont scripts/cluster/mt2_continue_tinyfat.slurm \
@@ -29,8 +30,8 @@ for arg in "$@"; do
     esac
 done
 
-REPO=<CLUSTER_HOME>/rl-mt-repro-mt2
-source <WORK>/venvs/mt2/bin/activate
+REPO="${MT2_REPO:?set MT2_REPO to the repository checkout (in the cluster login profile: jobs run with --export=NONE)}"
+source "${MT2_VENV:?set MT2_VENV to the mt2 venv (in the cluster login profile: jobs run with --export=NONE)}/bin/activate"
 export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
 cd "$REPO"
 echo "host=$(hostname) cpus=$SLURM_CPUS_PER_TASK commit=$(git describe --always --dirty) start=$(date -Iseconds)"

@@ -2,9 +2,9 @@
 
     figdata_act1.py --results <Paper/paper_results> --out-dir <dir> (--all | --only <file>,...) --workers N
 
-The command line of figdata_units.py (22 Nov); nothing here draws, so --workers has no effect.
+The command line of figdata_units.py; nothing here draws, so --workers has no effect.
 
-Reads the items of rl-mt-repro/paper/results_manifest.csv (m1_memory_B, m1_memoryless, m1_returns, m1_training,
+Reads the items of paper/results_manifest.csv (m1_memory_B, m1_memoryless, m1_returns, m1_training,
 m1_environment, a6_training_u64) through the analysis scripts' own functions and writes one CSV per panel:
 
   b_age.csv        gain of c beyond the frame, position family, per seed and age, B and the memoryless control
@@ -14,12 +14,12 @@ m1_environment, a6_training_u64) through the analysis scripts' own functions and
   d_returns.csv    trip outcomes per seed, B and the memoryless control (excursion summaries), and the median life
                    (metric median_life, survival.py; a5_survival)
   e_gain.csv       over training, the within-bin gain averaged with equal weight per distance bin (balanced refit,
-                   refit_summary.bin_mean_gain; per-bin refit since 11 Oct) over the bins with 100 test records at every checkpoint of every
+                   refit_summary.bin_mean_gain) over the bins with 100 test records at every checkpoint of every
                    network compared, from 2 tiles up (common_bins), for the 8-step offset at age 16 and the 16-step offset at age 32,
                    per checkpoint and seed, B, structured 45 and unstructured 64
   e_returns.csv    share of trips returning to the main water per checkpoint and seed, B, structured 45 and
-                   unstructured 64 (the supplement since 11 Oct)
-  e_survival.csv   median life and the share alive at age 64 per checkpoint and seed, the four maps, seeds 1-3 (17 Oct)
+                   unstructured 64 (the supplement)
+  e_survival.csv   median life and the share alive at age 64 per checkpoint and seed, the four maps, seeds 1-3
                    (survival.py, Kaplan-Meier; a5_survival)
   e_direction.csv  the share of predictions within 45 degrees of the true direction, 16 steps back at age 32 on straight
                    paths with an 8-12-tile true offset, c with the last 8 views against its shuffled control, per
@@ -28,7 +28,7 @@ m1_environment, a6_training_u64) through the analysis scripts' own functions and
                    bins common to all 20 networks at every age (common_bins, the rule of e_gain), per network, four
                    maps, from the per-bin refit across the networks on d's edges; and the share of trips returned
                    per network (stated in the text)
-Every file a panel needs must exist; a missing one stops the script (2026-10-08).
+Every file a panel needs must exist; a missing one stops the script.
 """
 import glob
 import importlib.util
@@ -53,7 +53,7 @@ def _module(name):
 
 
 ps, bc, rs = _module("probe_summary"), _module("behaviour_curve"), _module("refit_summary")
-B_REFIT = "matched_refit_B_full_b63cb9e"   # B seeds 1-3 over every checkpoint from update 0 (9 Oct; replaces 3f98818)
+B_REFIT = "matched_refit_B_full_b63cb9e"   # B seeds 1-3 over every checkpoint from update 0 (replaces 3f98818)
 SEED = re.compile(r"_s(\d+)(_\d{6})?$")
 MAPS = {"structds_tiles0064": "B", "structds_tiles0045": "s45", "unstr_tiles0064": "u64", "unstr_tiles0045": "u45",
         "structds_tiles0064_nomem": "memoryless"}
@@ -89,7 +89,7 @@ def gains(root, part, baseline, folder=None):
 EDGE = 2   # bins below 2 tiles are an edge effect of a probe fitted across distances (negative gains; figS_act1 c)
 
 
-MODE = "per_bin"   # Fig. 2d-e (11 Oct): one probe per bin, so the gain within a bin does not depend on the distance mix
+MODE = "per_bin"   # Fig. 2d-e: one probe per bin, so the gain within a bin does not depend on the distance mix
 
 
 def common_bins(tables, x):
@@ -175,7 +175,7 @@ def outputs(R):
         d = d[d.metric.isin(["share_returned", "efficiency", "retrace_share", "share_ended"])]
         d = d.assign(map=d["map"].map({"structds_tiles0064": "B", "structds_tiles0064_nomem": "memoryless"}),
                      per_life=d.n / d.n_lives)
-        sv = item(R, "appendix", "A5_returns", "a5_survival")   # the median life, the third measure of Fig. S3 (26 Nov)
+        sv = item(R, "appendix", "A5_returns", "a5_survival")   # the median life, the third measure of Fig. S3
         life = pd.concat([pd.read_csv(f) for f in files(os.path.join(sv, "survival_3ed9a90", "B2000.csv"))
                           + files(os.path.join(sv, "survival_3ed9a90", "memoryless2000.csv"))])
         life[["map", "seed"]] = life.run.apply(lambda r: pd.Series(run_map(r)))
@@ -210,7 +210,7 @@ def outputs(R):
             raise SystemExit("unexpected map in the training excursions")
         return curve[["map", "seed", "ckp", "value", "ci_low", "ci_high"]]
 
-    def e_direction():   # Fig. S4d: the direction share, which ridge shrinkage cannot produce (26 Nov)
+    def e_direction():   # Fig. S4d: the direction share, which ridge shrinkage cannot produce
         tl = item(R, "appendix", "A6_training", "a6_training")
         d = pd.read_csv(files(os.path.join(tl, "trainlen_B_dba2c7b", "matched_82e9f7d", "path.csv"))[0])
         d = d[(d.target == "past_offset_16") & (d.age == 32) & (d.bin == "8-12") & (d.path == "straight")
@@ -221,7 +221,7 @@ def outputs(R):
 
     def e_survival():   # survival along the same training trajectories
         sv = item(R, "appendix", "A5_returns", "a5_survival")
-        # B and unstructured 64 from the 9 Oct run, structured 45 and unstructured 45 from the 17 Oct run (seeds 1-3 each)
+        # B and unstructured 64 from survival_3ed9a90, structured 45 and unstructured 45 from survival_2fc3e9c (seeds 1-3)
         surv = pd.concat([pd.read_csv(f) for f in files(os.path.join(sv, "survival_3ed9a90", "trainlen_*_s?.csv"), 6)
                           + files(os.path.join(sv, "survival_2fc3e9c", "trainlen_*_s?.csv"), 6)])
         surv[["map", "seed"]] = surv.run.apply(lambda r: pd.Series(run_map(r)))

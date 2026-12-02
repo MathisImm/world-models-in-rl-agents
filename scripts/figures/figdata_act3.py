@@ -1,41 +1,31 @@
-"""The numbers drawn in Fig. 4 (Act 3), as tidy CSVs, from the collected paper results.
+"""The numbers drawn in Fig. 4 and its supplementary figures, as tidy CSVs, from the collected paper results.
 
     figdata_act3.py --results <Paper/paper_results> --out-dir <dir> (--all | --only <file>,...) --workers N
 
-Each output is built from units with their own generators (figdata_units.py, 22 Nov), so one file can be rebuilt alone
-and the intervals do not depend on what else is built.
-
-Through the analysis scripts' own functions:
-  b_obs.csv        observation patch on B at 2,000: drinking and eating change (treated and food arm against noop)
-                   and the unpatched rates, per seed, for fed agents shown thirst and thirsty agents shown satiety
-                   (obs_patch.summarise); since 13 Oct from the rerun with per-step consumption (obs_consumption_f97ef5e,
-                   same collection seeds, so the same events), within 4, 8 (the patched steps) and 16 steps (drank_k,
-                   ate_k), next to the old "within the 16 followed steps" (drank, ate)
+Each output is built from units with their own generators (figdata_units.py), so one file can be rebuilt alone and the
+intervals do not depend on what else is built. Through the analysis scripts' own functions:
+  b_obs.csv        observation patch on structured 64 at 2,000: drinking and eating change (treated and food arm
+                   against noop) and the unpatched rates, per seed, for fed agents shown thirst and thirsty agents shown
+                   satiety (obs_patch.summarise), within 4, 8 (the patched steps) and 16 steps (drank_k, ate_k) and
+                   within the 16 followed steps (drank, ate)
   b_move.csv       where each arm of that observation patch sends the agent (treated: the water value; food: the food
                    value), against noop at 8 and 16 steps, per seed (patch_destination.table; closer_own is the
                    remembered water out of view that makes the event eligible, closer_home the main water)
   e_retention.csv  retention at horizon 8 per seed, body and memory: the share surviving at the low, the true and the
-                   high body level, and high minus low (retention replay); the main water (home_water, retention_home_
-                   2b49264, 13 Oct) with the memories of retention_seeds_37bdc8e
+                   high body level, and high minus low (retention replay), with the main water
   f_retention_training.csv  the same over training on the four maps, seeds 1-3, updates 25-2,000
-                   (retention_training_maps_45cb2dd; 13 Oct)
   d_training.csv   thirst 12 steps before the turn over training (200, 400, 1,000, 2,000), five seeds: closer to the
                    main water at 8 steps and drinking, treated minus noop (prereturn.summarise)
-  e_arrival_maps.csv  Fig. 4d since 15 Oct: thirst 4 and 12 steps before the turn on the four maps, by 4 steps
-                   after the turn (follow step lead + 4) the share that has reached the main water and (17 Oct) that has drunk from any water (column measure),
-                   treated, noop and their difference, per map, lead and seed; column patch: thirst, and satiety 4
-                   before the turn on the same maps and seeds; from the reruns with per-step consumption (17 Oct)
-  a_arrival.csv    the same events at every follow step 1-24 (Fig. 4a since 15 Oct): the share per arm that has reached
-                   the main water, drunk, drunk first at the main water and eaten (prereturn.curves), per seed and lead;
-                   thirst 12 and 4 and (17 Oct) satiety 4 steps before the turn
+  e_arrival_maps.csv  thirst 12 steps before the turn on the four maps: by 4 steps after the turn (follow step lead + 4)
+                   the share that has reached the main water and that has drunk from any water (column measure),
+                   treated, noop and their difference, per map and seed
+  a_arrival.csv    thirst 12 steps before the turn at every follow step 1-24: the share per arm that has reached the
+                   main water, drunk, drunk first at the main water and eaten (prereturn.curves), per seed
+  a_arrival_lead4.csv  the same for thirst and satiety 4 steps before the turn
   e_obs_training.csv  the observation patch over training on the four maps, seeds 1-3, updates 25-2,000: drinking and
-                   eating within 4, 8 and 16 steps, treated and food against noop (obs_patch.summarise within; 14 Oct)
-26 Nov: c_prereturn, d_where and e_maps, read by nothing the paper reports, are no longer written.
-27 Nov: a_arrival and e_arrival_maps come from the patches on trips (prereturn_trip_6f46848, --eligibility trip_turn;
-III.1.j): one returned trip per agent and episode, the patch L steps before its turn, scored against the trip's main
-water.
-28 Nov: d_training too, from the training check on trips (prereturn_trip_training_f347357) and, at 2,000, Fig. 4b's run.
-Missing files stop the script (2026-10-08).
+                   eating within 4, 8 and 16 steps, treated and food against noop (obs_patch.summarise)
+The pre-return patches act on trips (--eligibility trip_turn): one returned trip per agent and episode, the patch L
+steps before its turn, scored against the trip's main water. Missing files stop the script.
 """
 import glob
 import importlib.util
@@ -62,8 +52,8 @@ def _module(name):
 
 
 op, pr, pd_ = _module("obs_patch"), _module("prereturn"), _module("patch_destination")
-STEPS = [1, 2, 4, 6, 8, 12, 16, 24]   # 1 (13 Oct): Fig. 4a's first measured step after the patch starts
-ARRIVAL_STEPS = 24   # a_arrival (15 Oct): every follow step of the pre-return consumption run
+STEPS = [1, 2, 4, 6, 8, 12, 16, 24]   # follow steps after the patch starts
+ARRIVAL_STEPS = 24   # a_arrival: every follow step
 MAP_TAGS = {"structds_tiles0064": "B", "structds_tiles0045": "s45", "unstr_tiles0064": "u64", "unstr_tiles0045": "u45"}
 DRAWS = 2000
 
@@ -75,13 +65,13 @@ def one(pattern):
     return found[0]
 
 
-# --- units: one analysis call on one run each, with its own generator (figdata_units, 22 Nov) ---------------------
+# --- units: one analysis call on one run each, with its own generator (figdata_units) ------------------------------
 def load(paths, loader):
     """A run's events: one CSV read as it is ("csv") or shards and continuations pooled (prereturn.pooled)."""
     if loader == "csv":
         if len(paths) != 1:
             raise SystemExit(f"loader csv reads one file, got {len(paths)}")
-        return pr.agreed(pd.read_csv(paths[0]), paths[0])   # of a replayed run, the events that agreed (23 Nov)
+        return pr.agreed(pd.read_csv(paths[0]), paths[0])   # of a replayed run, the events that agreed
     if loader == "pooled":
         return pr.pooled(paths)
     raise SystemExit(f"unknown loader {loader!r}")
@@ -115,18 +105,12 @@ def outputs(R):
         key = (kind,) + tuple(rel(p) for p in paths) + tuple(f"{k}={v!r}" for k, v in sorted(kw.items()))
         return Unit(key, fn, paths=list(paths), **kw)
 
-    iv = lambda item: os.path.join(R, "main", "act3", item, "raw", "interventions", "trained2000_fa99519")
-    for item in ("m3_prereturn",):   # the observation patch: m3_obs_consumption_2000 since 13 Oct
-        if not os.path.isdir(iv(item)):
-            raise SystemExit(f"{iv(item)} missing: collect it first")
     obs_dir = os.path.join(R, "main", "act3", "m3_obs_consumption_2000", "raw", "interventions", "obs_consumption_f97ef5e")
     if not os.path.isdir(obs_dir):
         raise SystemExit(f"{obs_dir} missing: collect m3_obs_consumption_2000 first")
     with_parts = lambda main_: [main_] + sorted(glob.glob(main_[:-4] + "_from*.csv"))   # continued shards, pooled
     chk = os.path.join(R, "appendix", "act3", "a_act3_checks", "raw", "interventions")
-    # the pre-return patches on trips (27 Nov; III.1.j): thirst 12 and 4 and satiety 4 before the turn, four maps, five
-    # seeds, one folder; before, the turn was one per life (prereturn_consumption_2b49264, _satiety_faddb0c,
-    # _maps_b21ca1f, prereturn_u45_1075982)
+    # the pre-return patches on trips: thirst 12 and 4 and satiety 4 before the turn, four maps, five seeds
     pt = os.path.join(R, "main", "act3", "m3_prereturn_trip", "raw", "interventions", "prereturn_trip_6f46848")
     ot = os.path.join(R, "main", "act3", "m3_obs_training_maps", "raw", "interventions", "obs_consumption_f97ef5e")
 
@@ -137,13 +121,13 @@ def outputs(R):
         for need, name in (("fed", "obs_fed_shown10"), ("thirsty", "obs_thirsty_shown95")):
             path = [one(os.path.join(obs_dir, f"{run}_{name}.csv"))]
             obs.append((dict(seed=s, patch=name, need=need), unit("obs", u_obs, path)))
-            # b (12 Oct): where every arm of the observation patch sends the agent, treated (the water value) and food
+            # where every arm of the observation patch sends the agent, treated (the water value) and food
             for arm in ("treated", "food"):
                 move.append((dict(seed=s, patch=name, need=need, arm=arm),
                              unit("destination", u_dest, path, loader="csv", arm=arm, steps=(8, 16))))
 
-    # d (12 Oct; on trips since 28 Nov): thirst 12 steps before the turn over training, five seeds at 200, 400, 1,000
-    # and 2,000; 2,000 is Fig. 4b's run (pt), the earlier checkpoints the training check on trips
+    # d: thirst 12 steps before the turn over training, five seeds at 200, 400, 1,000 and 2,000 (2,000 is the main
+    # run, pt; the earlier checkpoints the training check on trips)
     tt = os.path.join(chk, "prereturn_trip_training_f347357")
     if not os.path.isdir(tt):
         raise SystemExit(f"{tt} missing: collect a_act3_checks first")
@@ -154,18 +138,16 @@ def outputs(R):
             path = with_parts(one(os.path.join(pt if ckp == 2000 else tt, f"{run}_water_thirst_lead12.csv")))
             train.append((dict(seed=s, ckp=ckp), unit("prereturn", u_pre, path, loader="csv", steps=(8,), within=False)))
 
-    # a_arrival (14 Oct): the pre-return patches at every follow step, structured 64 (on trips since 27 Nov)
-    arrival = []
+    # the pre-return patches at every follow step, structured 64: thirst 12 before (main figure) in a_arrival, thirst
+    # and satiety 4 before (supplement) in a_arrival_lead4, so that the main figure reads only the files it draws
+    arrival, arrival4 = [], []
     for s in range(1, 6):
-        for name in ("water_thirst_lead12", "water_thirst_lead4"):
+        for name, rows in (("water_thirst_lead12", arrival), ("water_thirst_lead4", arrival4),
+                           ("water_satiety_lead4", arrival4)):
             paths = with_parts(one(os.path.join(pt, f"mt2_s64_structds_tiles0064_s{s}_002000_{name}.csv")))
-            arrival.append((dict(seed=s, patch=name, lead=int(name.rsplit("lead", 1)[1])),
-                            unit("curves", u_curves, paths)))
-    for s in range(1, 6):
-        paths = with_parts(one(os.path.join(pt, f"mt2_s64_structds_tiles0064_s{s}_002000_water_satiety_lead4.csv")))
-        arrival.append((dict(seed=s, patch="water_satiety_lead4", lead=4), unit("curves", u_curves, paths)))
+            rows.append((dict(seed=s, patch=name, lead=int(name.rsplit("lead", 1)[1])), unit("curves", u_curves, paths)))
 
-    # e_obs_training (14 Oct): the observation patch over training on the four maps, seeds 1-3, updates 25-2,000
+    # e_obs_training: the observation patch over training on the four maps, seeds 1-3, updates 25-2,000
     otr = []
     for tag, label in MAP_TAGS.items():
         for ckp in (25, 50, 100, 200, 400, 1000, 2000):
@@ -174,11 +156,10 @@ def outputs(R):
                     path = [one(os.path.join(obs_dir if ckp == 2000 else ot, f"mt2_s64_{tag}_s{s}_{ckp:06d}_{name}.csv"))]
                     otr.append((dict(map=label, ckp=ckp, seed=s, patch=name, need=need), unit("obs", u_obs, path)))
 
-    # e_arrival_maps (15 Oct, Fig. 4d; 17 Oct: both measures of Fig. 4b): reached the main water and drunk from any
-    # water by 4 steps after the agent's own turn (follow step lead + 4), treated against noop, per map, patch and seed
+    # e_arrival_maps: reached the main water and drunk from any water by 4 steps after the agent's own turn (follow
+    # step lead + 4), treated against noop, per map, patch and seed
     arr_maps = []
-    for name, patch, lead in (("water_thirst_lead12", "thirst", 12), ("water_thirst_lead4", "thirst", 4),
-                              ("water_satiety_lead4", "satiety", 4)):
+    for name, patch, lead in (("water_thirst_lead12", "thirst", 12),):
         for label, base in (("B", "structds_tiles0064"), ("s45", "structds_tiles0045"), ("u64", "unstr_tiles0064"),
                             ("u45", "unstr_tiles0045")):
             for s in range(1, 6):
@@ -217,6 +198,7 @@ def outputs(R):
         "f_retention_training": ([], lambda r: retention_training(R)),
         "d_training": (us(train), d_training),
         "a_arrival": (us(arrival), lambda r: pd.concat(tagged(r, arrival))),
+        "a_arrival_lead4": (us(arrival4), lambda r: pd.concat(tagged(r, arrival4))),
         "e_obs_training": (us(otr), e_obs_training),
         "e_arrival_maps": (us(arr_maps), lambda r: pd.concat(tagged(r, arr_maps))),
     }
@@ -231,7 +213,7 @@ RETENTION_MEASURES = ["natural_high_minus_low", "donor_high_minus_low"]
 
 def retention(R):
     """e_retention: horizon 8, five seeds of B and the main water (no draws here: the intervals are retention.py's),
-    with the two further measures of the body effect (26 Nov)."""
+    with the two further measures of the body effect."""
     ret = sorted(glob.glob(os.path.join(R, "main", "act3", "m3_retention", "raw", "retention_seeds_37bdc8e", "*.csv")))
     if len(ret) != 5:
         raise SystemExit(f"expected five retention files, found {len(ret)}")
@@ -247,12 +229,12 @@ def retention(R):
         cells = r[r.target.isin([water, "nearest_foliage", "past_offset_8", "position"])]
         print(f"retention, {water} with the other three memories: needy keeps more in "
               f"{int((cells.gain_low > cells.gain_high).sum())} of {len(cells)} seed x body x memory cells")
-    return r[RETENTION_COLS + RETENTION_MEASURES]   # 26 Nov: the two further measures the supplement counts
+    return r[RETENTION_COLS + RETENTION_MEASURES]
 
 
 def retention_training(R):
-    """f_retention_training (13 Oct): retention over training on the four maps, seeds 1-3, updates 25-2,000
-    (21 Nov: updates 500 and 750 from fill_500_750_1e21be6, same protocol)."""
+    """f_retention_training: retention over training on the four maps, seeds 1-3, updates 25-2,000 (500 and 750 from
+    fill_500_750_1e21be6, same protocol)."""
     rtm = os.path.join(R, "main", "act3", "m3_retention_training_maps", "raw")
     rt = sorted(glob.glob(os.path.join(rtm, "retention_training_maps_45cb2dd", "*_age16.csv"))
                 + glob.glob(os.path.join(rtm, "fill_500_750_1e21be6", "retention", "*_age16.csv")))

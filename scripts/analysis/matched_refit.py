@@ -17,7 +17,7 @@ reads saved predictions and has exactly this problem). Two refits remove it:
     fewer records per fit. Bins with fewer than MIN_FIT train records are left out.
 
 --pool LABEL=DIR (repeatable) replaces --root/--run/--checkpoints: the same refits across different networks, e.g.
-the five seeds of B against those of unstructured 64 at update 2,000 (2026-10-06), so every network's probe is fitted
+the five seeds of B against those of unstructured 64 at update 2,000, so every network's probe is fitted
 on the same distance mix and a map difference cannot come from one map's agents making shorter trips. The labels
 take the place of the checkpoints in the output ("ckp" column); all pools must share the map geometry of
 --config-path.

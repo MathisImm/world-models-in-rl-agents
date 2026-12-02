@@ -5,8 +5,8 @@
 #
 # <cpus> is passed as --cpus-per-task to every job, so partitions with smaller nodes (broadwell256: 24 cores) can be used.
 #
-# Collection and position probe use the stage-A settings. verify_outputs appends each verified collection to
-# <out_root>/deletion_queue.csv; nothing is deleted (plan D7, Mathis deletes). Refuses to start when a collection or
+# Collection and position probe use the prototype sweep's settings. verify_outputs appends each verified collection
+# to <out_root>/deletion_queue.csv; nothing is deleted. Refuses to start when a collection or
 # probe directory already exists. Run from the repository checkout on the TinyFat frontend.
 set -euo pipefail
 RUN=${1:?run id}; CFG=${2:?config}; RUNS=${3:?training runs directory}; ROOT=${4:?out root}

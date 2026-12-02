@@ -4,8 +4,8 @@
 
 Per age and stratum (how far the home water lies from the spawn cell), the gain of c+obs over c_shuffled+obs in
 accuracy per coordinate of the spawn position, with its episode interval and the records, one column per pool. A spawn
-code keeps its gain where home is far from spawn; a home code loses it there. Behind results tree I.3 at 2,000.
---tex writes the same cells as the supplement's strata table (13 Oct; strata without records left empty).
+code keeps its gain where home is far from spawn; a home code loses it there.
+--tex writes the same cells as the supplement's strata table (strata without records left empty).
 """
 import argparse
 import importlib.util

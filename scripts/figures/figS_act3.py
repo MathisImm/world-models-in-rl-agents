@@ -1,18 +1,17 @@
-"""Supplementary figures for Act 3: what left Fig. 4, in full (13 October; the supplement shows every series cut from
-a main figure).
+"""Supplementary figures for Act 3: the series of Fig. 4's experiments that the main figure leaves out.
 
     figS_act3.py --data <figdata/act3 from figdata_act3.py> --out <pdf> --out-training <pdf>
 
 Drawn from the same figure data as Fig. 4 (figdata_act3.py), in its style (thirst dark and solid, satiety dashed and
 open, leads by marker, maps by hue, mean +- s.d. over seeds).
 
---out, structured 64 at 2,000 (26 Nov: the former step figure merged in, panels nobody cites dropped):
+--out, structured 64 at 2,000 (the former step figure merged in, panels nobody cites dropped):
   (a, b) the observation patch at any moment: change in drinking (a) and eating (b) within 4, 8 and 16 steps of the
       patch start, per arm (b_obs.csv; Fig. 4a draws 8);
   (c) where the observation patch sends the agent at 16 steps: outward, closer to the remembered water that made the
       event eligible, closer to the main water, per arm (b_move.csv);
   (d) thirst 12 steps before the turn over training, closer to the main water at 8 steps (d_training.csv);
-  (e, 27 Nov) Fig. 4b's events: the share whose first drink was taken at another water than the trip's main water, at
+  (e) Fig. 4b's events: the share whose first drink was taken at another water than the trip's main water, at
       every follow step, patched and unpatched (a_arrival.csv: drank - drank_at_home);
   (f, g) thirst (f) and satiety (g) patched 4 steps before the turn, as Fig. 4b: reached the main water and drunk from
       any water at every follow step, patched and unpatched (a_arrival.csv);
@@ -21,7 +20,7 @@ open, leads by marker, maps by hue, mean +- s.d. over seeds).
   (i) retention per seed: needy minus sated share kept over 8 steps for the four memories of Fig. 4d and both
       body variables (e_retention.csv; Fig. 4d draws the mean over seeds).
 --out-training, over training on the four maps, seeds 1-3: (a) retention (f_retention_training.csv), every memory and
-both body variables, needy minus sated (Fig. 4e draws the 8-step path for the water level); (b, 26 Nov) the observation
+both body variables, needy minus sated (Fig. 4e draws the 8-step path for the water level); (b) the observation
 patch of Fig. 4a, thirsty agents shown satiety: drinking within the 8 patched steps against the unpatched run
 (e_obs_training.csv).
 """
@@ -43,9 +42,9 @@ ARMS = (("sated\n(thirsty)", "obs_thirsty_shown95", "thirsty", "treated", None),
         ("control\n(thirsty)", "obs_thirsty_shown95", "thirsty", "food", st.CONTROL))
 WINDOWS = ((4, st.BLUE_RAMP[1]), (8, st.BLUE_RAMP[3]), (16, st.BLUE_RAMP[4]))
 MEMORIES = (("home_water", "main water"), ("nearest_foliage", "remembered foliage"), ("past_offset_8", "8-step path"),
-            ("position", "position"))   # the four of Fig. 4d and of the retention counts (26 Nov: nearest water out)
+            ("position", "position"))   # the four of Fig. 4d and of the retention counts (nearest water out)
 TRAIN_MAPS = ("B", "s45", "u64", "u45")
-TRAIN_CKPS = [25, 50, 100, 200, 400, 500, 750, 1000, 2000]   # retention (500 and 750 filled 21 Nov)
+TRAIN_CKPS = [25, 50, 100, 200, 400, 500, 750, 1000, 2000]   # retention
 OBS_CKPS = [25, 50, 100, 200, 400, 1000, 2000]                 # the observation patch over training
 # diverging: needy keeps more (blue) against sated keeps more (red), a grey midpoint
 DIVERGING = LinearSegmentedColormap.from_list("needy_sated", [st.MAP_COLOURS["u64"], "#ecebe6", st.BLUE_RAMP[3]])
@@ -68,7 +67,7 @@ def by_arm(ax, values, ylabel):
 def elsewhere_panel(ax, arr, lead=12):
     """Fig. 4b's events (a_arrival.csv): the share whose first drink within the follow steps was taken at another water
     than the trip's main water (drank minus drank_at_home), patched (dark) and unpatched (light), mean +- s.d. over
-    the five seeds, x from the unpatched turn, the 16 patched steps shaded (27 Nov)."""
+    the five seeds, x from the unpatched turn, the 16 patched steps shaded."""
     sub = arr[arr.patch == f"water_thirst_lead{lead}"]
     if sorted(sub.step.unique()) != list(range(1, 25)):
         raise SystemExit(f"a_arrival thirst {lead}: steps {sorted(sub.step.unique())}, expected 1-24")
@@ -98,6 +97,7 @@ def main(argv=None):
     b, mv, r, rt, dt, arr, ot = (read(x) for x in ("b_obs.csv", "b_move.csv", "e_retention.csv",
                                                    "f_retention_training.csv", "d_training.csv", "a_arrival.csv",
                                                    "e_obs_training.csv"))
+    arr4 = read("a_arrival_lead4.csv")   # f, g
     bc = pd.read_csv(os.path.join(args.textdata, "body_c_steps.csv"))
     key = lambda items: [Line2D([], [], color=c_, ls=l_, lw=1.1 if l_ != "none" else 0, marker=m_, ms=2.6,
                                 mfc=c_ if f_ else "white", mec=c_, label=n_) for n_, c_, m_, l_, f_ in items]
@@ -147,7 +147,7 @@ def main(argv=None):
     ckps = [200, 400, 1000, 2000]
     sub = dt[dt.measure == "closer_8"]
     groups = {k: need_five(sub[sub.ckp == k].minus_noop.to_numpy(), f"d_training {k}") for k in ckps}
-    for k in ckps:   # the seeds (28 Nov: the text says which are not closer at 200)
+    for k in ckps:   # the seeds (the text says which are not closer at 200)
         ax.scatter([k] * 5, groups[k], s=3, marker="o", facecolor="none", edgecolor=st.MAP_COLOURS["B"],
                    linewidth=0.4, alpha=0.6, zorder=2)
     ax.errorbar(ckps, [np.mean(groups[k]) for k in ckps], yerr=[np.std(groups[k], ddof=1) for k in ckps],
@@ -161,7 +161,7 @@ def main(argv=None):
     ax.set_xlabel("training update")
     ax.set_ylabel("closer to the main water at\n8 steps, thirst 12 before (tiles)")
     st.panel_label(ax, "d")
-    # e (27 Nov): Fig. 4b's events, the first drink taken at another water than the trip's main water
+    # e: Fig. 4b's events, the first drink taken at another water than the trip's main water
     ax = fig.add_subplot(r2[1])
     elsewhere_panel(ax, arr)
     ax.set_ylabel("first drink at another water (%)")
@@ -174,7 +174,7 @@ def main(argv=None):
     # f, g: thirst and satiety patched 4 steps before the turn, at every follow step, as Fig. 4b
     for slot, (patch, letter) in enumerate((("thirst", "f"), ("satiety", "g"))):
         ax = fig.add_subplot(r2[2 + slot])
-        arrival_panel(ax, arr, 4, **({} if patch == "thirst" else {"patch": "satiety"}))
+        arrival_panel(ax, arr4, 4, **({} if patch == "thirst" else {"patch": "satiety"}))
         ax.set_ylabel("share of events (%)")
         ax.set_xlabel("steps from the unpatched turn")
         ax.text(0.0, 1.02, f"{patch}, 4 before the turn", transform=ax.transAxes, fontsize=6, color=st.INK,
@@ -196,7 +196,7 @@ def main(argv=None):
                 v = need_five(v * 100, f"body_c_steps {metric} {k} {arm}")
                 x = i + dx + 0.3 * (j - 0.5)
                 ax.scatter([x] * len(v), v, s=3, marker=mk, facecolor="none", edgecolor=col if fill else st.CONTROL,
-                           linewidth=0.4, alpha=0.6, zorder=2)   # the seeds (26 Nov: the text gives their range)
+                           linewidth=0.4, alpha=0.6, zorder=2)   # the seeds (the text gives their range)
                 ebar(ax, x, v, col if fill else st.CONTROL, mk, fill)
     ax.axhline(0, color=st.AXIS, lw=0.6)
     ax.set_xticks([0, 1, 2])
@@ -240,7 +240,7 @@ def main(argv=None):
     cb.ax.tick_params(labelsize=5.4, length=0)
     cb.outline.set_visible(False)
     cb.set_label("kept over 8 steps, needy − sated", fontsize=5.6)
-    st.panel_label(ax, "i", x=-0.25, y=1.12)   # just left of the row labels (29 Nov; -0.42 floated in the gap)
+    st.panel_label(ax, "i", x=-0.25, y=1.12)   # just left of the row labels (-0.42 floated in the gap)
     st.save(fig, args.out)
     print(f"wrote {args.out}")
 

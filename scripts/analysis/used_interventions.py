@@ -9,13 +9,12 @@ it (static: its name in the script's code, outside comments) or a claim does; it
 (fig1, fig_act1-3, fig5_methods) or a main.tex claim reads it. An intervention file (under raw/interventions/) is used
 when a used output, a used text-data table or a claim reads it, and main when a main output, table or claim does.
 Writes <out>: path (relative to the results), main (True/False). The sample-size table (sample_tables.py --used) lists
-runs from it and marks the main ones (26 Nov 2026). About 20 minutes; reads only.
+runs from it and marks the main ones. About 20 minutes; reads only.
 
---scope interventions: the intervention files under raw/interventions/ (the sample-size table). --scope all (27 Nov
-2026): every result file under raw/ that a used reader opens, of any type (probe outputs, read-outs, job logs), so that
+--scope interventions: the intervention files under raw/interventions/ (the sample-size table). --scope all: every result file under raw/ that a used reader opens, of any type (probe outputs, read-outs, job logs), so that
 the result folders - and through them the collections - behind the reported results can be listed. With --scope all
 the supplementary tables (the result-reading generators of build_supplement.sh, and the derived files claims read:
-probe_cells_2000, edit_limit_shares, replay_agreement) are traced as well, each as a supplementary reader (28 Nov 2026).
+probe_cells_2000, edit_limit_shares, replay_agreement) are traced as well, each as a supplementary reader.
 """
 import argparse
 import glob

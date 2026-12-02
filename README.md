@@ -1,11 +1,23 @@
-# RL-MT Reproduction
+# A minimal world model in a model-free agent: code
 
-This repository contains the cleaned reproduction code for the RL-MT Neural MMO experiments:
+Code for the paper "A minimal world model in a model-free agent: remembered, used and steered by need" (Immertreu,
+Schilling, Kinfe, Krauss): the modified Neural MMO environment and map generators, training of the recurrent PPO
+agents, recording of episodes and recurrent states, the probes, the state edits and observation patches, the
+analyses, and the scripts that rebuild every figure, table and checked number of the paper and its Supplementary
+Information from the source data (Zenodo, DOI: PLACEHOLDER-DATA).
 
-1. train NMMO policies,
-2. collect hidden activations and observations from trained checkpoints,
-3. train linear/non-linear probes on the collected activations.
+## History of this repository
 
+- **Snapshots** ("Snapshot of <hash> (<date>)"): one commit for each code version that produced a deposited result,
+  in the order they were written. Each holds that version's code as it ran, with machine paths, account names and the
+  W&B entity replaced by placeholders (`<WORK>`, `<CLUSTER_HOME>`, `<VAULT>`, `<HOME>`, `<CLUSTER_USER>`,
+  `<CLUSTER_HOST>`, `<WANDB_ENTITY>`); the commit message lists the results (items of `paper/results_manifest.csv`) it
+  produced. A result folder in the source data ends in its version's hash (`probe_round2000_fa99519`: `fa99519`); the
+  source data's `commit_map.csv` and the `commit_public` column of its `deposit_manifest.csv` map each hash to its
+  snapshot here.
+- **The release** (the latest commit): the maintained code, without what no reported result uses, with the cluster
+  scripts reading their paths from the environment. It rebuilds every figure, table and checked number from the
+  source data (below); its tests run without the cluster.
 
 ## Install
 
@@ -21,61 +33,119 @@ Dependencies are pinned to the environment that trained and probed the published
 
 All CLIs below are also available as `python -m rlmt_repro.<subpackage>.<module>`; the console-script and module forms are equivalent.
 
-Known compatibility note: some PufferLib/Torch combinations require loading policy checkpoints with `torch.load(..., weights_only=False)`. The collection code already does this for experiment checkpoints.
+Checkpoints are loaded with `torch.load(..., weights_only=False)`, which the PufferLib policy objects in them require. That unpickles arbitrary Python objects and can run code: load only checkpoints you trust, such as the ones you trained or the ones in the release deposit.
 
 ## Public Entry Points
 
-Train a policy:
+Train a policy (one of the study's runs: the 64 map, structured generator, 64 resource tiles, seed 1):
 
 ```bash
-rlmt-train \
-  --config-path configs/config_basic.yaml \
+rlmt-train -a basic \
+  --config-path configs/mt2/sweep64/mt2_s64_structds_tiles0064_s1.yaml \
   --output-dir runs \
-  -n my_run
+  -n mt2_s64_structds_tiles0064_s1 \
+  --no-track
 ```
 
-`--config-path` and `-n` are required. The W&B mode is `wandb.mode` from the config (`disabled` in `config_basic.yaml`) unless `--wandb-mode` or `--no-track` is given. `env.map_seed` must be set (0 = the maps of the published runs), and `train.stop_update` stops training before the end of the learning-rate schedule (`null` = run to `total_timesteps`).
+`--config-path` and `-n` are required. Without `--no-track` (or `--wandb-mode`), the W&B mode is `wandb.mode` from the
+config (`online` in the study configs, which name no entity). `env.map_seed` must be set, and `train.stop_update` stops
+training before the end of the learning-rate schedule (`null` = run to `total_timesteps`). The study trained on GPUs
+(`basic.train.device: cuda`); `scripts/cluster/mt2_train.slurm` is the job that ran it.
 
-Collect activations:
+Collect episodes with recurrent states, observations and trajectories from a checkpoint (as the study's collections at
+update 2,000 were made):
 
 ```bash
-rlmt-collect \
-  --run-id <run_id> \
-  --ckp <step> \
-  --device cuda \
-  --runs-dir runs \
-  --activations-dir activations \
-  --maps-dir maps \
-  --config-path runs/<run_id>/<run_id>_config.yaml \
-  --location-only
+python -m rlmt_repro.collection.collect_episodes \
+  --run-id mt2_s64_structds_tiles0064_s1 --ckp 2000 \
+  --runs-dir runs --activations-dir activations --maps-dir maps \
+  --config-path configs/mt2/sweep64/mt2_s64_structds_tiles0064_s1.yaml \
+  --device cpu --episodes 2400 --states-per-life 8 --fixed-ages 8,16,32,64,128,256 \
+  --collection-seed 7 --obs-history 32
 ```
 
-`--ckp` (or `--all-ckpts`) and `--device` are required (`cuda`, or `cpu` on machines without a GPU; checkpoints are loaded onto that device). The map-seed base is `env.map_seed` from the config; the configs of the published runs (`artifacts/configs/`) have none, so add `--map-seed 0` for them. `--samples` counts steps with `--location-only` and episodes with `--survival-only`; collect the two in separate calls.
+`--runs-dir` holds `<run>/model_<update>.pt`, as training writes it and as the deposit's `checkpoints/` folder has it.
+Episode `i` is seeded from `--collection-seed` and `i`, so a collection is regenerated from these arguments.
 
-Probe and intervene (the mt2 programme): every module below is run as `python -m rlmt_repro.<module>` and documents
+Probe and intervene: every module below is run as `python -m rlmt_repro.<module>` and documents
 its own flags; all of them are required unless a default is stated in `--help`.
 
 | Step | Module |
 |---|---|
-| Collect episodes with recurrent states, observations and trajectories | `collection.collect_episodes` |
 | Position, body-state and tile-type probes | `probing.episode_probes` |
 | Path, remembered-resource and own-history probes | `probing.memory_probes` |
 | Linear read-outs for the interventions | `probing.linear_readout` |
 | Interventions on the recurrent state (fade, edit, observation patch, ...) | `collection.intervene` |
-| One-step steering of the action logits | `probing.steer_logits` |
 | Gate dynamics | `collection.dynamics` |
 
 The analyses that summarise their outputs are in `scripts/analysis/`, the cluster scripts in `scripts/cluster/` and the
-run configs are generated by `scripts/mt2/make_configs.py`.
+run configs are generated by `scripts/mt2/make_configs.py`; `configs/mt2/runs.csv` lists every run with its settings.
+`mt2` names the experiment series. A run name gives the map size, generator, abundance or regrowth, and seed:
+`mt2_s64_structds_tiles0064_s1` is the sweep on the 64 map, structured generator, 64 resource tiles, seed 1
+(`_regrow0125`: foliage regrowth 0.0125 instead of the default 0.1; `_h256`: 256 hidden units; `_nomem`: the memoryless
+control; `mt2_t1_orig_*`: the published configurations rerun).
 
-## Legacy
+## Reproducing the figures, tables and numbers from the source data
 
-The probe, statistics and plotting pipeline of the published paper, its reproduction scripts and the modules of retired
-mt2 experiments are archived in [`legacy/`](legacy/README.md). They are not installed, tested or maintained.
+The source data are deposited at Zenodo (DOI: PLACEHOLDER-DATA). Unpack every archive of the deposit into one folder,
+`$RESULTS`; it then has the layout of the paper results folder that `scripts/analysis/collect_paper_results.py` builds:
+`main/<act>/<item>/raw/` and `appendix/<section>/<item>/raw/` (one folder per row of `paper/results_manifest.csv`), `figdata/` (the figure source data), `textdata/` (the numbers the text reports that no
+figure or table holds) and the tables at the top level. `deposit_manifest.csv` gives every file's sha256 and the commit
+of this repository that produced it, where the result folder's name gives it (`probe_round2000_fa99519`: commit
+`fa99519`). Machine paths in the deposit are written as placeholders, such as `<WORK>` for the cluster work directory;
+the deposit's README lists them.
+
+1. Figure data (the deposit holds them; rebuilding into a new folder lets you compare):
+
+   ```bash
+   for act in act1 act2 act3; do
+     python scripts/figures/figdata_$act.py --results "$RESULTS" --out-dir rebuilt/$act --all --workers 8
+   done
+   python scripts/figures/figdata_fig1.py --results "$RESULTS" --out-dir rebuilt/fig1
+   python scripts/figures/figdata_fig5.py --results "$RESULTS" --out-dir rebuilt/fig5
+   ```
+
+   `python scripts/analysis/textdata.py --results "$RESULTS"` rewrites `$RESULTS/textdata/` in place.
+2. Main figures from the figure data: `fig1.py --data <figdata>/fig1`, `fig_act1.py --data <figdata>/act1`,
+   `fig_act2.py --data <figdata>/act2`, `fig_act3.py --data <figdata>/act3`, `fig5_methods.py --data <figdata>/fig5`,
+   each with `--out <pdf>` (all in `scripts/figures/`).
+3. Supplementary figures and tables, then the claim check, from the manuscript's LaTeX sources (`$PAPER` holds
+   `main.tex` and `supplement_body.tex`; `figures/` and `tables/` are written there):
+
+   ```bash
+   RESULTS=$RESULTS PAPER=$PAPER STATUS=$RESULTS/shard_status_<date>.csv WORK_PREFIX='<WORK>' \
+     PY=python bash scripts/figures/build_supplement.sh
+   ```
+
+   The script ends with `scripts/analysis/check_claims.py --results "$RESULTS" --tex main.tex supplement_body.tex`,
+   which recomputes every number the text wraps as `\claim{key}{text}` (registered in `scripts/analysis/claims.py`)
+   and exits non-zero on any mismatch. It can be run on its own.
+
+The deposit holds the checkpoints the reported results read (`checkpoints.zip`, each as the pickled module and as a plain state dict, listed
+in `CHECKPOINTS.csv`); it does not hold the recorded episodes, recurrent states or probe predictions behind the raw
+results (see the paper's Data Availability statement). `scripts/release/build_source_data.py` builds the deposit from
+the results folder (`--include` the files a reported result reads, `--commit-map` the snapshot commits).
+
+## Cluster scripts
+
+The Slurm scripts in `scripts/cluster/` (written for the NHR@FAU clusters) name no paths of their own; they stop
+unless these variables are set. The dated submission scripts that ran the study's jobs are in the snapshot commits
+(see "History of this repository"). The jobs run with `--export=NONE` in a login shell, so set them in the cluster
+login profile, not only in the submitting shell:
+
+| Variable | Meaning |
+|---|---|
+| `MT2_REPO` | the repository checkout the jobs run in (submit from it) |
+| `MT2_VENV` | the Python environment with this package installed |
+| `MT2_WORK` | the work directory: runs, recordings, probe and intervention outputs |
+| `MT2_WANDB_KEY` | training only: the file holding the W&B API key |
+| `WANDB_ENTITY` | training only: the W&B entity (the configs carry none) |
+
+Job logs go to `../logs/mt2/`, relative to the submit directory (the checkout); create it before submitting.
 
 ## Artifacts
 
-Large training artifacts (part of the checkpoints, activations, maps) are gitignored. Example checkpoints covering key experimental conditions are included in `artifacts/example_ckpts/`.
+Large training artifacts (checkpoints, activations, maps) are gitignored. `configs/mt2/base/` holds the six published run configurations that `scripts/mt2/make_configs.py` derives the study's run configurations from (`sweep`, `structured_big` and the four `table1_*`).
 
 ## Attribution
 

@@ -1,5 +1,4 @@
-"""Supplementary figure for Act 2: what left Fig. 3, in full (13 October; the supplement shows every series cut from
-a main figure).
+"""Supplementary figure for Act 2: the series of Fig. 3's experiments that the main figure leaves out.
 
     figS_act2.py --data <figdata/act2 from figdata_act2.py> --out <pdf>
 
@@ -9,7 +8,7 @@ rotated trace as an arm of its own:
 
   (a) the main-water fade, all three needs: change in drinking from any water within the 16 follow steps (the drank
       column) against alpha, with the blind write (c_home.csv; Fig. 3c draws the first drink at the main water);
-  (b, 27 Nov: all three windows) the same events: reached the main water by 4, 8 and 16 follow steps, fully removed
+  (b) the same events: reached the main water by 4, 8 and 16 follow steps, fully removed
       and the blind write against the unedited agent, per need (c_home_arrival.csv);
   (c) the position edit: walk-back toward the true position against the step after the write, released (one write)
       and held (re-installed for 16 steps), with the blind write (the placebo arm) and the sham (d_edit.csv);
@@ -29,7 +28,7 @@ from fig_act2 import FED, LEG, NEEDS, ladder, mean_sd, needs_mean
 
 MAPS = ("B", "s45", "u64", "u45")
 TRAIN_CKPS = [25, 50, 100, 200, 400, 500, 750, 1000, 2000]
-WINDOWS = ((4, st.BLUE_RAMP[1]), (8, st.BLUE_RAMP[3]), (16, st.BLUE_RAMP[4]))   # as Fig. S6a, b   # 500, 750: fill_500_750_1e21be6 (21 Nov), as Fig. 3d
+WINDOWS = ((4, st.BLUE_RAMP[1]), (8, st.BLUE_RAMP[3]), (16, st.BLUE_RAMP[4]))   # as Fig. S6a, b   # 500, 750: fill_500_750_1e21be6, as Fig. 3d
 
 
 def change_from_unedited(d, needs):
@@ -71,7 +70,7 @@ def main(argv=None):
                       bbox_to_anchor=(0.16, 0.0), **LEG)   # right of the divider, clear of the control points
         st.panel_label(ax, letter)
 
-    # b (27 Nov): reaching the main water by 4, 8 and 16 steps, fully removed (blue, light to dark) and the blind write
+    # b: reaching the main water by 4, 8 and 16 steps, fully removed (blue, light to dark) and the blind write
     # (grey) against the unedited agent, per need - the fade moves hungry and sated agents' arrival earlier
     ax = fig.add_subplot(r1[1])
     for i, (need, label, _, marker) in enumerate(all_needs):

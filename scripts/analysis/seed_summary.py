@@ -8,8 +8,7 @@ and age: the gain g = 1 - e(c+X)/e(c_shuffled+X) as mean [min, max] over seeds a
 tables' rules for tiny splits and broken controls applied per seed (probe_summary.gains; a withheld seed is not
 counted). --errors adds the mean errors behind the gains (c+X, shuffled control, constant predictor), so a difference
 between maps can be traced to the state or to the baseline. --model mlp reads the MLP probes (the robustness check)
-next to the primary ones (coordinate ridge / ridge). Behind the Act 1 results at update 2,000 (results tree
-I.1.c, I.1.g, I.1.d).
+next to the primary ones (coordinate ridge / ridge).
 """
 import argparse
 import importlib.util
@@ -50,7 +49,7 @@ def main(argv=None):
     ap.add_argument("--model", choices=ps.PROBE_MODELS, default="primary")
     ap.add_argument("--folder", default=None,
                     help="results folder under each root when it is not named after --part (memory_view: the memory "
-                         "targets fitted beyond the current view only, 2026-10-10)")
+                         "targets fitted beyond the current view only)")
     args = ap.parse_args(argv)
     baseline = args.baseline or ("frame" if args.part == "position" else "buffer8")
     pd.set_option("display.width", 250)

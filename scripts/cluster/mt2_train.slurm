@@ -16,8 +16,7 @@
 # sweep64 jobs) is resubmitted as well, at most MAX_STALLS times per job slot: the trainer resumes from its latest
 # checkpoint (every 25 updates), exactly as after the time limit, so a stall costs at most 25 recomputed updates. A
 # crash, a stall without any checkpoint, too many stalls or an exhausted job budget ends the chain.
-# A trainer that saves at the time limit but then hangs on shutdown (killed after 900 s, exit 137; it ended the chain
-# of mt2_s64_unstr_tiles0016_s1 at 4,165 on 18 Sep) is resubmitted only when the checkpoint at the update in
+# A trainer that saves at the time limit but then hangs on shutdown (killed after 900 s, exit 137) is resubmitted only when the checkpoint at the update in
 # progress.txt and trainer_state.pt (written atomically, after the model) were both written after the SIGTERM and
 # the state loads and names that checkpoint.
 #
@@ -25,8 +24,9 @@
 #SBATCH --gres=gpu:a40:1
 #SBATCH --time=24:00:00
 #SBATCH --export=NONE
-#SBATCH --output=<CLUSTER_HOME>/logs/mt2/%x_%j.log
-#SBATCH --error=<CLUSTER_HOME>/logs/mt2/%x_%j.log
+#SBATCH --output=../logs/mt2/%x_%j.log
+#SBATCH --error=../logs/mt2/%x_%j.log
+# Logs: ../logs/mt2, relative to the submit directory (the checkout); create it before submitting.
 
 set -euo pipefail
 unset SLURM_EXPORT_ENV
@@ -38,16 +38,17 @@ JOB_INDEX=${3:?index of this job in the chain}
 STALLS=${4:-0}                         # stalls already resubmitted in this job slot
 MAX_STALLS=3
 
-REPO=<CLUSTER_HOME>/rl-mt-repro-mt2
-VENV=<WORK>/venvs/mt2
-DATA_DIR=<WORK>/mt2/runs
-WANDB_KEY=<CLUSTER_HOME>/baselines/wandb_key.txt
+REPO="${MT2_REPO:?set MT2_REPO to the repository checkout (in the cluster login profile: jobs run with --export=NONE)}"
+VENV="${MT2_VENV:?set MT2_VENV to the mt2 venv (in the cluster login profile: jobs run with --export=NONE)}"
+DATA_DIR="${MT2_WORK:?set MT2_WORK to the mt2 work directory (in the cluster login profile: jobs run with --export=NONE)}/runs"
+WANDB_KEY="${MT2_WANDB_KEY:?set MT2_WANDB_KEY to the file holding the W&B API key (in the cluster login profile: jobs run with --export=NONE)}"
 MAX_RUNTIME=$((23 * 3600 + 30 * 60))   # stop 30 min before the limit so the checkpoint can be written
 
 source "$VENV/bin/activate"
 cd "$REPO"
 [[ -f "$CONFIG" ]] || { echo "ERROR: config $CONFIG missing"; exit 2; }
 [[ -f "$WANDB_KEY" ]] || { echo "ERROR: W&B key $WANDB_KEY missing"; exit 2; }
+[[ -n "${WANDB_ENTITY:-}" ]] || { echo "ERROR: set WANDB_ENTITY in the cluster login profile (jobs run with --export=NONE; the configs carry no W&B entity)"; exit 2; }
 RUN=$(basename "$CONFIG" .yaml)
 STOP=$(python -c "import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))['basic']['train']['stop_update'])" "$CONFIG")
 FINAL="$DATA_DIR/$RUN/model_$(printf %06d "$STOP").pt"

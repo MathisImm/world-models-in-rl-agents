@@ -1,10 +1,10 @@
-"""Fig. 3 (Act 2): the policy uses the trace.
+"""Fig. 3: the policy uses the trace.
 
     fig_act2.py --data <figdata/act2 from figdata_act2.py> --out <pdf>
 
-Layout of 11 October, mirroring Fig. 2: the trained structured-64 agents at 2,000 in the top row, the same behaviour
-over training and across maps below. The path trace is Act 1's main actor; the fade and the rotated trace are the same
-events (the rotated arm is the fade's floor), read two ways. Needs by shade and marker (thirsty dark circles, hungry
+Mirroring Fig. 2: the trained structured-64 agents at 2,000 in the top row, the same behaviour over training and
+across maps below. The fade and the rotated trace are the same events (the rotated arm is the fade's floor), read two
+ways. Needs by shade and marker (thirsty dark circles, hungry
 light squares), maps by hue (as in Fig. 2d-e), the floor grey, means +- s.d. over seeds, keys inside, no titles. The
 position edit, the nearest-water fade's training curve and the shares are in the supplement and the text.
 
@@ -14,17 +14,14 @@ position edit, the nearest-water fade's training curve and the shares are in the
       trace removed, with the rotated trace as the floor, thirsty, hungry and fed walking agents (fed agents are
       already walking back);
   (c) main-water fade: the change in the share of first drinks within the 16 follow steps taken at the main water
-      (c_home_first_drink.csv, prereturn.first_drink_at_home; since 19 Oct, drinking from any water before) against
-      alpha, from the unedited agents, with the blind write, thirsty, hungry and fed agents (fed since 14 Oct;
-      II.2.f/g; the nearest-water fade, Fig. 3c until 13 Oct, in the supplement);
-  (d) over training (14 Oct): forward progress lost when the trace is removed (intact minus alpha = 1, per move) on the
+      (c_home_first_drink.csv, prereturn.first_drink_at_home) against alpha, from the unedited agents, with the
+      blind write, thirsty, hungry and fed agents;
+  (d) over training: forward progress lost when the trace is removed (intact minus alpha = 1, per move) on the
       four maps of Fig. 2d, updates 25-2,000, seeds 1-3 (thirsty and hungry averaged per seed); the share accounted
-      for is undefined at 25-50 updates (no forward progress yet) and near 1 from 100 on (text; until 14 Oct d drew
-      forward progress intact, removed and rotated on structured 64 at 200-2,000, now in the supplement for all maps);
+      for is undefined at 25-50 updates (no forward progress yet) and near 1 from 100 on (text);
   (e) across maps: how far the course turn deviates from the planted rotation (0: follows it; 90: no relation), by
       need - fed agents ignore the rotated trace on the structured maps;
-  forward progress intact, removed and rotated at 2,000 on the four maps (Fig. 3f until 14 Oct) is in the supplement:
-  d's 2,000 point carries its difference between maps.
+  forward progress intact, removed and rotated at 2,000 on the four maps is in the supplement.
 """
 import argparse
 import os
@@ -36,7 +33,7 @@ import pandas as pd
 
 import style as st
 
-SCR_X = -0.2   # the control's x, left of alpha = 0 since 18 Oct: next to the intact value it should match
+SCR_X = -0.2   # the control's x, left of alpha = 0: next to the intact value it should match
 
 
 def alpha(arm):
@@ -45,7 +42,7 @@ def alpha(arm):
 
 
 NEEDS = (("thirsty", "thirsty", st.BLUE_RAMP[4], "o"), ("hungry", "hungry", st.BLUE_RAMP[2], "s"))
-FED = ("fed", "sated", st.BLUE_RAMP[0], "^")   # data value "fed", shown as "sated" (15 Oct); a, b only (12 Oct): sated agents are already walking back, so no share
+FED = ("fed", "sated", st.BLUE_RAMP[0], "^")   # data value "fed", shown as "sated"; a, b only: sated agents are already walking back, so no share
 LEG = dict(frameon=False, fontsize=5.3, handlelength=2.2, labelspacing=0.25, borderaxespad=0.3)
 
 
@@ -60,7 +57,7 @@ def mean_sd(ax, x, groups, colour, marker, ls="-", lw=1.1, dodge=0.0, label=None
 
 
 def ladder(ax, d, scale, needs, control="blind"):
-    """The alpha ladder per need (mean +- s.d. over seeds), the control arm as a grey point at SCR_X: since 18 Oct the
+    """The alpha ladder per need (mean +- s.d. over seeds), the control arm as a grey point at SCR_X: the
     blind write (same size, where the read-out cannot see it), the rotation being an edit of its own (a, e)."""
     for k, (need, name, col, mk) in enumerate(needs):
         sub = d[d.need == need]
@@ -136,7 +133,7 @@ def main(argv=None):
 
     ax = fig.add_subplot(r1[2])
     w = c[(c.step == 16) & (c.metric == "drank_at_home")].copy()   # the whole follow window, as drinking was read
-    w = w[w.need.isin([n for n, *_ in NEEDS + (FED,)])]   # fed agents too since 14 Oct, as in a and b
+    w = w[w.need.isin([n for n, *_ in NEEDS + (FED,)])]   # fed agents too, as in a and b
     base = w[w.arm == "fade_000"].set_index(["seed", "need"]).value
     if base.index.duplicated().any() or len(base) != 5 * (len(NEEDS) + 1):
         raise SystemExit(f"c_home_first_drink: expected one unedited arm per seed and need, got {len(base)}")
@@ -147,11 +144,11 @@ def main(argv=None):
     ax.legend(handles=all_h, loc="lower left", bbox_to_anchor=(0.16, 0.0), **LEG)   # right of the divider
     st.panel_label(ax, "c")
 
-    r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.6, 1])   # as Fig. 2: over training wide, maps narrow (14 Oct)
-    # d (14 Oct): over training on the four maps of Fig. 2d - the forward progress lost when the trace is removed
+    r2 = outer[1].subgridspec(1, 2, wspace=0.3, width_ratios=[1.6, 1])   # as Fig. 2: over training wide, maps narrow
+    # d: over training on the four maps of Fig. 2d - the forward progress lost when the trace is removed
     # (intact minus alpha = 1, per move; thirsty and hungry averaged per seed), one line per map, mean +- s.d. over
     # seeds 1-3, the band and dots of Fig. 2d. Not the share: at 25 and 50 updates the agents barely move forward and
-    # the share is undefined in 17 of the 48 seed and need cells (necessity.share_accounted: its gap interval includes
+    # the share is undefined in 17 of the 48 seed and need cells (fade_stats.share_accounted: its gap interval includes
     # zero); from 100 on it is defined everywhere and near 1 (text). Forward progress per arm: supplement.
     ax = fig.add_subplot(r2[0])
     TRAIN_MAPS, ckps = ("B", "s45", "u64", "u45"), [25, 50, 100, 200, 400, 500, 750, 1000, 2000]

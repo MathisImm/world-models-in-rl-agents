@@ -15,7 +15,7 @@ they finish, so a stopped shard shows "not recorded"). A last line cut off by th
 would read it as a short row.
 
 --by-item sums the shards of one item (the file name without _shard<k>): events per arm, episodes completed and
-requested, shards stopped early - the appendix sample-size tables (results_skeleton.md, 2026-10-08).
+requested, shards stopped early - the appendix sample-size tables.
 """
 import argparse
 import csv

@@ -1,6 +1,4 @@
-"""Supplementary figures for Act 1: the bound on memory, and memory and behaviour over training (9 October; rebuilt
-13 October; cut to four panels and split in two 26 November, the bound in the section on the bound, the training
-panels in the section on training length).
+"""Supplementary figures for Act 1: the bound on memory, and memory and behaviour over training.
 
     figS_act1.py --data <figdata/act1 from figdata_act1.py> --out-bound <pdf> --out-training <pdf>
 
@@ -87,7 +85,7 @@ def main(argv=None):
             hi = [sub[sub.age == a].gain.max() for a in ages]
             ax.errorbar(ages, mean, yerr=[np.subtract(mean, lo), np.subtract(hi, mean)], color=col, lw=1.0,
                         marker="o", ms=2.5, capsize=0, elinewidth=0.6, label=f"{base[6:]} views")
-        # the memoryless control beyond the last 32 views, the buffer the text reads (26 Nov)
+        # the memoryless control beyond the last 32 views, the buffer the text reads
         ctl = c[(c["map"] == "memoryless") & (c.target == t) & (c.baseline == "buffer32") & c.age.isin([16, 32, 64])]
         if ctl.empty:
             raise SystemExit(f"no memoryless {t} beyond 32 views")

@@ -48,7 +48,7 @@ def test_the_move_shift_is_total_variation_between_the_two_action_distributions(
 
 
 def test_an_h_edit_uses_h_geometry_for_the_body_experiment_too():
-    """The 18 Sep fix covered edit and fade; body was added later and has to be in the same branch."""
+    """The body experiment takes the h geometry for an h edit, as edit and fade do."""
     ro_c, stats_c = (np.ones((4, 1)), 0.0, np.ones((4, 1))), (np.eye(4), np.zeros(4))
     ro_h, stats_h = (np.full((4, 1), 2.0), 1.0, np.full((4, 1), 2.0)), (np.eye(4) * 9, np.ones(4))
     got_ro, got_stats = edit_geometry(ro_c, stats_c, ro_h, stats_h)

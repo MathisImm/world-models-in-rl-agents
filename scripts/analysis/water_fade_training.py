@@ -4,12 +4,12 @@ blind write.
     water_fade_training.py <fade_thirsty shard csv> [...] [--exclude <regex>] [--step 8] [--csv <out.csv>]
 
 Shards are grouped by the run and checkpoint stored in them, and each group is pooled and summarised exactly as
-necessity.py does for one run (pooled_runs, holds ended at the dose cap kept, shadow-drift events kept, a fresh
-random generator per run), so every number equals what necessity.py prints for that run alone. --exclude drops shards
+fade_stats.py does for one run (pooled_runs, holds ended at the dose cap kept, shadow-drift events kept, a fresh
+random generator per run), so every number equals what fade_stats.py prints for that run alone. --exclude drops shards
 replaced by a rerun (e.g. B seed 2 at 2,000, shards 3, 6 and 7). Printed per run and checkpoint: eligible events per
 arm (unedited), unedited drinking, drinking per unit alpha, scramble and blind against unedited, the share of the
 scramble drop the fade accounts for, and the same for the heading toward the water (toward_own). Values in points
-(x 100) except the share. The analysis behind Supplementary S2.8 "Water fade over training" (9 October).
+(x 100) except the share. The analysis behind Supplementary S2.8 "Water fade over training".
 """
 import argparse
 import importlib.util
@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 _here = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location("necessity", os.path.join(_here, "necessity.py"))
+_spec = importlib.util.spec_from_file_location("fade_stats", os.path.join(_here, "fade_stats.py"))
 nec = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(nec)
 

@@ -22,10 +22,6 @@ DEBUG = False
 # See curriculum_generation/manual_curriculum.py for details
 PACKAGE_ROOT = Path(__file__).resolve().parent
 BASELINE_CURRICULUM = str(PACKAGE_ROOT / "curriculum_generation" / "curriculum_with_embedding.pkl")
-#TODO: Rewrite everything based on the new pufferlib version?
-
-#TODO: change to custom spawn?!
-
 def load_from_config(agent, config_path, debug=False):
     with open(config_path) as f:
         config = yaml.safe_load(f)
@@ -133,21 +129,6 @@ def update_args(args, mode=None):
     else:
         raise ValueError("Invalid --vectorization (serial/multiprocessing/ray).")
 
-    # TODO: load the trained baseline from wandb
-    # elif args.baseline:
-    #     args.track = True
-    #     version = '.'.join(pufferlib.__version__.split('.')[:2])
-    #     args.exp_name = f'puf-{version}-nmmo'
-    #     args.wandb_group = f'puf-{version}-baseline'
-    #     shutil.rmtree(f'experiments/{args.exp_name}', ignore_errors=True)
-    #     run = init_wandb(args, resume=False)
-    #     if args.mode == 'evaluate':
-    #         model_name = f'puf-{version}-nmmo_model:latest'
-    #         artifact = run.use_artifact(model_name)
-    #         data_dir = artifact.download()
-    #         model_file = max(os.listdir(data_dir))
-    #         args.eval_model_path = os.path.join(data_dir, model_file)
-
     if mode in ["evaluate", "replay"]:
         assert args.eval_model_path is not None, "Eval mode requires a path to checkpoints"
         args.track = False
@@ -194,8 +175,6 @@ def save_effective_config(args):
         yaml.safe_dump(effective_config, f, sort_keys=False)
 
 
-#128 and 2 layers enough
-
 def main():
     logging.basicConfig(level=logging.INFO)
     # A stuck run can be inspected: SIGUSR1 prints the Python stack of every thread to stderr, also in the environment
@@ -224,11 +203,7 @@ def main():
         default=None,
         help="The index of the task to assign in the curriculum file",
     )
-    # parser.add_argument(
-    #     "--test-curriculum", type=str, default=BASELINE_CURRICULUM, help="Path to curriculum file"
-    # )
     parser.add_argument("--syllabus", action="store_true", help="Use Syllabus for curriculum")
-    # parser.add_argument('--baseline', action='store_true', help='Baseline run')
     parser.add_argument(
         "--vectorization",
         type=str,
@@ -300,9 +275,6 @@ def main():
     # Perform mode-specific updates
     args = update_args(args, mode=args["mode"])
 
-    # fix return tracking!
-    # they just track the task returns..., so it works, but does not get tracked and therefore does not need any fixing?!?
-    # but I added my own version to the script
 
 
     if args.mode in ("train", "replay") and not args.exp_name:

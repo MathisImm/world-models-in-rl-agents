@@ -15,7 +15,7 @@ Per job: out_csv, job id, name, Slurm state, end time, requested episodes, compl
 "episode k" line), whether the log shows the final "events ->" line, and the events it reports. When several jobs wrote
 the same CSV (resubmissions), the last to end is the one whose rows are on disk; the others are kept with
 `superseded` set. A job whose log is missing is reported with completed episodes empty and `log_missing` set - never
-guessed. The status table is read by sample_sizes.py (2026-10-08, sample sizes for the paper).
+guessed. The status table is read by sample_sizes.py and sample_tables.py.
 """
 import argparse
 import csv

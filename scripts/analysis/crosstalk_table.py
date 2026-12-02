@@ -1,4 +1,4 @@
-"""The supplement's edit cross-talk table (27 Nov 2026; paper_todo 24): how far an edit of one read-out moves the others.
+"""The supplement's edit cross-talk table: how far an edit of one read-out moves the others.
 
     crosstalk_table.py --csv <edit_crosstalk.csv> --out-tex <table .tex>
 

@@ -4,7 +4,7 @@
 
 Fig. 1 is schematic: its paths are drawn by hand on open grass and follow the measured effects (fig1.py). Its
 background is a real map of B, the first recorded episode of seed 1 at update 2,000 (m0_fig1). Writes map_B.csv, the
-playable area of that map (material codes). A missing file stops the script (2026-10-08).
+playable area of that map (material codes). A missing file stops the script.
 """
 import argparse
 import os

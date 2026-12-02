@@ -23,7 +23,6 @@ publication_plots/
 results/
 screenshots/
 *.csv
-!artifacts/episode_length_metrics.csv
 !paper/results_manifest.csv
 summary_results.txt
 

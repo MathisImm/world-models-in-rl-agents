@@ -73,3 +73,17 @@ def test_a_run_a_main_text_result_reads_is_marked_and_skips_without_any_record_a
     row["main"] = True
     t = st.tex(st.run_table([row]))
     assert r"a\_s1\_fade$^\dagger$" in t and "n.r." in t
+
+
+def test_same_named_runs_in_two_folders_of_one_item_stay_apart():
+    st = _load()
+    old = _fade("mt2_s64_a_s1_fade_shard1", False, 99)
+    new = _fade("mt2_s64_a_s1_fade_shard1", True, 1234)
+    new["shard"] = "interventions/rerun/mt2_s64_a_s1_fade_shard1.csv"
+    runs = st.run_table([old, new])
+    assert len(runs) == 2 and sorted(runs.folder) == ["r", "rerun"]
+    t = st.tex(runs)
+    assert r"a\_s1\_fade & 2,500 & 1,234" in t and "& 99 &" not in t   # only the used folder's run is listed
+    old["used"] = True
+    with pytest.raises(SystemExit, match="two folders"):
+        st.tex(st.run_table([old, new]))
