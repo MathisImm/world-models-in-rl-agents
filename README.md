@@ -109,17 +109,18 @@ the deposit's README lists them.
 2. Main figures from the figure data: `fig1.py --data <figdata>/fig1`, `fig_act1.py --data <figdata>/act1`,
    `fig_act2.py --data <figdata>/act2`, `fig_act3.py --data <figdata>/act3`, `fig5_methods.py --data <figdata>/fig5`,
    each with `--out <pdf>` (all in `scripts/figures/`).
-3. Supplementary figures and tables, then the claim check, from the manuscript's LaTeX sources (`$PAPER` holds
-   `main.tex` and `supplement_body.tex`; `figures/` and `tables/` are written there):
+3. Supplementary figures and tables into an output folder `$PAPER` (`tables/` and `figures/`), then the check of
+   every number in the paper:
 
    ```bash
    RESULTS=$RESULTS PAPER=$PAPER STATUS=$RESULTS/shard_status_20261130.csv WORK_PREFIX='<WORK>/mt2' \
      PY=python bash scripts/figures/build_supplement.sh
    ```
 
-   The script ends with `scripts/analysis/check_claims.py --results "$RESULTS" --tex main.tex supplement_body.tex`,
-   which recomputes every number the text wraps as `\claim{key}{text}` (registered in `scripts/analysis/claims.py`)
-   and exits non-zero on any mismatch. It can be run on its own.
+   The script ends with `scripts/analysis/check_claims.py --results "$RESULTS" --claims paper/claims.csv`, which can
+   also be run on its own. `paper/claims.csv` lists every number the main text and Supplementary Information report
+   from the results: the document, the section, a key and the text as printed. The check recomputes each from the
+   results (the key's function in `scripts/analysis/claims.py`) and exits non-zero on any mismatch.
 4. The configuration tables of the supplement (environment, hyperparameters, runs, collections):
 
    ```bash

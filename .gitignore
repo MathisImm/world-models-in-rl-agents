@@ -24,6 +24,7 @@ results/
 screenshots/
 *.csv
 !paper/results_manifest.csv
+!paper/claims.csv
 summary_results.txt
 
 # Credentials

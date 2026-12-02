@@ -1,0 +1,169 @@
+document,section,key,text
+main,Results > The agent keeps a bounded memory,a1.floor.drawn,0.00–0.13
+main,Results > The agent keeps a bounded memory,a1.spawnoff.8.range,0.56–0.60
+main,Results > The agent keeps a bounded memory,a1.spawnoff.64.range,0.02–0.21
+main,Results > The agent keeps a bounded memory,a1.resources.view,0.22–0.35
+main,Results > The agent keeps a bounded memory,a1.train.peak.ckp,100–300
+main,Results > The agent keeps a bounded memory,a1.train.loss,24–68
+main,Results > The agent keeps a bounded memory,a1.env.unstr.64,0.05–0.08
+main,Results > The agent keeps a bounded memory,a1.env.struct.64,0.13–0.20
+main,Results > The agent acts on its memory,a2.rot.B,7–17
+main,Results > The agent acts on its memory,a2.path.intact,0.12–0.19
+main,Results > The agent acts on its memory,a2.path.removed,−0.11 to 0.00
+main,Results > The agent acts on its memory,a2.home.first16.slope,0.3–20.1
+main,Results > The agent acts on its memory,a2.maps.rot.fed.structured,71–85
+main,Results > The agent acts on its memory,a2.maps.rot.fed.unstructured,33–71
+main,Results > Perceived need steers behaviour and the memory behind it,a3.obs.satiety.drank8,19–43
+main,Results > Perceived need steers behaviour and the memory behind it,a3.obs.thirst.drank8,12–44
+main,Results > Perceived need steers behaviour and the memory behind it,a3.arrive.reached16.treated,52–85
+main,Results > Perceived need steers behaviour and the memory behind it,a3.arrive.reached16.noop,9–17
+main,Results > Perceived need steers behaviour and the memory behind it,a3.retention.path2000,0.20–0.37
+main,Methods > Probes,s.param.min_records,100
+main,Methods > State Edits,m.limit.skipped,0–2.7
+main,Methods > State Edits,m.limit.ended,0.6
+main,Methods > State Edits,m.shadow.flagged,0.07
+main,Methods > Perceived Body,m.trips.beyond12,9–18
+main,Methods > Perceived Body,m.replay.agreed,85–99.2
+supplement,Supplementary Methods > Recorded Episodes,s.readout.pool.cos,0.996–1.000
+supplement,Supplementary Methods > Recorded Episodes,s.readout.pool.seen,95–104
+supplement,Supplementary Methods > Methods of Supplementary Analyses,s.readout.same,0.84–1.00
+supplement,Supplementary Results > Probe trust,s.posctl.max_error,0.00
+supplement,Supplementary Results > Probe trust,a1.floor.buffer32,0.00–0.09
+supplement,Supplementary Results > Probe trust,a1.floor.max_seed,0.20
+supplement,Supplementary Results > Probe trust,s.mlp.position.8.ridge.cx,8.51
+supplement,Supplementary Results > Probe trust,s.mlp.position.8.ridge.shuffled,13.81
+supplement,Supplementary Results > Probe trust,s.mlp.position.8.ridge.gain,0.38
+supplement,Supplementary Results > Probe trust,s.mlp.position.8.mlp.cx,7.63
+supplement,Supplementary Results > Probe trust,s.mlp.position.8.mlp.shuffled,13.72
+supplement,Supplementary Results > Probe trust,s.mlp.position.8.mlp.gain,0.44
+supplement,Supplementary Results > Probe trust,s.mlp.position.32.ridge.cx,10.27
+supplement,Supplementary Results > Probe trust,s.mlp.position.32.ridge.shuffled,11.51
+supplement,Supplementary Results > Probe trust,s.mlp.position.32.ridge.gain,0.11
+supplement,Supplementary Results > Probe trust,s.mlp.position.32.mlp.cx,9.65
+supplement,Supplementary Results > Probe trust,s.mlp.position.32.mlp.shuffled,11.43
+supplement,Supplementary Results > Probe trust,s.mlp.position.32.mlp.gain,0.16
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.8.ridge.cx,2.27
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.8.ridge.shuffled,5.43
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.8.ridge.gain,0.58
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.8.mlp.cx,1.22
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.8.mlp.shuffled,5.25
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.8.mlp.gain,0.77
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.32.ridge.cx,8.41
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.32.ridge.shuffled,11.10
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.32.ridge.gain,0.24
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.32.mlp.cx,7.21
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.32.mlp.shuffled,11.09
+supplement,Supplementary Results > Probe trust,s.mlp.spawn_offset.32.mlp.gain,0.35
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_8.16.ridge.cx,2.32
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_8.16.ridge.shuffled,3.82
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_8.16.ridge.gain,0.39
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_8.16.mlp.cx,1.39
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_8.16.mlp.shuffled,2.12
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_8.16.mlp.gain,0.34
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_16.32.ridge.cx,3.84
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_16.32.ridge.shuffled,4.81
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_16.32.ridge.gain,0.20
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_16.32.mlp.cx,3.16
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_16.32.mlp.shuffled,4.27
+supplement,Supplementary Results > Probe trust,s.mlp.past_offset_16.32.mlp.gain,0.26
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_water.16.ridge.cx,2.80
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_water.16.ridge.shuffled,3.58
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_water.16.ridge.gain,0.22
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_water.16.mlp.cx,1.87
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_water.16.mlp.shuffled,2.76
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_water.16.mlp.gain,0.32
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_foliage.32.ridge.cx,2.53
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_foliage.32.ridge.shuffled,3.09
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_foliage.32.ridge.gain,0.18
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_foliage.32.mlp.cx,1.98
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_foliage.32.mlp.shuffled,2.94
+supplement,Supplementary Results > Probe trust,s.mlp.nearest_foliage.32.mlp.gain,0.32
+supplement,Supplementary Results > Probe trust,s.param.min_records,100
+supplement,Supplementary Results > Probe trust,s.withheld.main,No
+supplement,Supplementary Results > Probe trust,s.withheld.tables,"16 of 2,254"
+supplement,Supplementary Results > Probe trust,s.param.broken_control,1.5
+supplement,Supplementary Results > Probe trust,s.param.mlp_control,5
+supplement,Supplementary Results > Probe trust,s.control.max_above,0.6
+supplement,Supplementary Results > Probe trust,s.control.median_below,12
+supplement,Supplementary Results > Probe trust,s.tables.fig1,268
+supplement,Supplementary Results > The bound and remembered resources,s.bound.past_offset_8.16,0.26
+supplement,Supplementary Results > The bound and remembered resources,s.bound.past_offset_8.64,0.18
+supplement,Supplementary Results > The bound and remembered resources,s.bound.far.late,0.07
+supplement,Supplementary Results > The bound and remembered resources,a1.foliage.buffer32,0.13–0.23
+supplement,Supplementary Results > The bound and remembered resources,s.sweep.p32.age64,0.02–0.06
+supplement,Supplementary Results > Returns,a1.returns.B,36–50
+supplement,Supplementary Results > Returns,a1.returns.nomem,18–35
+supplement,Supplementary Results > Returns,a1.efficiency.B,0.75–0.85
+supplement,Supplementary Results > Returns,a1.efficiency.nomem,0.60–0.69
+supplement,Supplementary Results > Returns,a1.life.B,98–108
+supplement,Supplementary Results > Returns,a1.life.nomem,64–67
+supplement,Supplementary Results > Training length,s.refit.within45.peak,0.96
+supplement,Supplementary Results > Training length,s.refit.within45.peak_update,100
+supplement,Supplementary Results > Training length,s.refit.within45.2000,0.63
+supplement,Supplementary Results > Training length,s.refit.within45.control,0.36 to 0.44
+supplement,Supplementary Results > Training length,a1.train.death,56 % to 17
+supplement,Supplementary Results > Training length,a1.train.roam,2–7
+supplement,Supplementary Results > Training length,a1.train.routine,30–44
+supplement,Supplementary Results > Training length,a1.train.life.400,70
+supplement,Supplementary Results > Training length,a1.train.life.1000,93
+supplement,Supplementary Results > Further factors,s.width.bptt,0.06
+supplement,Supplementary Results > Further factors,a1.width.p32.256,0.36–0.49
+supplement,Supplementary Results > Further factors,a1.width.p32.64,0.12–0.30
+supplement,Supplementary Results > Further factors,a1.width.256,0.41–0.52
+supplement,Supplementary Results > Further factors,a1.width.64,0.19–0.37
+supplement,Supplementary Results > Further factors,s.width.shuffled,0.01
+supplement,Supplementary Results > Further factors,s.width.full,0.23–0.41
+supplement,Supplementary Results > Further factors,s.width.pca,0.11–0.32
+supplement,Supplementary Results > Further factors,s.width.512,"0.50, against 0.07"
+supplement,Supplementary Results > Further factors,s.original.p8.32,0.07 on Original Easy and 0.03 on Original Hard
+supplement,Supplementary Results > Use of the trace: details,a2.home.drank16.removed,1.6–15.7
+supplement,Supplementary Results > Use of the trace: details,a2.edit.released16,1.4–2.1
+supplement,Supplementary Results > Use of the trace: details,a2.edit.held16,2.2–3.9
+supplement,Supplementary Results > Use of the trace: details,s.edit5000.released,1.5
+supplement,Supplementary Results > Use of the trace: details,s.edit5000.held,1.9
+supplement,Supplementary Results > Use of the trace: details,s.edit.hard,"1.3 [0.7, 1.9]"
+supplement,Supplementary Results > Use of the trace: details,s.path.arms.2000,−0.09 to 0.12
+supplement,Supplementary Results > Use of the trace: details,a2.maps.forward.B,0.13–0.17
+supplement,Supplementary Results > Use of the trace: details,a2.maps.forward.unstr,0.27–0.40
+supplement,Supplementary Results > Use of the trace: details,s.xtalk.home_path.x,0.62–1.03
+supplement,Supplementary Results > Use of the trace: details,s.xtalk.home_path.y,0.43–0.85
+supplement,Supplementary Results > Use of the trace: details,s.xtalk.path_home.x,0.81–0.96
+supplement,Supplementary Results > Use of the trace: details,s.xtalk.path_home.y,0.75–0.90
+supplement,Supplementary Results > Use of the trace: details,s.xtalk.path_spawn,1.29–2.49
+supplement,Supplementary Results > Use of the trace: details,s.xtalk.cos.offsets,0.74–0.96
+supplement,Supplementary Results > Use of the trace: details,s.xtalk.cos.home_path,0.88–0.94
+supplement,Supplementary Results > Use of the trace: details,s.xtalk.cos.position,0.43–0.87
+supplement,Supplementary Results > The body: details,a3.hunger.outward16,+0.9 to +1.6
+supplement,Supplementary Results > The body: details,s.obs5000.thirst,67 to 84
+supplement,Supplementary Results > The body: details,s.obs5000.satiety,88 to 66
+supplement,Supplementary Results > The body: details,s.obstrain.struct200,16–20
+supplement,Supplementary Results > The body: details,s.obstrain.struct2000,50–62
+supplement,Supplementary Results > The body: details,s.obstrain.unstr,27–35
+supplement,Supplementary Results > The body: details,s.obstrain.control,2.5
+supplement,Supplementary Results > The body: details,a3.arrive.elsewhere24.treated,10–28
+supplement,Supplementary Results > The body: details,a3.arrive.elsewhere24.noop,1.1
+supplement,Supplementary Results > The body: details,s.pretrain.mid,+0.15 to +1.95
+supplement,Supplementary Results > The body: details,s.pretrain.late,+1.70 to +4.12
+supplement,Supplementary Results > The body: details,s.pretrain.early,−0.31 to +1.35
+supplement,Supplementary Results > The body: details,s.gates.pct.water,20–23 to 96
+supplement,Supplementary Results > The body: details,s.gates.pct.food,0 to 88
+supplement,Supplementary Results > The body: details,s.gates.pct.health,30 to 100
+supplement,Supplementary Results > The body: details,s.gates.water,0.84–1.20
+supplement,Supplementary Results > The body: details,s.gates.food,0.68–1.09
+supplement,Supplementary Results > The body: details,s.gates.health,0.38–0.58
+supplement,Supplementary Results > The body: details,s.gates.move,0.19–0.32
+supplement,Supplementary Results > The body: details,s.gates.all,0.25–0.34
+supplement,Supplementary Results > The body: details,s.gates.chance,"0.24 [0.09, 0.41]"
+supplement,Supplementary Results > The body: details,s.param.ladder_dose,2.4
+supplement,Supplementary Results > The body: details,s.ladder.drank,−17.5 to −5.2
+supplement,Supplementary Results > The body: details,s.ladder.ate,−10.3 to −2.4
+supplement,Supplementary Results > The body: details,s.ladder.blind,−5.4 to −3.0
+supplement,Supplementary Results > The body: details,s.ladder.heading,−0.09 to +0.05
+supplement,Supplementary Results > The body: details,s.ladder5000.heading,+0.22
+supplement,Supplementary Results > The body: details,s.ladder5000.drank,+5.0
+supplement,Supplementary Results > The body: details,s.ladder5000.ate,−5.1
+supplement,Supplementary Results > The body: details,s.ladder.h,1.6
+supplement,Supplementary Results > The body: details,a3.retention.cells,38 of 40
+supplement,Supplementary Results > The body: details,a3.retention.reversed,0.09 and 0.14
+supplement,Supplementary Results > The body: details,a3.retention.measures_agree,38 of 40
+supplement,Supplementary Results > The body: details,a3.retention.real_between,37 of 40

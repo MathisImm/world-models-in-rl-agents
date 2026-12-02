@@ -6,23 +6,23 @@
   "creators": [
     {
       "name": "Immertreu, Mathis",
-      "affiliation": "Friedrich-Alexander-Universität Erlangen-Nürnberg; University Hospital Mannheim, Heidelberg University"
+      "affiliation": "Friedrich-Alexander-Universität Erlangen-Nürnberg; Heidelberg University"
     }
   ],
   "contributors": [
     {
       "name": "Krauss, Patrick",
-      "affiliation": "Friedrich-Alexander-Universität Erlangen-Nürnberg; University Hospital Mannheim, Heidelberg University; University Hospital Erlangen; BG Clinic Ludwigshafen",
+      "affiliation": "Friedrich-Alexander-Universität Erlangen-Nürnberg; Heidelberg University; University Hospital Erlangen",
       "type": "Supervisor"
     },
     {
       "name": "Schilling, Achim",
-      "affiliation": "University Hospital Mannheim, Heidelberg University; University Hospital Erlangen; BG Clinic Ludwigshafen",
+      "affiliation": "Heidelberg University; University Hospital Erlangen",
       "type": "Supervisor"
     },
     {
       "name": "Kinfe, Thomas",
-      "affiliation": "University Hospital Mannheim, Heidelberg University; BG Clinic Ludwigshafen",
+      "affiliation": "Heidelberg University",
       "type": "ProjectMember"
     }
   ],

@@ -13,7 +13,7 @@ authors:
   - given-names: Mathis
     family-names: Immertreu
     email: mathis.immertreu@fau.de
-    affiliation: "Cognitive Computational Neuroscience Group, Pattern Recognition Lab, Friedrich-Alexander-Universität Erlangen-Nürnberg, Erlangen, Germany; Neuromodulation and Neuroprosthetics, University Hospital Mannheim, Heidelberg University, Mannheim, Germany"
+    affiliation: "Cognitive Computational Neuroscience Group, Pattern Recognition Lab, Friedrich-Alexander-Universität Erlangen-Nürnberg, Erlangen, Germany; Neural Interface Lab, Heidelberg University, Mannheim, Germany"
     # orcid: "https://orcid.org/PLACEHOLDER"
 keywords:
   - reinforcement learning

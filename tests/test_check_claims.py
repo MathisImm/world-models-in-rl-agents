@@ -1,4 +1,5 @@
 """check_claims reads typed numbers the way the paper writes them and catches a number that drifted."""
+import csv
 import importlib.util
 import pathlib
 import types
@@ -60,3 +61,51 @@ def test_only_computes_matching_claims_and_refuses_an_empty_match(tmp_path, caps
     assert cc.main(["--results", str(tmp_path), "--tex", str(tex), "--only", "min_records"]) == 0
     assert "1 others not computed" in capsys.readouterr().out
     assert cc.main(["--results", str(tmp_path), "--tex", str(tex), "--only", "nothing_like_this"]) == 1
+
+
+def test_write_claims_lists_each_claim_with_its_section_and_printed_text(tmp_path, capsys):
+    cc = _load()
+    tex = tmp_path / "main.tex"
+    tex.write_text("\\section*{Main}\nintro\n\\section{Results}\n\\subsection{Act one}\nfell from \\claim{k.a}{$-$0.12--0.34}"
+                   " in \\claim{k.b}{2{,}254} runs, \\claim{k.c}{56\\,\\%}\n\\section{Discussion}\n")
+    cc._claims = lambda: types.SimpleNamespace(CLAIMS={"k.a": ("", "", lambda r: [-0.12, 0.34]),
+                                                       "k.b": ("", "", lambda r: [2254]),
+                                                       "k.c": ("", "", lambda r: [56.2])})
+    out = tmp_path / "claims.csv"
+    assert cc.main(["--results", str(tmp_path), "--tex", str(tex), "--write-claims", str(out)]) == 0
+    rows = list(csv.DictReader(open(out)))
+    assert [(r["document"], r["section"], r["key"]) for r in rows] == [("main", "Results > Act one", "k.a")] + \
+        [("main", "Results > Act one", k) for k in ("k.b", "k.c")]
+    assert [r["text"] for r in rows] == ["\u22120.12\u20130.34", "2,254", "56\u2009%"]
+    assert cc.main(["--results", str(tmp_path), "--claims", str(out)]) == 0      # the list checks as the sources do
+    cc._claims = lambda: types.SimpleNamespace(CLAIMS={"k.a": ("", "", lambda r: [-0.12, 0.35]),
+                                                       "k.b": ("", "", lambda r: [2254]),
+                                                       "k.c": ("", "", lambda r: [56.2])})
+    capsys.readouterr()
+    assert cc.main(["--results", str(tmp_path), "--claims", str(out)]) == 1      # a drifted number fails from the list
+    assert "k.a" in capsys.readouterr().out
+
+
+def test_write_claims_refuses_a_failing_check_and_unknown_latex(tmp_path):
+    cc = _load()
+    tex = tmp_path / "main.tex"
+    out = tmp_path / "claims.csv"
+    cc._claims = lambda: types.SimpleNamespace(CLAIMS={"k.a": ("", "", lambda r: [1.0])})
+    tex.write_text("\\section{Results}\n\\claim{k.a}{2.0}\n")
+    assert cc.main(["--results", str(tmp_path), "--tex", str(tex), "--write-claims", str(out)]) == 1
+    assert not out.exists()
+    tex.write_text("\\section{Results}\n\\claim{k.a}{1.0$\\pm$}\n")
+    assert cc.main(["--results", str(tmp_path), "--tex", str(tex), "--write-claims", str(out)]) == 1
+    assert not out.exists()
+
+
+def test_a_claims_list_needs_its_columns(tmp_path):
+    cc = _load()
+    bad = tmp_path / "claims.csv"
+    bad.write_text("key,text\nk.a,1.0\n")
+    try:
+        cc.list_claims(str(bad))
+    except ValueError as e:
+        assert "columns" in str(e)
+    else:
+        raise AssertionError("a list without its columns was read")
