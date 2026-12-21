@@ -2,7 +2,7 @@
 # GitHub release that Zenodo archives. Zenodo reads .zenodo.json first when both files exist; keep the two in step.
 cff-version: 1.2.0
 message: "If you use this code, please cite the article (preferred-citation) and the archived code version."
-title: "Code for: A minimal world model in a model-free agent: remembered, used and steered by need"
+title: "Code for: Emergence of a minimal world model in model-free agents – shaped by the body it helps regulate"
 type: software
 version: "PLACEHOLDER-VERSION"
 date-released: "2026-01-01"  # PLACEHOLDER: the date of the release
@@ -24,7 +24,7 @@ keywords:
   - Neural MMO
 references:
   - type: data
-    title: "Source data for: A minimal world model in a model-free agent: remembered, used and steered by need"
+    title: "Source data for: Emergence of a minimal world model in model-free agents – shaped by the body it helps regulate"
     doi: "10.5281/zenodo.PLACEHOLDER-DATA"
     authors:
       - given-names: Mathis
@@ -44,7 +44,7 @@ references:
 # Add once the article is accepted (journal, year, DOI); until then leave it out rather than name a venue.
 # preferred-citation:
 #   type: article
-#   title: "A minimal world model in a model-free agent: remembered, used and steered by need"
+#   title: "Emergence of a minimal world model in model-free agents – shaped by the body it helps regulate"
 #   authors: Mathis Immertreu, Achim Schilling, Thomas Kinfe, Patrick Krauss (the article's authors)
 #   journal: PLACEHOLDER
 #   year: PLACEHOLDER

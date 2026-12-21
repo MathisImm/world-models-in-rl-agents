@@ -1,9 +1,9 @@
-# A minimal world model in a model-free agent: code
+# Emergence of a minimal world model in model-free agents: code
 
-Code for the paper "A minimal world model in a model-free agent: remembered, used and steered by need" (Immertreu,
-Schilling, Kinfe, Krauss): the modified Neural MMO environment and map generators, training of the recurrent PPO
-agents, recording of episodes and recurrent states, the probes, the state edits and observation patches, the
-analyses, and the scripts that rebuild every figure, table and checked number of the paper and its Supplementary
+Code for the paper "Emergence of a minimal world model in model-free agents – shaped by the body it helps regulate"
+(Immertreu, Schilling, Kinfe, Krauss): the modified Neural MMO environment and map generators, training of the
+recurrent PPO agents, recording of episodes and recurrent states, the probes, the state edits and observation patches,
+the analyses, and the scripts that rebuild every figure, table and checked number of the paper and its Supplementary
 Information from the source data (Zenodo, DOI: PLACEHOLDER-DATA).
 
 ## History of this repository

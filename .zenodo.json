@@ -1,5 +1,5 @@
 {
-  "title": "Code for: A minimal world model in a model-free agent: remembered, used and steered by need",
+  "title": "Code for: Emergence of a minimal world model in model-free agents – shaped by the body it helps regulate",
   "upload_type": "software",
   "version": "PLACEHOLDER-VERSION",
   "description": "<p>DRAFT: fill the placeholders before the GitHub release that Zenodo archives.</p><p>Code behind the paper: the modified Neural MMO environment and map generators, the training configurations with their random seeds, recording of episodes and recurrent states, the probes, the state edits and observation patches, the analysis scripts, the scripts that produce every figure and table from the source data, and the claim registry that checks every number in the text against the results. The source data are a separate Zenodo record (see related identifiers).</p>",
