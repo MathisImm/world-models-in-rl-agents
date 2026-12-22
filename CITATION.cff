@@ -1,12 +1,10 @@
-# DRAFT for the code release: fill the placeholders (version, date, DOIs, repository URL, ORCIDs) before the
-# GitHub release that Zenodo archives. Zenodo reads .zenodo.json first when both files exist; keep the two in step.
+# Zenodo reads .zenodo.json first when both files exist; keep the two in step.
 cff-version: 1.2.0
-message: "If you use this code, please cite the article (preferred-citation) and the archived code version."
+message: "If you use this code, please cite the paper and the archived code version."
 title: "Code for: Emergence of a minimal world model in model-free agents – shaped by the body it helps regulate"
 type: software
-version: "PLACEHOLDER-VERSION"
-date-released: "2026-01-01"  # PLACEHOLDER: the date of the release
-doi: "10.5281/zenodo.PLACEHOLDER-CODE"
+version: "1.0"
+date-released: "2026-12-22"
 repository-code: "https://github.com/MathisImm/world-models-in-rl-agents"
 license: MIT
 authors:
@@ -25,7 +23,7 @@ keywords:
 references:
   - type: data
     title: "Source data for: Emergence of a minimal world model in model-free agents – shaped by the body it helps regulate"
-    doi: "10.5281/zenodo.PLACEHOLDER-DATA"
+    doi: "10.5281/zenodo.25533829"
     authors:
       - given-names: Mathis
         family-names: Immertreu

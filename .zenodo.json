@@ -1,8 +1,8 @@
 {
   "title": "Code for: Emergence of a minimal world model in model-free agents – shaped by the body it helps regulate",
   "upload_type": "software",
-  "version": "PLACEHOLDER-VERSION",
-  "description": "<p>DRAFT: fill the placeholders before the GitHub release that Zenodo archives.</p><p>Code behind the paper: the modified Neural MMO environment and map generators, the training configurations with their random seeds, recording of episodes and recurrent states, the probes, the state edits and observation patches, the analysis scripts, the scripts that produce every figure and table from the source data, and the claim registry that checks every number in the text against the results. The source data are a separate Zenodo record (see related identifiers).</p>",
+  "version": "1.0",
+  "description": "<p>Code behind the paper: the modified Neural MMO environment and map generators, the training configurations with their random seeds, recording of episodes and recurrent states, the probes, the state edits and observation patches, the analysis scripts, the scripts that produce every figure and table from the source data, and the claim registry that checks every number in the text against the results. The source data are a separate Zenodo record (see related identifiers).</p>",
   "creators": [
     {
       "name": "Immertreu, Mathis",
@@ -37,14 +37,8 @@
   ],
   "related_identifiers": [
     {
-      "relation": "isSupplementTo",
-      "identifier": "PLACEHOLDER-ARTICLE-DOI",
-      "scheme": "doi",
-      "resource_type": "publication-article"
-    },
-    {
       "relation": "isSupplementedBy",
-      "identifier": "10.5281/zenodo.PLACEHOLDER-DATA",
+      "identifier": "10.5281/zenodo.25533829",
       "scheme": "doi",
       "resource_type": "dataset"
     }

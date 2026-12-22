@@ -4,7 +4,7 @@ Code for the paper "Emergence of a minimal world model in model-free agents – 
 (Immertreu, Schilling, Kinfe, Krauss): the modified Neural MMO environment and map generators, training of the
 recurrent PPO agents, recording of episodes and recurrent states, the probes, the state edits and observation patches,
 the analyses, and the scripts that rebuild every figure, table and checked number of the paper and its Supplementary
-Information from the source data (Zenodo, DOI: PLACEHOLDER-DATA).
+Information from the source data (Zenodo, DOI: 10.5281/zenodo.25533829).
 
 ## History of this repository
 
@@ -87,7 +87,7 @@ control; `mt2_t1_orig_*`: the published configurations rerun).
 
 ## Reproducing the figures, tables and numbers from the source data
 
-The source data are deposited at Zenodo (DOI: PLACEHOLDER-DATA). Unpack every archive of the deposit into one folder,
+The source data are deposited at Zenodo (DOI: 10.5281/zenodo.25533829). Unpack every archive of the deposit into one folder,
 `$RESULTS`; it then has the layout the scripts below read: `main/<act>/<item>/raw/` and
 `appendix/<section>/<item>/raw/` (one folder per row of `paper/results_manifest.csv`), `figdata/` (the figure source
 data), `textdata/` (the numbers the text reports that no figure or table holds) and the tables at the top level. `deposit_manifest.csv` gives every file's sha256 and the commit
