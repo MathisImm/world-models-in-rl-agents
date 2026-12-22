@@ -4,7 +4,8 @@ Code for the paper "Emergence of a minimal world model in model-free agents – 
 (Immertreu, Schilling, Kinfe, Krauss): the modified Neural MMO environment and map generators, training of the
 recurrent PPO agents, recording of episodes and recurrent states, the probes, the state edits and observation patches,
 the analyses, and the scripts that rebuild every figure, table and checked number of the paper and its Supplementary
-Information from the source data (Zenodo, DOI: 10.5281/zenodo.25533829).
+Information from the source data (Zenodo, DOI: 10.5281/zenodo.25533829). The code is archived at Zenodo with each
+release (DOI for all versions: 10.5281/zenodo.25537872).
 
 ## History of this repository
 

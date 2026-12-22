@@ -5,6 +5,7 @@ title: "Code for: Emergence of a minimal world model in model-free agents – sh
 type: software
 version: "1.0"
 date-released: "2026-12-22"
+doi: "10.5281/zenodo.25537872"
 repository-code: "https://github.com/MathisImm/world-models-in-rl-agents"
 license: MIT
 authors:
