@@ -24,9 +24,6 @@ main,Methods > State Edits,m.limit.ended,0.6
 main,Methods > State Edits,m.shadow.flagged,0.07
 main,Methods > Perceived Body,m.trips.beyond12,9–18
 main,Methods > Perceived Body,m.replay.agreed,85–99.2
-supplement,Supplementary Methods > Recorded Episodes,s.readout.pool.cos,0.996–1.000
-supplement,Supplementary Methods > Recorded Episodes,s.readout.pool.seen,95–104
-supplement,Supplementary Methods > Methods of Supplementary Analyses,s.readout.same,0.84–1.00
 supplement,Supplementary Results > Probe trust,s.posctl.max_error,0.00
 supplement,Supplementary Results > Probe trust,a1.floor.buffer32,0.00–0.09
 supplement,Supplementary Results > Probe trust,a1.floor.max_seed,0.20
@@ -116,23 +113,23 @@ supplement,Supplementary Results > Further factors,s.width.full,0.23–0.41
 supplement,Supplementary Results > Further factors,s.width.pca,0.11–0.32
 supplement,Supplementary Results > Further factors,s.width.512,"0.50, against 0.07"
 supplement,Supplementary Results > Further factors,s.original.p8.32,0.07 on Original Easy and 0.03 on Original Hard
-supplement,Supplementary Results > Use of the trace: details,a2.home.drank16.removed,1.6–15.7
-supplement,Supplementary Results > Use of the trace: details,a2.edit.released16,1.4–2.1
-supplement,Supplementary Results > Use of the trace: details,a2.edit.held16,2.2–3.9
-supplement,Supplementary Results > Use of the trace: details,s.edit5000.released,1.5
-supplement,Supplementary Results > Use of the trace: details,s.edit5000.held,1.9
-supplement,Supplementary Results > Use of the trace: details,s.edit.hard,"1.3 [0.7, 1.9]"
-supplement,Supplementary Results > Use of the trace: details,s.path.arms.2000,−0.09 to 0.12
-supplement,Supplementary Results > Use of the trace: details,a2.maps.forward.B,0.13–0.17
-supplement,Supplementary Results > Use of the trace: details,a2.maps.forward.unstr,0.27–0.40
-supplement,Supplementary Results > Use of the trace: details,s.xtalk.home_path.x,0.62–1.03
-supplement,Supplementary Results > Use of the trace: details,s.xtalk.home_path.y,0.43–0.85
-supplement,Supplementary Results > Use of the trace: details,s.xtalk.path_home.x,0.81–0.96
-supplement,Supplementary Results > Use of the trace: details,s.xtalk.path_home.y,0.75–0.90
-supplement,Supplementary Results > Use of the trace: details,s.xtalk.path_spawn,1.29–2.49
-supplement,Supplementary Results > Use of the trace: details,s.xtalk.cos.offsets,0.74–0.96
-supplement,Supplementary Results > Use of the trace: details,s.xtalk.cos.home_path,0.88–0.94
-supplement,Supplementary Results > Use of the trace: details,s.xtalk.cos.position,0.43–0.87
+supplement,Supplementary Results > Use of the memory: details,a2.home.drank16.removed,1.6–15.7
+supplement,Supplementary Results > Use of the memory: details,a2.edit.released16,1.4–2.1
+supplement,Supplementary Results > Use of the memory: details,a2.edit.held16,2.2–3.9
+supplement,Supplementary Results > Use of the memory: details,s.edit5000.released,1.5
+supplement,Supplementary Results > Use of the memory: details,s.edit5000.held,1.9
+supplement,Supplementary Results > Use of the memory: details,s.edit.hard,"1.3 [0.7, 1.9]"
+supplement,Supplementary Results > Use of the memory: details,s.path.arms.2000,−0.09 to 0.12
+supplement,Supplementary Results > Use of the memory: details,a2.maps.forward.B,0.13–0.17
+supplement,Supplementary Results > Use of the memory: details,a2.maps.forward.unstr,0.27–0.40
+supplement,Supplementary Results > Use of the memory: details,s.xtalk.home_path.x,0.62–1.03
+supplement,Supplementary Results > Use of the memory: details,s.xtalk.home_path.y,0.43–0.85
+supplement,Supplementary Results > Use of the memory: details,s.xtalk.path_home.x,0.81–0.96
+supplement,Supplementary Results > Use of the memory: details,s.xtalk.path_home.y,0.75–0.90
+supplement,Supplementary Results > Use of the memory: details,s.xtalk.path_spawn,1.29–2.49
+supplement,Supplementary Results > Use of the memory: details,s.xtalk.cos.offsets,0.74–0.96
+supplement,Supplementary Results > Use of the memory: details,s.xtalk.cos.home_path,0.88–0.94
+supplement,Supplementary Results > Use of the memory: details,s.xtalk.cos.position,0.43–0.87
 supplement,Supplementary Results > The body: details,a3.hunger.outward16,+0.9 to +1.6
 supplement,Supplementary Results > The body: details,s.obs5000.thirst,67 to 84
 supplement,Supplementary Results > The body: details,s.obs5000.satiety,88 to 66
@@ -167,3 +164,6 @@ supplement,Supplementary Results > The body: details,a3.retention.cells,38 of 40
 supplement,Supplementary Results > The body: details,a3.retention.reversed,0.09 and 0.14
 supplement,Supplementary Results > The body: details,a3.retention.measures_agree,38 of 40
 supplement,Supplementary Results > The body: details,a3.retention.real_between,37 of 40
+supplement,Supplementary Methods > Recorded Episodes,s.readout.pool.cos,0.996–1.000
+supplement,Supplementary Methods > Recorded Episodes,s.readout.pool.seen,95–104
+supplement,Supplementary Methods > Methods of Supplementary Analyses,s.readout.same,0.84–1.00
