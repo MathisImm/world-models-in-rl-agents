@@ -29,7 +29,7 @@ CLAIM = re.compile(r"\\claim\{([^{}]+)\}\{((?:[^{}]|\{[^{}]*\})*)\}")
 NUMBER = re.compile(r"(?<![\w.])(-?\d+(?:,\d{3})*(?:\.\d+)?)")
 SECTIONS = {"main.tex": (r"\section{Results}", r"\section{Discussion}"),
             "supplements.tex": (r"\section{Supplementary Results}", r"\section*{"),
-            "supplement_body.tex": (r"\section{Supplementary Results}", None)}   # the supplement's content
+            "supplement_body.tex": (r"\section{Supplementary Results}", r"\section{Supplementary Methods}")}
 
 
 def _claims():
