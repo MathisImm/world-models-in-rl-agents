@@ -8,16 +8,11 @@ Information from the source data (Zenodo, DOI: 10.5281/zenodo.25533829).
 
 ## History of this repository
 
-- **Snapshots** ("Snapshot of <hash> (<date>)"): one commit for each code version that produced a deposited result,
-  in the order they were written. Each holds that version's code as it ran, with machine paths, account names and the
-  W&B entity replaced by placeholders (`<WORK>`, `<CLUSTER_HOME>`, `<VAULT>`, `<HOME>`, `<CLUSTER_USER>`,
-  `<CLUSTER_HOST>`, `<WANDB_ENTITY>`); the commit message lists the results (items of `paper/results_manifest.csv`) it
-  produced. A result folder in the source data ends in its version's hash (`probe_round2000_fa99519`: `fa99519`); the
-  source data's `commit_map.csv` and the `commit_public` column of its `deposit_manifest.csv` map each hash to its
-  snapshot here.
-- **The release** (the latest commit): the maintained code, without what no reported result uses, with the cluster
-  scripts reading their paths from the environment. It rebuilds every figure, table and checked number from the
-  source data (below); its tests run without the cluster.
+Each code version that produced a deposited result is kept as a snapshot commit ("Snapshot of `<hash>` (`<date>`)"):
+the code as it ran, with machine paths and account names replaced by placeholders such as `<WORK>`. A result folder
+in the source data ends in its version's hash (`probe_round2000_fa99519`); the source data's `commit_map.csv` maps
+each hash to its snapshot. The commits after the snapshots hold the maintained code, which rebuilds every figure,
+table and checked number from the source data (below).
 
 ## Install
 
